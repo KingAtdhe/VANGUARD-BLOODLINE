@@ -3349,9 +3349,9 @@ hint did the same. (4) The old move only turned 136 deg and unwound back.
 **Rebuild:** a 15-row key-pose table in mocap_actions.py (phases A anticipation 0-5,
 B spin 5-12, C chamber 12-14, D extension 14-17 + hold to 20, E re-chamber 20-26,
 F recovery 26-44), a full 360-degree turn, head first, then chest, then hips; heel-first
-straight-line drive with the sole to the target and toes down (new , foot
-roll set from the height); guard and elbows turn with the chest (); body
-knee hint (, ); standing foot flat from the chamber through
+straight-line drive with the sole to the target and toes down (new `_toe_down`, foot
+roll set from the height); guard and elbows turn with the chest (`hands_turn`); body
+knee hint (`_knee_body`, `_hinge_signed`); standing foot flat from the chamber through
 the hold, on its ball while it pivots (drift cancelled, SPIN_DRIFT); the kicking foot
 lands behind toes first and is locked (LAND_DRIFT). **Data (balance change):** startup
 15 -> 18 (the owner's impact window 16-20), recovery 21 -> 24 (45 frames total, the
