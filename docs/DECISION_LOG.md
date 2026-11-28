@@ -3283,3 +3283,20 @@ walk → spin → jab → idle → walk; tests 223/223 (finished, exit 0); gamep
 before/after video checked frame by frame, not watched. Not verified on a phone.
 Left: the retraction's first frame moves the foot 55 cm (quick, as the brief asks);
 the kicking knee locks 3.5° past straight at the contact.
+
+## D-152 — 2026-11-28 — Spinning back kick refined to the owner's phase spec (same 39 frames)
+
+Owner's spec, three phases, applied to the D-151 key-pose table (frame count, contact
+frame 15, root orientation, data unchanged):
+- Phase 1: shoulders wind 12° the other way (pose W, f3), knees compress (B, 6 cm), pivot
+  on the ball (heel up), the head holds on the target through the wind-up then whips AHEAD
+  of the chest to spot over the rear shoulder (up to 77° ahead, measured; neck limit ~80).
+- Phase 2: pelvis 196° at the apex (past 180), kicking hip rolled over (trunk side tilt
+  9–10°), chamber → snap, 1-frame overshoot (+4 cm) and micro-recoil (−2 cm), lead arm
+  dropped and counter-swung away from the chest; contact at 0.95 m forward, 1.36 m high
+  (inside the hitbox). Pivot ball ≤ 1.4 cm from its spot (drift re-measured, SPIN_DRIFT).
+- Phase 3: the leg arcs down round his right side and steps down behind (no snap to idle);
+  the unwind eases out; hips and spine overshoot the stance by 4° and settle over 4 frames.
+Checked: key-pose sheet (12 poses × side/front/rear); bone stretch 1.00; hips–chest ≤ 19°;
+in play no slide > 2.5 cm or body pop, the kick hits the dummy; tests 223/223 (finished,
+exit 0); before/after video checked frame by frame, not watched. Not verified on a phone.
