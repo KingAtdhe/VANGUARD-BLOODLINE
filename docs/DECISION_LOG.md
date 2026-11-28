@@ -3242,3 +3242,44 @@ is gone, none new); strips from the side, front and rear; gameplay audit
 (walk → spin, spin → jab, spin → idle → walk: no slide over 2.5 cm, no body
 pop); before/after video, checked frame by frame, not watched. Not verified on
 a phone.
+
+## D-151 — 2026-11-28 — Spinning back kick reconstructed from explicit key poses A–H
+
+**Owner's brief:** "Stop tweaking — reconstruct the spinning back kick from
+explicit key poses; diagnose first; verify the actual result."
+
+**Diagnosis** (`tools/godot/clip_tracks.gd`, `spin_audit.gd`, `foot_trace.gd`):
+- The clip played is `KAIRO_KICK_SPIN_01` (data `kairo_spin_kick.tres`, input forward + heavy,
+  15/3/21), sampled by `FighterAnimator` from the simulation; no other animation layer
+  (no AnimationTree; the runtime FootLock only holds planted feet, HitReact only acts on hits).
+- 48 tracks: Hips position + rotation, every leg, spine, chest, neck, head and arm bone
+  rotate independently. No Root track: the root is never rotated (the hips turn 133°).
+- Head/neck: hierarchy Root→Hips→Spine→Chest→Neck→Head correct, bone lengths 1.00 on every
+  frame (no stretch), one rotation track each (no conflicts). The neck problems came from
+  how the head is keyed, never from the rig: originally a fixed quarter of the chest turn
+  (134° neck twist), later corrections made it lead the turn — which, checked on a pose
+  sheet, pointed the face away from the opponent at the contact.
+- The move was the sum of many channels each keyed on its own frames, patched across
+  D-142…D-150 (drift tables, a hop, lag offsets): no clear poses, parts arriving at
+  different times.
+
+**Reconstruction:** one table of eight key poses (A stance f1, B preparation f5, C turn
+f10, D chamber f13, E contact f15, F follow-through f18, G retraction f22 (+ a knee-fold
+pose at f20 and two unwind poses), H recovery f35); every channel keyed on the same pose
+frames; eases per segment: A→B "io", B→C accelerating, C→D decelerating into the chamber,
+D→E fast ("in"; the trunk's lean "io"), E→F even, F→G quick, unwind "io", recovery "out";
+no hold, no lag, no slow-down. The contact is a classic spinning back kick: back to the
+opponent, heel driven straight back along the line at chest height, trunk leaning away.
+The head turns with the body (110° in all) but is held back toward the opponent, up to
+~55–69° behind the chest, so in the game's side view his face is turned to the target at
+the chamber and the contact. The supporting foot pivots on its ball with the hips (toe
+1.14°/° of hip turn; measured drift cancelled, `SPIN_DRIFT`).
+
+**Verified:** key-pose sheet from the side, front (opponent) and rear, read pose by pose;
+head–chest 29…69° (stance 29), head ≤ 16°/frame, bone stretch 1.00; hips–chest within 15°;
+pivot ball ≤ 2 cm from its spot; supporting knee–foot line 53–67° (stance 54); in play: head
+≤ 12.3 cm a frame (was 16.1 on the contact frame), no foot slide over 2.5 cm through
+walk → spin → jab → idle → walk; tests 223/223 (finished, exit 0); gameplay recording;
+before/after video checked frame by frame, not watched. Not verified on a phone.
+Left: the retraction's first frame moves the foot 55 cm (quick, as the brief asks);
+the kicking knee locks 3.5° past straight at the contact.
