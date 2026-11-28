@@ -209,7 +209,7 @@ func _go() -> void:
 	var hh: float = (res["heel"] as Vector3).y
 	print("%s heel height %.2f m (chest %.2f .. shoulder %.2f)" % [ok.call(hh >= res["chest_h"] and hh <= res["shoulder_h"] + 0.02), hh, res["chest_h"], res["shoulder_h"]])
 	print("%s kicking knee %.0f deg (need 165-178)" % [ok.call(res["knee"] >= 165.0 and res["knee"] <= 178.0), res["knee"]])
-	print("%s upper body leans %.0f deg away from the kick (need 20-40)" % [ok.call(res["lean_away"] >= 20.0 and res["lean_away"] <= 40.0), res["lean_away"]])
+	print("%s upper body leans %.0f deg away from the kick (owner 29 Nov: ~60, 50-65)" % [ok.call(res["lean_away"] >= 50.0 and res["lean_away"] <= 65.0), res["lean_away"]])
 	print("%s head %.0f deg off the target line (looking over the shoulder; need <= 75)" % [ok.call(res["head_off_target"] <= 75.0), res["head_off_target"]])
 	print("%s standing foot flat: heel %.3f m, toe %.3f m (need both <= 0.01)" % [ok.call(res["stand_heel_h"] <= 0.01 and res["stand_tip_h"] <= 0.01 and res["stand_heel_h"] >= -0.01), res["stand_heel_h"], res["stand_tip_h"]])
 	print("%s centre of mass %.3f m from the standing foot (need <= 0.05)" % [ok.call(res["com_off"] <= 0.05), res["com_off"]])

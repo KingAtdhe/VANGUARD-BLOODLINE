@@ -684,7 +684,16 @@ def fit_stance(rig, P, st, lead, u=0.0):
             flat = np.array([math.sin(yaw), -math.cos(yaw), 0.0])
             sag = np.array([0.0, leg_d[2], -leg_d[1]])
             hint = (flat + np.array([0.0, 0.0, 0.25])) * near_floor + sag * (1.0 - near_floor)
-            if ps.get(key + "_knee_body"):
+            if ps.get(key + "_knee_zero_twist"):
+                # D-156: no twist of the thigh against the pelvis (no hinge marker); the knee bends
+                # in the plane a zero-twist thigh carries: the rest knee-forward direction swung
+                # with the rest thigh direction onto the hip->ankle line
+                lat_p = _norm(P["LeftUpLeg"] - P["RightUpLeg"])
+                up_p = _norm(P["Spine"] - P["Hips"]) if "Spine" in P else np.array([0.0, 0.0, 1.0])
+                up_p = _norm(up_p - lat_p * float(np.dot(up_p, lat_p)))
+                Rp = np.column_stack([lat_p, np.cross(up_p, lat_p), up_p])
+                hint = _swing(Rp @ _norm(rig.dir[sd + "UpperLeg"]), _norm(np.array([x, -fw, z]) - hip_j)) @ (Rp @ np.array([0.0, -1.0, 0.0]))
+            elif ps.get(key + "_knee_body"):
                 # D-154: the kicking knee bends toward the front of the PELVIS and down, whichever
                 # way he faces in the spin (the leg-direction rule flipped the knee 120+ deg mid-kick)
                 lat_p = _norm(P["LeftUpLeg"] - P["RightUpLeg"])
@@ -741,7 +750,7 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 P[k] = P[sd + "Foot"] + toe * n_
             P.pop(sd + "Sole", None)
             P.pop(sd + "Sole0", None)
-            if ps.get(key + "_toe_down"):
+            if ps.get(key + "_toe_down") and not ps.get(key + "_free_roll"):
                 # D-154: the roll of the foot is set too - high up the SOLE faces the target (its top
                 # faces away from it, +y here) so the heel's underside leads the strike; near the floor
                 # the top faces up; in between it blends with the height (no one-frame roll)
@@ -2884,15 +2893,14 @@ def kairo_keys(moves, base, g, S):
               "F1": a0 + 12, "F2": a0 + 16, "F3": a0 + 21, "F4": a0 + 24, "Z": T - 1}
         EASE = {"A1": "io", "B1": "in", "B2": "lin", "C1": "out", "C2": "out", "D": "io", "D2": "lin", "E1": "io", "E2": "io",
                 "F1": "io", "F2": "out", "F3": "out", "F4": "io", "Z": "out"}
-        PELV = {"A": pel0, "A1": pel0 - 4.0, "B1": 52.0, "B2": 100.0, "C1": 136.0, "C2": 146.0, "D": 151.0, "D2": 153.0, "E1": 160.0, "E2": 205.0, "F1": 270.0, "F2": 330.0, "F3": pel0 + 356.0, "F4": pel0 + 362.0, "Z": pel0 + 360.0}
+        PELV = {"A": pel0, "A1": pel0 - 4.0, "B1": 52.0, "B2": 100.0, "C1": 136.0, "C2": 150.0, "D": 157.0, "D2": 159.0, "E1": 163.0, "E2": 205.0, "F1": 270.0, "F2": 330.0, "F3": pel0 + 356.0, "F4": pel0 + 362.0, "Z": pel0 + 360.0}
         SHO = {"A": sh0, "A1": sh0 - 6.0, "B1": 70.0, "B2": 132.0, "C1": 158.0, "C2": 164.0, "D": 168.0, "D2": 170.0, "E1": 180.0, "E2": 225.0, "F1": 285.0, "F2": 340.0, "F3": sh0 + 358.0, "F4": sh0 + 363.0, "Z": sh0 + 360.0}
         HEADA = {"A": 0.25 * sh0, "A1": 0.25 * sh0, "B1": 120.0, "B2": 200.0, "C1": 236.0, "C2": 244.0, "D": 250.0, "D2": 252.0, "E1": 260.0, "E2": 300.0, "F1": 345.0, "F2": 372.0, "F3": 360.0 + 0.25 * sh0 + 3.0, "F4": 360.0 + 0.25 * sh0 + 1.0, "Z": 360.0 + 0.25 * sh0}
-        HIPS = {"A": 0.0, "A1": 0.05, "B1": 0.12, "B2": 0.24, "C1": 0.33, "C2": 0.39, "D": 0.44, "D2": 0.45, "E1": 0.40, "E2": 0.29, "F1": 0.14, "F2": 0.04, "F3": -0.01, "F4": 0.005, "Z": 0.0}
+        HIPS = {"A": 0.0, "A1": 0.05, "B1": 0.12, "B2": 0.24, "C1": 0.35, "C2": 0.42, "D": 0.49, "D2": 0.50, "E1": 0.44, "E2": 0.30, "F1": 0.14, "F2": 0.04, "F3": -0.01, "F4": 0.005, "Z": 0.0}
         HIPX = {"A": 0.0, "A1": 0.04, "B1": 0.05, "B2": 0.07, "C1": 0.08, "C2": 0.09, "D": 0.09, "D2": 0.09, "E1": 0.09, "E2": 0.08, "F1": 0.05, "F2": 0.02, "F3": 0.0, "F4": 0.0, "Z": 0.0}
         PH = {"A": ph0, "A1": low(0.035), "B1": low(0.03), "B2": low(0.02), "C1": low(0.01), "C2": low(0.005), "D": low(0.005), "D2": low(0.005),
               "E1": low(0.01), "E2": low(0.02), "F1": low(0.04), "F2": low(0.05), "F3": low(0.01), "F4": ph0 + 0.003, "Z": ph0}
-        TRUNK = {"A": tr0, "A1": lean(3), "B1": lean(3), "B2": lean(2), "C1": lean(5), "C2": lean(-11), "D": lean(-24), "D2": lean(-25),
-                 "E1": lean(-14), "E2": lean(-6), "F1": lean(0), "F2": lean(1), "F3": tr0, "F4": lean(-0.5), "Z": tr0}
+        TRUNK = {"A": tr0, "A1": lean(3), "B1": lean(3), "B2": lean(-2), "C1": lean(-18), "C2": lean(-34), "D": lean(-55), "D2": lean(-56), "E1": lean(-36), "E2": lean(-14), "F1": lean(-2), "F2": lean(1), "F3": tr0, "F4": lean(-0.5), "Z": tr0}
         CURL = {"A": 0.0, "A1": 2.0, "B1": 4.0, "B2": 6.0, "C1": 12.0, "C2": 8.0, "D": 1.0, "D2": 0.0, "E1": 8.0, "E2": 6.0,
                 "F1": 3.0, "F2": 2.0, "F3": -1.0, "F4": 0.5, "Z": 0.0}
         # the standing (lead) foot turns with the hips the whole way round (360) on its ball;
@@ -2900,12 +2908,14 @@ def kairo_keys(moves, base, g, S):
         TOE = {k: lt_ + (PELV[k] - pel0) for k in PELV}
         LHEEL = {"A": 0.0, "A1": 0.0, "B1": 0.055, "B2": 0.06, "C1": 0.03, "C2": 0.0, "D": 0.0, "D2": 0.0, "E1": 0.02, "E2": 0.06, "F1": 0.06, "F2": 0.04, "F3": 0.0, "F4": 0.0, "Z": 0.0}
         # kicking (rear) foot in the air, model space: (x, forward to the target, height, toe point)
-        ch_ = (0.06, -0.02, 0.78, -0.6)                                   # chamber: knee up, heel at the seat
+        # D-156: chamber = heel pulled to the seat BEHIND the hips (toward the target), knee down
+        # and forward under the leaning body - hip flexion moderate, no swing through the hip
+        ch_ = (0.0, 0.52, 0.82, -0.6)
         RFOOT = {"A1": (FR[0], FR[1], FR[2] + 0.03, 0.3), "B1": (FR[0] * 0.8, FR[1] * 0.6, 0.22, -0.1), "B2": (FR[0] * 0.2, FR[1] * 0.2, 0.48, -0.4),
-                 "C1": ch_, "C2": (0.06, 0.06, 0.82, -0.75),
-                 "D": (0.08, hx + 0.30, hz + 0.15, -0.95),                # heel-first, straight line to the target (reach keeps ~12 deg of bend)
-                 "D2": (0.08, hx + 0.32, hz + 0.16, -0.95),
-                 "E1": (0.06, 0.04, 0.80, -0.6),                          # re-chambered
+                 "C1": ch_, "C2": (0.0, 0.58, 0.88, -0.75),
+                 "D": (0.08, hx + 0.30, hz + 0.03, -0.95),                # heel-first, straight line to the target (reach keeps ~12 deg of bend)
+                 "D2": (0.08, hx + 0.32, hz + 0.04, -0.95),
+                 "E1": (0.0, 0.55, 0.84, -0.6),                           # re-chambered (heel back to the seat)
                  "E2": (-0.10, -0.10, 0.62, -0.4),
                  "F1": (FR[0], FR[1], FR[2] + 0.07, -0.05)}               # toes down, reaching for its mark behind
         LHAND = {"A": lh_, "A1": lh_, "B1": (lh_[0] - 0.03, lh_[1] + 0.02, lh_[2] - 0.04), "B2": (lh_[0] - 0.05, lh_[1] + 0.03, lh_[2] - 0.06),
@@ -2942,10 +2952,10 @@ def kairo_keys(moves, base, g, S):
             "lead_toe": toe_tr, "lead_heel": track(LHEEL), "lead_foot": lead_mark,
             "rear_foot": [(k, (rf0[0] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[0], rf0[1] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[1])) for k in range(0, T)],
             "rear_foot_abs": track(RFOOT),
-            "rear_toe_down": 1.0, "hands_turn": sh0, "rear_knee_body": 1.0, "rear_hinge_signed": 1.0,
+            "rear_toe_down": 1.0, "hands_turn": sh0, "rear_knee_zero_twist": 1.0, "rear_free_roll": 1.0,
             "rear_reach": 0.993,                                           # ~12 deg of knee bend at full extension (165-178 deg)
             "rear_heel": [(0, base.get("rear_heel", 0.012)), (PF["A1"], 0.03, "io"), (land, 0.04), (land + 2, 0.03, "io"), (land + 4, base.get("rear_heel", 0.012), "out")],
-            "rear_hinge": [(0, 0.0), (PF["B1"], 1.0), (PF["E2"], 1.0), (land, 0.0)],
+            # D-156: no hinge marker - the thigh takes no twist against the pelvis (the candy-wrapper hip)
             "rear_toe": [(0, base["rear_toe"]), (PF["A1"], base["rear_toe"]), (PF["B2"], 0.0), (PF["E2"], 0.0), (land, base["rear_toe"], "io")],
             "lead_hand": track(LHAND), "rear_hand": track(RHAND),
             "lead_elbow": [(0, 0.25), (PF["B1"], 0.12), (PF["F2"], 0.12), (PF["F3"], 0.25)],
