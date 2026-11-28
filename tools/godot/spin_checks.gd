@@ -92,6 +92,25 @@ func _go() -> void:
 		prev_yaw = yaw
 		var chest_yaw: float = _yaw_from_target(_dir("Chest", Vector3(0, 0, 1)))
 		var head_yaw: float = _yaw_from_target(_dir("Head", Vector3(0, 0, 1)))
+		if OS.get_environment("SPIN_HIP") != "":
+			# D-155: the kicking hip relative to the PELVIS (natural limits ~120 flexion,
+			# ~45 abduction, ~20 extension, small twist). Pelvis axes from the posed Hips bone.
+			var hb: Basis = sk.get_bone_global_pose(sk.find_bone("Hips")).basis * sk.get_bone_global_rest(sk.find_bone("Hips")).basis.inverse()
+			var pf: Vector3 = hb * Vector3(0, 0, 1)
+			var pu: Vector3 = hb * Vector3(0, 1, 0)
+			var pl: Vector3 = hb * Vector3(1, 0, 0)
+			var ti: int = sk.find_bone("RightUpperLeg")
+			var dth: Vector3 = (_o("RightLowerLeg") - _o("RightUpperLeg")).normalized()
+			var flex: float = rad_to_deg(atan2(dth.dot(pf), -dth.dot(pu)))
+			var abd: float = rad_to_deg(atan2(-dth.dot(pl), Vector2(dth.dot(pf), -dth.dot(pu)).length()))
+			# twist: the thigh's pose relative to the pelvis, minus the pure swing of its rest direction
+			var rel: Basis = hb.inverse() * (sk.get_bone_global_pose(ti).basis * sk.get_bone_global_rest(ti).basis.inverse())
+			var rest_dir: Vector3 = (sk.get_bone_global_rest(sk.find_bone("RightLowerLeg")).origin - sk.get_bone_global_rest(ti).origin).normalized()
+			var now_dir: Vector3 = rel * rest_dir
+			var swing := Quaternion(rest_dir, now_dir) if rest_dir.cross(now_dir).length() > 1e-5 else Quaternion()
+			var tw_q: Quaternion = Quaternion(Basis(swing).inverse() * rel)
+			var tw: float = rad_to_deg(tw_q.get_angle()) * signf(Vector3(tw_q.x, tw_q.y, tw_q.z).dot(rest_dir))
+			print("HIP f%d flex %.0f abd %.0f twist %.0f" % [fr, flex, abd, tw])
 		if OS.get_environment("SPIN_VERBOSE") != "":
 			print("F %d pelvis %.0f chest %.0f head %.0f" % [fr, yaw_unwrapped, chest_yaw, head_yaw])
 		if csv:

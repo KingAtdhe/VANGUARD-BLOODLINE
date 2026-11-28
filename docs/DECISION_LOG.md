@@ -3381,3 +3381,16 @@ frame; this needs a continuous roll solution (next task). The rear boot's toe ti
 its ball by tipping the rigid boot (no toe bone).
 Tests 223/223 (finished, exit 0). In play the kick hits; no slide from the kick.
 Videos and stills checked frame by frame, not watched. Not verified on a phone.
+
+## D-155 — 2026-11-29 — Spin kick leg deformation: measured cause; first fix attempt reverted
+
+Owner: "fix the leg deformation (knee blob at the chamber, candy-wrapper hip at extension);
+turn the pelvis more so the thigh stays within ~120 flexion / ~45 abduction / minimal twist".
+New measurement in spin_checks.gd (SPIN_HIP=1): the kicking hip relative to the pelvis per frame.
+D-154 measured: twist up to -87 deg; flexion jumps +71 -> -74 between frames 16 and 17 (the thigh
+swings ~145 deg through the hip in one frame, chamber -> extension); at impact hip EXTENSION 87 deg
+(a hip extends ~20-30). Attempt: zero-twist thigh (no hinge marker, knee planed by the zero-twist
+swing) + pelvis turned on 20 deg + more lean + heel-behind chamber: twist became 0 on every frame,
+but the chamber/extension path still passed through 150-165 deg of hip angle -> reverted (no build
+shipped). The constraint conflict found: heel at chest height + upper-body lean <= 40 + pelvis within
+20 deg of back-square needs ~70 deg of hip extension. Owner decision needed (see chat).
