@@ -117,6 +117,8 @@ func _go() -> void:
 			csv.store_line("%d,%.2f,%.2f,%.2f" % [fr, yaw_unwrapped, chest_yaw, head_yaw])
 		if fr == 1:
 			res["start_yaw"] = yaw_unwrapped
+			res["stand_chest"] = _o("Chest").y + 0.10
+			res["stand_shoulder"] = (_o("LeftUpperArm").y + _o("RightUpperArm").y) * 0.5
 		res["end_yaw"] = yaw_unwrapped
 		# per-bone rotation jump between frames
 		for b in sk.get_bone_count():
@@ -173,8 +175,8 @@ func _go() -> void:
 			res["heel"] = heel
 			var toe_dir: Vector3 = (_pt("RightFoot", tip_off) - _pt("RightFoot", heel_off)).normalized()
 			res["toe_dir"] = toe_dir
-			res["chest_h"] = _o("Chest").y + 0.10
-			res["shoulder_h"] = (_o("LeftUpperArm").y + _o("RightUpperArm").y) * 0.5
+			res["chest_h"] = res["stand_chest"]          # the TARGET's chest/shoulder: standing heights (frame 1)
+			res["shoulder_h"] = res["stand_shoulder"]
 			res["knee"] = rad_to_deg((_o("RightUpperLeg") - _o("RightLowerLeg")).angle_to(_o("RightFoot") - _o("RightLowerLeg")))
 			var up: Vector3 = _o("Neck") - _o("Hips")
 			res["lean_away"] = rad_to_deg(atan2(-up.z, up.y))         # + = away from the target (-Z)

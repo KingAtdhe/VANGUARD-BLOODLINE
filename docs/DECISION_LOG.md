@@ -3394,3 +3394,23 @@ swing) + pelvis turned on 20 deg + more lean + heel-behind chamber: twist became
 but the chamber/extension path still passed through 150-165 deg of hip angle -> reverted (no build
 shipped). The constraint conflict found: heel at chest height + upper-body lean <= 40 + pelvis within
 20 deg of back-square needs ~70 deg of hip extension. Owner decision needed (see chat).
+
+## D-156 — 2026-11-29 — Spin kick leg deformation fixed at the cause (owner chose "lean ~60")
+
+Owner: knee blob at the chamber, candy-wrapper hip at extension, odd landing; score the
+motion. Owner decision: let the upper body lean ~60 deg away (heel at chest height needs it).
+- Thigh twist against the pelvis: was up to 87 deg -> 0 on every frame (no hinge marker; the
+  knee bends in the plane a zero-twist thigh carries, `_knee_zero_twist`).
+- Hip at impact: extension 87 -> 53 deg with the 64 deg lean; flexion range -53..80, abduction
+  -62..31 (still over ~45 at two chamber/landing frames).
+- Chamber: heel pulled to the seat BEHIND the hips, knee under the body (was knee-to-chest with
+  a 145 deg swing through the hip in one frame).
+- Kicking foot: toes follow the zero-twist knee plane (no 130-150 deg foot flips); blends to
+  the planted foot near the floor; the foot lands later, once the hips have turned back over it.
+- Turn order (8 deg moved): head 7, chest 7, pelvis 8; the turn spans 20 frames.
+- Checks: 12/14 pass (spin_checks.gd; lean bound changed to 50-65 per the owner; heel height vs
+  the TARGET's standing chest/shoulder). Still failing: single-frame local rotation up to 74 deg
+  (kicking shin at the re-chamber; standing leg 40-60 while it pivots), rear toe 1.5 cm into the
+  floor at the landing frame. No twist bones / corrective shapes added (not needed for the twist;
+  close-ups of hip and knee at chamber and impact show no pinch at this size).
+Tests 223/223. Videos checked frame by frame, not watched. Not verified on a phone.

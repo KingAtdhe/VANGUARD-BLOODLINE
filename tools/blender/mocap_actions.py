@@ -726,7 +726,16 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 # hinge's, so a move can hand the leg over without a one-frame roll
                 P[sd + "Hinge0"] = P[sd + "UpLeg"].copy()
                 P[sd + "Hinge"] = P[sd + "UpLeg"] + hv * min(1.0, max(0.02, float(ps[key + "_hinge"])))
-            if point >= 0.0:
+            if ps.get(key + "_toe_knee"):
+                # D-156: the foot square to the shin, toes toward the side the knee bends to (the
+                # zero-twist knee plane), drawn back a little so the heel leads: continuous, so the
+                # foot cannot flip (it rolled 130-150 deg in a frame with the floor/pelvis rules)
+                kp = hint - d2 * float(np.dot(hint, d2))
+                toe = _norm(_norm(kp) - d2 * 0.25) if np.linalg.norm(kp) > 1e-5 else flat
+                # near the floor it blends to the stance solver's flat foot, so the hand-over to the
+                # planted foot at the landing is continuous (the foot turned 110 deg in that frame)
+                toe = _norm(toe * (1.0 - near_floor) + _norm(flat + np.array([0.0, 0.0, -0.15])) * near_floor)
+            elif point >= 0.0:
                 toe = _norm(d2 * point + (flat + np.array([0.0, 0.0, -0.15])) * (1.0 - point))
             else:
                 # point < 0 (D-097): the ankle pulled back for a kick that lands on
@@ -2890,15 +2899,15 @@ def kairo_keys(moves, base, g, S):
         # (D-154 timing: impact at 0-based frame 17 = data startup 18; the leg extends over the 3
         # frames 14 -> 17 so no bone turns more than ~25 deg in a frame)
         PF = {"A": 0, "A1": 4, "B1": 7, "B2": 10, "C1": 12, "C2": 14, "D": a0, "D2": a0 + 3, "E1": a0 + 6, "E2": a0 + 9,
-              "F1": a0 + 12, "F2": a0 + 16, "F3": a0 + 21, "F4": a0 + 24, "Z": T - 1}
-        EASE = {"A1": "io", "B1": "in", "B2": "lin", "C1": "out", "C2": "out", "D": "io", "D2": "lin", "E1": "io", "E2": "io",
+              "F1": a0 + 15, "F2": a0 + 18, "F3": a0 + 22, "F4": a0 + 25, "Z": T - 1}   # D-156: the foot lands later, once the hips have turned back over it
+        EASE = {"A1": "io", "B1": "in", "B2": "lin", "C1": "out", "C2": "out", "D": "lin", "D2": "lin", "E1": "io", "E2": "io",
                 "F1": "io", "F2": "out", "F3": "out", "F4": "io", "Z": "out"}
-        PELV = {"A": pel0, "A1": pel0 - 4.0, "B1": 52.0, "B2": 100.0, "C1": 136.0, "C2": 150.0, "D": 157.0, "D2": 159.0, "E1": 163.0, "E2": 205.0, "F1": 270.0, "F2": 330.0, "F3": pel0 + 356.0, "F4": pel0 + 362.0, "Z": pel0 + 360.0}
+        PELV = {"A": pel0, "A1": pel0 - 4.0, "B1": 52.0, "B2": 100.0, "C1": 120.0, "C2": 128.0, "D": 134.0, "D2": 136.0, "E1": 145.0, "E2": 205.0, "F1": 345.0, "F2": 385.0, "F3": pel0 + 356.0, "F4": pel0 + 362.0, "Z": pel0 + 360.0}
         SHO = {"A": sh0, "A1": sh0 - 6.0, "B1": 70.0, "B2": 132.0, "C1": 158.0, "C2": 164.0, "D": 168.0, "D2": 170.0, "E1": 180.0, "E2": 225.0, "F1": 285.0, "F2": 340.0, "F3": sh0 + 358.0, "F4": sh0 + 363.0, "Z": sh0 + 360.0}
         HEADA = {"A": 0.25 * sh0, "A1": 0.25 * sh0, "B1": 120.0, "B2": 200.0, "C1": 236.0, "C2": 244.0, "D": 250.0, "D2": 252.0, "E1": 260.0, "E2": 300.0, "F1": 345.0, "F2": 372.0, "F3": 360.0 + 0.25 * sh0 + 3.0, "F4": 360.0 + 0.25 * sh0 + 1.0, "Z": 360.0 + 0.25 * sh0}
         HIPS = {"A": 0.0, "A1": 0.05, "B1": 0.12, "B2": 0.24, "C1": 0.35, "C2": 0.42, "D": 0.49, "D2": 0.50, "E1": 0.44, "E2": 0.30, "F1": 0.14, "F2": 0.04, "F3": -0.01, "F4": 0.005, "Z": 0.0}
-        HIPX = {"A": 0.0, "A1": 0.04, "B1": 0.05, "B2": 0.07, "C1": 0.08, "C2": 0.09, "D": 0.09, "D2": 0.09, "E1": 0.09, "E2": 0.08, "F1": 0.05, "F2": 0.02, "F3": 0.0, "F4": 0.0, "Z": 0.0}
-        PH = {"A": ph0, "A1": low(0.035), "B1": low(0.03), "B2": low(0.02), "C1": low(0.01), "C2": low(0.005), "D": low(0.005), "D2": low(0.005),
+        HIPX = {"A": 0.0, "A1": 0.04, "B1": 0.04, "B2": 0.02, "C1": -0.02, "C2": -0.05, "D": -0.06, "D2": -0.06, "E1": -0.04, "E2": 0.0, "F1": 0.03, "F2": 0.01, "F3": 0.0, "F4": 0.0, "Z": 0.0}
+        PH = {"A": ph0, "A1": low(0.035), "B1": low(0.03), "B2": low(0.02), "C1": low(0.01), "C2": ph0 + 0.01, "D": ph0 + 0.03, "D2": ph0 + 0.03,
               "E1": low(0.01), "E2": low(0.02), "F1": low(0.04), "F2": low(0.05), "F3": low(0.01), "F4": ph0 + 0.003, "Z": ph0}
         TRUNK = {"A": tr0, "A1": lean(3), "B1": lean(3), "B2": lean(-2), "C1": lean(-18), "C2": lean(-34), "D": lean(-55), "D2": lean(-56), "E1": lean(-36), "E2": lean(-14), "F1": lean(-2), "F2": lean(1), "F3": tr0, "F4": lean(-0.5), "Z": tr0}
         CURL = {"A": 0.0, "A1": 2.0, "B1": 4.0, "B2": 6.0, "C1": 12.0, "C2": 8.0, "D": 1.0, "D2": 0.0, "E1": 8.0, "E2": 6.0,
@@ -2910,13 +2919,13 @@ def kairo_keys(moves, base, g, S):
         # kicking (rear) foot in the air, model space: (x, forward to the target, height, toe point)
         # D-156: chamber = heel pulled to the seat BEHIND the hips (toward the target), knee down
         # and forward under the leaning body - hip flexion moderate, no swing through the hip
-        ch_ = (0.0, 0.52, 0.82, -0.6)
+        ch_ = (0.0, 0.60, 0.80, -0.6)
         RFOOT = {"A1": (FR[0], FR[1], FR[2] + 0.03, 0.3), "B1": (FR[0] * 0.8, FR[1] * 0.6, 0.22, -0.1), "B2": (FR[0] * 0.2, FR[1] * 0.2, 0.48, -0.4),
-                 "C1": ch_, "C2": (0.0, 0.58, 0.88, -0.75),
-                 "D": (0.08, hx + 0.30, hz + 0.03, -0.95),                # heel-first, straight line to the target (reach keeps ~12 deg of bend)
-                 "D2": (0.08, hx + 0.32, hz + 0.04, -0.95),
+                 "C1": ch_, "C2": (0.0, 0.66, 0.88, -0.75),
+                 "D": (0.08, hx + 0.30, hz + 0.22, -0.95),                # heel-first, straight line to the target (reach keeps ~12 deg of bend)
+                 "D2": (0.08, hx + 0.32, hz + 0.23, -0.95),
                  "E1": (0.0, 0.55, 0.84, -0.6),                           # re-chambered (heel back to the seat)
-                 "E2": (-0.10, -0.10, 0.62, -0.4),
+                 "E2": (0.0, 0.30, 0.40, -0.3),                           # hanging under the hips while he turns
                  "F1": (FR[0], FR[1], FR[2] + 0.07, -0.05)}               # toes down, reaching for its mark behind
         LHAND = {"A": lh_, "A1": lh_, "B1": (lh_[0] - 0.03, lh_[1] + 0.02, lh_[2] - 0.04), "B2": (lh_[0] - 0.05, lh_[1] + 0.03, lh_[2] - 0.06),
                  "C1": (lh_[0] - 0.04, lh_[1] + 0.03, lh_[2] - 0.03), "C2": (lh_[0] - 0.03, lh_[1] + 0.02, lh_[2] - 0.01),
@@ -2952,7 +2961,7 @@ def kairo_keys(moves, base, g, S):
             "lead_toe": toe_tr, "lead_heel": track(LHEEL), "lead_foot": lead_mark,
             "rear_foot": [(k, (rf0[0] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[0], rf0[1] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[1])) for k in range(0, T)],
             "rear_foot_abs": track(RFOOT),
-            "rear_toe_down": 1.0, "hands_turn": sh0, "rear_knee_zero_twist": 1.0, "rear_free_roll": 1.0,
+            "rear_toe_down": 1.0, "hands_turn": sh0, "rear_knee_zero_twist": 1.0, "rear_free_roll": 1.0, "rear_toe_knee": 1.0,
             "rear_reach": 0.993,                                           # ~12 deg of knee bend at full extension (165-178 deg)
             "rear_heel": [(0, base.get("rear_heel", 0.012)), (PF["A1"], 0.03, "io"), (land, 0.04), (land + 2, 0.03, "io"), (land + 4, base.get("rear_heel", 0.012), "out")],
             # D-156: no hinge marker - the thigh takes no twist against the pelvis (the candy-wrapper hip)
@@ -3475,8 +3484,8 @@ def kairo_keys(moves, base, g, S):
 # kicking foot's forefoot landing, sized from measured heel angles
 LH_SPIN = 0.125
 RH_LAND = 0.07
-LAND_DRIFT = {30: (0.000, 0.000), 31: (0.000, 0.000), 32: (0.000, 0.000), 33: (-0.010, 0.000), 34: (-0.010, 0.010), 35: (-0.010, 0.010), 36: (-0.010, 0.010), 37: (-0.010, 0.010), 38: (-0.010, 0.010), 39: (-0.010, 0.010), 40: (-0.010, 0.010), 41: (-0.010, 0.000), 42: (-0.010, 0.000), 43: (0.000, 0.000), 44: (0.000, 0.000)}
-SPIN_DRIFT = {1: (0.000, 0.000), 2: (0.000, 0.000), 3: (0.000, 0.000), 4: (0.000, 0.000), 5: (0.000, 0.000), 6: (0.000, 0.000), 7: (0.000, 0.000), 8: (0.000, 0.000), 9: (0.010, 0.030), 10: (0.020, 0.060), 11: (0.040, 0.090), 12: (0.100, 0.120), 13: (0.130, 0.130), 14: (0.150, 0.130), 15: (0.160, 0.120), 16: (0.170, 0.120), 17: (0.170, 0.120), 18: (0.170, 0.120), 19: (0.180, 0.120), 20: (0.180, 0.120), 21: (0.180, 0.120), 22: (0.180, 0.120), 23: (0.180, 0.120), 24: (0.180, 0.120), 25: (0.200, 0.110), 26: (0.230, 0.080), 27: (0.240, 0.070), 28: (0.250, 0.030), 29: (0.250, -0.040), 30: (0.230, -0.070), 31: (0.190, -0.110), 32: (0.150, -0.120), 33: (0.120, -0.120), 34: (0.100, -0.120), 35: (0.060, -0.100), 36: (0.030, -0.070), 37: (0.010, -0.040), 38: (0.000, -0.020), 39: (0.000, 0.000), 40: (0.000, 0.000), 41: (0.000, 0.000), 42: (0.000, 0.000), 43: (0.000, 0.000), 44: (0.000, 0.000)}
+LAND_DRIFT = {33: (0.000, 0.000), 34: (0.000, 0.000), 35: (0.000, 0.000), 36: (-0.010, 0.000), 37: (-0.010, 0.010), 38: (-0.010, 0.010), 39: (-0.010, 0.010), 40: (-0.010, 0.010), 41: (-0.010, 0.000), 42: (-0.010, 0.000), 43: (0.000, 0.000), 44: (0.000, 0.000)}
+SPIN_DRIFT = {1: (0.000, 0.000), 2: (0.000, 0.000), 3: (0.000, 0.000), 4: (0.000, 0.000), 5: (0.000, 0.000), 6: (0.000, 0.000), 7: (0.000, 0.000), 8: (0.000, 0.000), 9: (0.010, 0.030), 10: (0.020, 0.070), 11: (0.040, 0.090), 12: (0.070, 0.120), 13: (0.090, 0.120), 14: (0.110, 0.130), 15: (0.120, 0.130), 16: (0.130, 0.140), 17: (0.140, 0.150), 18: (0.140, 0.160), 19: (0.140, 0.160), 20: (0.140, 0.160), 21: (0.140, 0.150), 22: (0.150, 0.140), 23: (0.150, 0.130), 24: (0.150, 0.130), 25: (0.180, 0.120), 26: (0.220, 0.090), 27: (0.240, 0.060), 28: (0.250, 0.040), 29: (0.250, -0.010), 30: (0.220, -0.080), 31: (0.160, -0.120), 32: (0.110, -0.120), 33: (0.080, -0.110), 34: (0.040, -0.090), 35: (0.020, -0.060), 36: (0.010, -0.050), 37: (0.010, -0.030), 38: (0.000, -0.020), 39: (0.000, -0.010), 40: (0.000, 0.000), 41: (0.000, 0.000), 42: (0.000, 0.000), 43: (0.000, 0.000), 44: (0.000, 0.000)}
 
 # frames after the contact -> how far the body is carried on (+) or thrown back (-); see `_impact`
 IMPACT_WAVE = {1: 1.0, 2: 0.6, 3: -0.35, 4: -0.6, 5: -0.3, 6: 0.1}
