@@ -2824,9 +2824,9 @@ def kairo_keys(moves, base, g, S):
         #   phase 3 (f24-39): the leg arcs down round his right side and steps down behind,
         #     the unwind decelerates ("out"), 3-4 frames of hip/spine settle (H overshoot, S).
         PF = {"A": 0, "W": 2, "B": 5, "C": 9, "D": 12, "E": a0, "E2": a0 + 1, "F": a1 + 1, "F2": a1 + 3, "G": a1 + 5,
-              "U1": a1 + 8, "U2": a1 + 11, "H": a1 + 15, "S": a1 + 18, "Z": T - 1}
+              "U1": a1 + 8, "U2": a1 + 11, "H": a1 + 16, "S": a1 + 19, "Z": T - 1}   # D-153: H/S one frame later (longer ease-out)
         EASE = {"W": "io", "B": "io", "C": "in", "D": "out", "E": "in", "E2": "out", "F": "io", "F2": "io", "G": "io",
-                "U1": "io", "U2": "out", "H": "out", "S": "io", "Z": "io"}
+                "U1": "io", "U2": "io", "H": "out", "S": "out", "Z": "out"}   # D-153: the unwind decelerates over the last frames
         # turn of the hips (pelvis, absolute deg, stance 40, 180 = back square to the opponent)
         PELV = {"A": pel0, "W": pel0 - 4.0, "B": 58.0, "C": 140.0, "D": 182.0, "E": 192.0, "E2": 196.0, "F": 194.0, "F2": 190.0, "G": 182.0,
                 "U1": 140.0, "U2": 92.0, "H": pel0 - 4.0, "S": pel0 + 1.5, "Z": pel0}
@@ -2851,18 +2851,22 @@ def kairo_keys(moves, base, g, S):
                 "U1": 5.0, "U2": 3.0, "H": -1.5, "S": 0.8, "Z": 0.0}
         # the supporting foot pivots on its ball with the hips (~1.14 deg of toe per deg of hip turn)
         TOE = {k: lt_ + (PELV[k] - pel0) * 1.14 for k in PELV}
-        LHEEL = {"A": 0.0, "W": 0.0, "B": 0.05, "C": 0.05, "D": 0.05, "E": 0.04, "E2": 0.04, "F": 0.04, "F2": 0.045, "G": 0.05,
-                 "U1": 0.05, "U2": 0.03, "H": 0.0, "S": 0.0, "Z": 0.0}
+        # D-153 (owner: "elevate the heel of the supporting foot by 15-20 deg at the start of the
+        # spin"): measured, a lift of 0.05 raised the heel only ~5 deg; the lift is now sized
+        # from the measurement (see DECISION_LOG D-153), held through the spin and lowered as
+        # he unwinds
+        LHEEL = {"A": 0.0, "W": 0.0, "B": LH_SPIN, "C": LH_SPIN, "D": LH_SPIN, "E": LH_SPIN, "E2": LH_SPIN, "F": LH_SPIN, "F2": LH_SPIN, "G": LH_SPIN,
+                 "U1": LH_SPIN, "U2": LH_SPIN, "H": LH_SPIN * 0.85, "S": 0.0, "Z": 0.0}   # the heel stays up until the foot has turned back (it swept the floor while turning), then drops
         # the kicking (rear) foot, model space (x, forward to the opponent, height, toe; toe < 0 = pulled back, heel leading)
-        RFOOT = {"A": FR + (0.0,), "W": FR + (0.0,), "B": FR + (0.0,), "C": (FR[0] * 0.55, FR[1] * 0.35, 0.24, -0.1),
+        RFOOT = {"A": FR + (0.0,), "W": FR + (0.0,), "B": (FR[0], FR[1], FR[2] + 0.03, 0.4), "C": (FR[0] * 0.55, FR[1] * 0.35, 0.24, -0.1),
                  "D": (FR[0] * 0.15, 0.08, 0.72, -0.55),                        # chamber: knee up, heel at the seat
                  "E": (0.02, hx + 0.55, hz + 0.30, -0.95),                      # snap out, heel first, locked
                  "E2": (0.0, hx + 0.66, hz + 0.34, -0.97),                      # 1-frame overshoot
                  "F": (0.01, hx + 0.50, hz + 0.29, -0.95),                      # micro-recoil
                  "F2": (-0.35, hx * 0.55, 0.85, -0.6),                          # arcing down round his right side
                  "G": (-0.40, 0.10, 0.45, -0.3),
-                 "U1": (FR[0] * 1.10, FR[1] * 0.50, 0.14, -0.1),
-                 "U2": (FR[0], FR[1] * 0.95, FR[2] + 0.02, 0.0),                # stepping down behind
+                 "U1": (FR[0] * 1.03, FR[1] * 0.80, FR[2] + 0.10, 0.45),       # coming down toes first
+                 "U2": (FR[0], FR[1], FR[2] + 0.07, 0.45),                      # forefoot reaching for its stance mark
                  "H": FR + (0.0,), "S": FR + (0.0,), "Z": FR + (0.0,)}
         RHEEL = {"A": base.get("rear_heel", 0.012), "B": 0.08}
         # arms: the lead arm drops and counter-swings out away from the chest (torque, silhouette),
@@ -2882,6 +2886,10 @@ def kairo_keys(moves, base, g, S):
 
         def ball_kept(yaw):
             y0, y1 = math.radians(lt_), math.radians(yaw)
+            # D-153: the BALL of the foot (0.16 m in front of the ankle) is held on its spot; what
+            # this yaw term leaves is measured on the ball and cancelled through SPIN_DRIFT. (The
+            # game rig has no toe bone: with the heel up the rigid boot rests on its toe tip, which
+            # swivels round the held ball as he turns, the way the toes do on a real ball pivot.)
             return (lf0[0] + 0.076 * (math.sin(y0) - math.sin(y1)), lf0[1] + 0.076 * (math.cos(y0) - math.cos(y1)))
         toe_tr = track(TOE)
         # what the ankle mark alone leaves (hips' travel + the stance solver carry the foot):
@@ -2894,17 +2902,25 @@ def kairo_keys(moves, base, g, S):
             d_ = drift.get(k + 1, (0.0, 0.0))
             lead_mark.append((k, (m_[0] - d_[0], m_[1] - d_[1])))
         head_turn = [(PF[k], (SHO[k] + LEAD[k]) / SHO[k], EASE.get(k)) if EASE.get(k) else (PF[k], (SHO[k] + LEAD[k]) / SHO[k]) for k in PF if k in SHO]
-        out["FORWARD_HEAVY"] = dict(_recover=1.0, _hold=0, _impact=0.3, **head(a0, a1, T, 4.0), **{
+        out["FORWARD_HEAVY"] = dict(_recover=1.0, _hold=0, _impact=0.3, _planted=("lead", "rear"), **head(a0, a1, T, 4.0), **{
             "lead_palm": "auto", "rear_palm": "auto",
-            "_feet_abs": (0, T - 1),
+            # D-153: the kicking foot is placed in the air (abs) until it lands at U2; from there
+            # the stance solver plants it on its mark with the ball on the floor, so it cannot
+            # slide, and the heel rolls down (rear_heel) toe-to-heel
+            "_feet_abs": (PF["B"], PF["U2"] - 1),   # before B the rear foot stands in the stance (its heel rising), as in idle
             "pelvis": track(PELV), "shoulders": track(SHO), "head_turn": head_turn,
             "hips": [(PF[k], (hips0 + HIPS[k], 0), EASE[k]) if k in EASE else (PF[k], (hips0 + HIPS[k], 0)) for k in PF if k in HIPS],
             "hips_x": track(HIPX), "pelvis_h": track(PH), "trunk": [(f_, v_, "io" if f_ == PF["E"] else e_) if len(k_) > 2 else k_ for k_ in track(TRUNK) for f_, v_, e_ in [(k_[0], k_[1], k_[2] if len(k_) > 2 else None)]],   # the lean away is spread (the head moved 16 cm on the contact frame) "curl": track(CURL),
             "lead_toe": toe_tr, "lead_heel": track(LHEEL), "lead_foot": lead_mark,
+            # D-153: from the landing on, the kicking foot's mark cancels the measured travel of its
+            # forefoot contact while the heel rolls down, so the contact does not slide
+            # (the rear foot's mark runs the other way round from the lead's: x and forward are
+            # mirrored, so the measured travel is ADDED here)
+            "rear_foot": [(k, (rf0[0] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[0], rf0[1] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[1])) for k in range(0, T)],
             "rear_foot_abs": track(RFOOT),
-            "rear_heel": [(0, RHEEL["A"]), (4, RHEEL["B"], "io")],
+            "rear_heel": [(0, RHEEL["A"]), (4, RHEEL["B"], "io"), (PF["U2"], RH_LAND), (PF["U2"] + 2, RH_LAND * 0.45, "io"), (PF["U2"] + 4, RHEEL["A"], "out")],
             "rear_hinge": [(0, 0.0), (7, 1.0), (PF["U1"], 1.0), (PF["U2"] + 1, 0.0)],
-            "rear_toe": [(0, base["rear_toe"]), (7, 0.0), (PF["U1"], 0.0), (PF["U2"] + 1, base["rear_toe"])],
+            "rear_toe": [(0, base["rear_toe"]), (PF["B"], base["rear_toe"]), (8, 0.0), (PF["G"], 0.0), (PF["U1"], base["rear_toe"], "io")],   # the rear foot turns only once it is off the floor (it skated 13 cm on its ball)   # D-153: turned to its stance angle before it lands
             "lead_hand": track(LHAND), "rear_hand_abs": track(RHAND),
             "rear_elbow": [(0, 0.3), (PF["D"], 0.5), (PF["U1"], 0.5), (PF["H"], 0.3)],
         })
@@ -3418,7 +3434,12 @@ def kairo_keys(moves, base, g, S):
 
 # D-151: the spinning back kick's supporting-foot drift (metres x / forward, by output frame),
 # measured on the game model with tools/godot/foot_trace.gd and cancelled on the ankle mark
-SPIN_DRIFT = {1: (0.000, 0.000), 2: (0.000, 0.000), 3: (0.000, 0.000), 4: (0.000, 0.000), 5: (-0.010, 0.010), 6: (-0.010, 0.010), 7: (-0.010, 0.020), 8: (0.000, 0.060), 9: (0.020, 0.100), 10: (0.090, 0.120), 11: (0.130, 0.120), 12: (0.150, 0.100), 13: (0.160, 0.090), 14: (0.170, 0.090), 15: (0.180, 0.070), 16: (0.180, 0.070), 17: (0.180, 0.070), 18: (0.180, 0.070), 19: (0.180, 0.070), 20: (0.170, 0.080), 21: (0.170, 0.090), 22: (0.160, 0.090), 23: (0.150, 0.110), 24: (0.110, 0.120), 25: (0.090, 0.120), 26: (0.050, 0.110), 27: (0.020, 0.090), 28: (0.010, 0.080), 29: (0.000, 0.050), 30: (-0.010, 0.030), 31: (0.000, 0.010), 32: (0.000, 0.000), 33: (0.000, 0.000), 34: (0.000, 0.000), 35: (0.000, 0.000), 36: (0.000, 0.000), 37: (0.000, 0.000), 38: (0.000, 0.000)}
+# D-153: heel lifts (solver units) for the supporting foot through the spin and for the
+# kicking foot's forefoot landing, sized from measured heel angles
+LH_SPIN = 0.125
+RH_LAND = 0.07
+LAND_DRIFT = {28: (0.020, -0.010), 29: (0.010, -0.010), 30: (0.000, 0.000), 31: (-0.010, 0.000), 32: (-0.010, 0.010), 33: (-0.010, 0.010), 34: (-0.010, 0.010), 35: (-0.010, 0.000), 36: (-0.010, 0.000), 37: (0.000, 0.000), 38: (0.000, 0.000)}
+SPIN_DRIFT = {1: (0.000, 0.000), 2: (0.000, 0.000), 3: (0.000, -0.010), 4: (0.000, -0.010), 5: (0.000, -0.020), 6: (-0.010, -0.030), 7: (-0.010, -0.010), 8: (-0.010, 0.030), 9: (0.020, 0.090), 10: (0.110, 0.140), 11: (0.160, 0.140), 12: (0.200, 0.120), 13: (0.210, 0.110), 14: (0.220, 0.110), 15: (0.230, 0.090), 16: (0.240, 0.080), 17: (0.240, 0.090), 18: (0.240, 0.090), 19: (0.230, 0.090), 20: (0.230, 0.100), 21: (0.220, 0.100), 22: (0.210, 0.110), 23: (0.190, 0.130), 24: (0.140, 0.140), 25: (0.110, 0.140), 26: (0.070, 0.130), 27: (0.020, 0.090), 28: (0.000, 0.060), 29: (-0.010, 0.020), 30: (-0.010, -0.010), 31: (0.000, -0.040), 32: (0.010, -0.060), 33: (0.020, -0.070), 34: (0.010, -0.030), 35: (0.000, 0.000), 36: (0.000, 0.000), 37: (0.000, 0.000), 38: (0.000, 0.000)}
 
 # frames after the contact -> how far the body is carried on (+) or thrown back (-); see `_impact`
 IMPACT_WAVE = {1: 1.0, 2: 0.6, 3: -0.35, 4: -0.6, 5: -0.3, 6: 0.1}
@@ -4430,7 +4451,7 @@ def build(rig_obj, moves, fid, height, clip_dir):
                 # ground, up to 11.6 cm in one frame on the palm's lunge.
                 for fk_ in ("lead", "rear"):
                     trk = tracks.get(fk_ + "_foot")
-                    if isinstance(trk, list) and fk_ + "_foot_abs" not in ps and not trv:
+                    if isinstance(trk, list) and fk_ + "_foot_abs" not in ps and not trv and fk_ not in tracks.get("_planted", ()):   # `_planted` (D-153): a pivot foot whose mark moves only to hold its ball still is not a step
                         sp = float(np.linalg.norm(np.asarray(curve(warp(f + 1.5), trk), float)
                                                   - np.asarray(curve(warp(max(0.0, f - 1.5)), trk), float))) / 3.0
                         if sp > 0.004:   # a keyed hop (the spin kick's skip-step, D-146) is kept if it is higher

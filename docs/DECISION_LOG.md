@@ -3300,3 +3300,30 @@ frame 15, root orientation, data unchanged):
 Checked: key-pose sheet (12 poses × side/front/rear); bone stretch 1.00; hips–chest ≤ 19°;
 in play no slide > 2.5 cm or body pop, the kick hits the dummy; tests 223/223 (finished,
 exit 0); before/after video checked frame by frame, not watched. Not verified on a phone.
+
+## D-153 — 2026-11-28 — Spinning back kick: supporting-foot pivot, landing foot lock, torso ease-out
+
+Owner: refine recovery and pivot; keep the apex pose and head spotting (both unchanged:
+contact 0.95 m / 1.39 m, head −77…+36° against the chest as in D-152).
+- **Supporting heel 15–20° up** at the start of the spin. Measured: the old lift (0.05)
+  raised it only ~5° (and an automatic "travel hop", meant for moves that step, lifted the
+  whole foot 5 cm because the pivot mark moves). Now 0.125 → 15° on frame 5, 20° from frame 6
+  through the turn; it stays up until the foot has turned back, then drops (frames 33–35).
+  `_planted` switches the auto-hop off for this move's feet.
+- **Ball locked in world X/Z:** measured on the ball (0.16 m in front of the ankle) and its
+  drift cancelled (`SPIN_DRIFT`, re-measured 3×): ≤ 1 cm from its spot all clip. Limit: the
+  game rig has no toe bone, so with the heel raised the rigid boot rests on its toe tip and
+  the ball sits ~6 cm above the floor; the tip swivels round the held ball (never below the
+  floor). A true flat-toed ball pivot needs a toe bone in the rig.
+- **Landing foot:** comes down toes first (heel ~17–19° up), forefoot touches on frame 28
+  on its own stance mark, then the heel rolls down 19° → 14 → 8.5 → 4.8 → 3.2 (frames 28–32).
+  From frame 28 the stance solver plants it (abs placement ends) and its mark cancels the
+  measured travel of the forefoot (`LAND_DRIFT`): contact point fixed (0.0 cm) and on the
+  floor (≤ 1 cm) to the end. The rear foot also stays planted before lift-off (it no longer
+  starts 11° off its idle pose or skates 13 cm on its ball while turning).
+- **Torso:** the return keys one frame later with "out" eases: pelvis comes home
+  +34 → +20 → +8 → 0, overshoots −4 and settles over 3 frames (no dead stop).
+Checked: foot traces (ball, toe tip, landing contact), heel angles, body angles; side,
+front and rear sheets; in play no slide over 2.4 cm and no body pop; the kick hits; tests
+223/223 (finished, exit 0); before/after video checked frame by frame, not watched. Not
+verified on a phone.

@@ -20,11 +20,16 @@ func _go() -> void:
 		for side in ["Left", "Right"]:
 			var i: int = sk.find_bone(side + "Foot")
 			var rest: Transform3D = sk.get_bone_global_rest(i)
-			var bl: Vector3 = rest.affine_inverse() * Vector3(rest.origin.x, 0.0, rest.origin.z + 0.12)
+			# the point measured: the ball (0.12 m in front of the ankle) or, with FOOT_POINT, another
+			# point of the sole (D-153: 0.33 = the boot's toe tip, the contact point on tiptoe)
+			var fp: float = float(OS.get_environment("FOOT_POINT")) if OS.get_environment("FOOT_POINT") != "" else 0.12
+			var bl: Vector3 = rest.affine_inverse() * Vector3(rest.origin.x, 0.0, rest.origin.z + fp)
 			var b: Vector3 = sk.get_bone_global_pose(i) * bl
 			var mv: float = Vector2(b.x - prev.get(side, b).x, b.z - prev.get(side, b).z).length() * 100.0
 			prev[side] = b
-			line += " %6.2f %6.2f %5.2f %5.1fcm |" % [b.x, b.z, b.y, mv]
+			var ank: Vector3 = sk.get_bone_global_pose(i).origin
+			var pitch: float = rad_to_deg(atan2(ank.y - b.y, Vector2(ank.x - b.x, ank.z - b.z).length()))
+			line += " %6.2f %6.2f %5.2f %5.1fcm heel %4.0f |" % [b.x, b.z, b.y, mv, pitch]
 			# knee line against the foot: the knee's bend direction on the floor vs the foot's forward
 			var hp: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "UpperLeg")).origin
 			var kn: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "LowerLeg")).origin
