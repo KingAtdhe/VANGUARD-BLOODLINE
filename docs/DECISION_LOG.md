@@ -3210,3 +3210,35 @@ exit 0); build flags unchanged. Videos checked frame by frame, not watched.
 Not verified on a phone. Left: leg_report still notes the kicking knee 3.6°
 past straight on one frame (the beyond-reach lock), and a 44 cm rise from the
 chamber to the opening frame.
+
+## D-150 — 2026-11-28 — Spinning back kick: surgical corrections (no rebuild)
+
+**Owner's brief** ("Surgical correction — do not rebuild; fix only head/neck,
+rotation continuity, supporting-foot pivot, chamber/extension, recovery").
+Same kick, same direction, same contact frame (15), damage and hitbox unchanged.
+Each fix was measured before and after (spin_audit.gd, foot_trace.gd — now also
+the knee-vs-foot line — leg_report, motion_report, gameplay_audit):
+
+| Issue (measured) | Before | After |
+|---|---|---|
+| Head against chest | lagged 45°, then 65° ahead; 48°/frame | rides with the chest: +48° (whip) → level → 34° ahead over the shoulder; ≤ 39°/frame (chest 34) |
+| Hips vs chest in the turn | chest 44° ahead of the hips, 38°/frame | within 11° (hips a touch ahead), turn spread over one more frame |
+| Pivot ball of the supporting foot | ≤ 1.6 cm/frame | ≤ 1.1 cm/frame (drift table re-measured for the new curves) |
+| Supporting knee vs its foot | foot turned ahead of the hips (thigh rolled 60° in one frame) | toe pivot keyed with the pelvis; knee-to-foot line stays within 11° of the stance's own |
+| Chamber → open | 84 cm in one frame | spread over two: 44, 57, 69 cm into the hit |
+| Balance at the follow-through | centre of gravity 17 cm outside the feet | inside (hips travel 14 cm less: the pivot no longer drifts forward) |
+| Neck stretch / bone stretch | 1.00 | 1.00 (no rig fault: hierarchy and lengths correct) |
+
+Recovery unchanged in shape: hips home first, chest ~1.5 frames later, head
+back to its stance offset over the last 4 frames (no snap into idle).
+
+Left as is: the kicking knee locks 3.6° past straight at the contact (beyond-
+reach target, invisible at game size); leg_report's "supporting knee bent
+−81°" is the pivot itself (the thigh turns with the hips over a turning foot),
+the knee-vs-foot line shows no twist.
+
+Checked: tests 223/223 (finished, exit 0); build flags (the D-149 balance flag
+is gone, none new); strips from the side, front and rear; gameplay audit
+(walk → spin, spin → jab, spin → idle → walk: no slide over 2.5 cm, no body
+pop); before/after video, checked frame by frame, not watched. Not verified on
+a phone.

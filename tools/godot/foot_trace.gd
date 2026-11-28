@@ -25,5 +25,14 @@ func _go() -> void:
 			var mv: float = Vector2(b.x - prev.get(side, b).x, b.z - prev.get(side, b).z).length() * 100.0
 			prev[side] = b
 			line += " %6.2f %6.2f %5.2f %5.1fcm |" % [b.x, b.z, b.y, mv]
+			# knee line against the foot: the knee's bend direction on the floor vs the foot's forward
+			var hp: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "UpperLeg")).origin
+			var kn: Vector3 = sk.get_bone_global_pose(sk.find_bone(side + "LowerLeg")).origin
+			var an: Vector3 = sk.get_bone_global_pose(i).origin
+			var mid: Vector3 = hp.lerp(an, (kn - hp).length() / ((kn - hp).length() + (an - kn).length()))
+			var kd := Vector2(kn.x - mid.x, kn.z - mid.z)
+			var fd := Vector2(b.x - an.x, b.z - an.z)
+			if kd.length() > 0.01 and fd.length() > 0.01:
+				line += " knee-vs-foot %4.0f |" % rad_to_deg(absf(kd.angle_to(fd)))
 		print(line)
 	quit()

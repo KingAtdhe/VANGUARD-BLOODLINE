@@ -2804,10 +2804,17 @@ def kairo_keys(moves, base, g, S):
         sp_arc1 = (0.55, hx * 0.45, hz + 0.18, -0.9)        # round the arc, gathering speed
         sp_arc2 = (0.40, hx + 0.15, hz + 0.22, -0.9)
         sp_far = (0.04, hx + 0.55, hz + 0.23, -0.95)        # the contact: beyond reach toward the opponent, the leg locks
-        sp_hold = (-0.10, hx + 0.53, hz + 0.22, -0.95)      # carrying through the line
-        sp_thru = (-0.24, hx + 0.45, hz + 0.19, -0.9)       # follow-through past the line
-        spin_toe = [(0, base["lead_toe"]), (3, base["lead_toe"]), (9, base["lead_toe"] + 150.0, "io"), (a1 + 5, base["lead_toe"] + 145.0),
-                    (a1 + 14, base["lead_toe"], "out")]
+        sp_hold = (-0.10, hx + 0.48, hz + 0.22, -0.95)      # carrying through the line
+        sp_thru = (-0.24, hx + 0.36, hz + 0.19, -0.9)       # follow-through past the line (D-150: inside reach, the knee no longer locks past straight)
+        sp_turn = (0.22, 0.02, 0.98, -0.7)                  # D-150: the chambered knee turns out and rises (chamber -> open took one frame, 84 cm)
+        sp_open2 = (0.52, hx * 0.35, hz + 0.16, -0.88)
+        # D-150 (leg_report, supporting leg: the knee pointed 85 deg away from its foot and the
+        # thigh rolled 60 deg in one frame at frame 7 - the foot turned ahead of the hips and the
+        # locked pivot twisted the knee). The foot now turns WITH the pelvis (about 1.1 deg of toe
+        # per degree of hip turn, keyed on the same frames), so knee and foot stay in one line.
+        lt_ = base["lead_toe"]
+        spin_toe = [(0, lt_), (3, lt_), (7, lt_ + 82.0, "in"), (9, lt_ + 135.0, "out"), (a0 - 2, lt_ + 150.0), (a1, lt_ + 150.0),
+                    (a1 + 5, lt_ + 130.0), (a1 + 10, lt_ + 60.0), (a1 + 14, lt_, "out")]
         # D-149: the marks are multiplied by the stance height (~1.7), so 0.13 put the ankle's
         # correction 23 cm from the ball instead of 13 cm: the over-correction itself slid the
         # ball 22 cm (measured on the game model). 13 cm / 1.7.
@@ -2821,12 +2828,8 @@ def kairo_keys(moves, base, g, S):
         # D-149: what the ankle mark alone leaves (measured on the game model, ball of the
         # lead foot, metres, x / forward, by OUTPUT frame 1..): the hips' travel and the
         # stance solver carry the foot too. Taken off the mark so the ball stays put.
-        drift = {5: (-0.01, 0.0), 6: (-0.01, 0.05), 7: (0.02, 0.10), 8: (0.08, 0.12), 9: (0.13, 0.12)}
-        for f_ in range(10, 26):
-            drift[f_] = (0.15, 0.105)
-        drift.update({26: (0.14, 0.11), 27: (0.11, 0.12), 28: (0.07, 0.12), 29: (0.05, 0.11), 30: (0.03, 0.09),
-                      31: (0.01, 0.08), 32: (0.0, 0.06), 33: (0.0, 0.04), 34: (0.0, 0.02), 35: (0.0, 0.01)})
-        sp_hold_n, sp_slow = 3, 1.25                         # the `_hold` / `_recover` the drift was MEASURED with (it is a function of key time)
+        drift = {3: (0.00, -0.01), 4: (0.00, -0.02), 5: (0.00, -0.01), 6: (-0.01, 0.02), 7: (0.00, 0.06), 8: (0.03, 0.11), 9: (0.09, 0.12), 10: (0.12, 0.12), 11: (0.13, 0.12), 12: (0.14, 0.11), 13: (0.15, 0.10), 14: (0.15, 0.10), 15: (0.15, 0.10), 16: (0.15, 0.10), 17: (0.15, 0.10), 18: (0.15, 0.10), 19: (0.15, 0.10), 20: (0.15, 0.10), 21: (0.15, 0.10), 22: (0.14, 0.11), 23: (0.13, 0.11), 24: (0.12, 0.12), 25: (0.11, 0.12), 26: (0.09, 0.12), 27: (0.06, 0.12), 28: (0.04, 0.11), 29: (0.03, 0.10), 30: (0.02, 0.09), 31: (0.01, 0.08), 32: (0.00, 0.05), 33: (0.00, 0.03), 34: (0.00, 0.01)}   # D-150: re-measured (hold 1, new toe/hip curves)
+        sp_hold_n, sp_slow = 1, 1.25                         # the `_hold` / `_recover` the drift was MEASURED with (it is a function of key time)
 
         def out_frame(k):                                    # key time -> the output frame (1-based) that plays it
             if k <= a1:
@@ -2856,9 +2859,14 @@ def kairo_keys(moves, base, g, S):
             # (ahead of the hips), the hips follow to 172; at the kick his back is to the
             # opponent and the camera sees his chest in profile. The arms swing out with the
             # turn (below) so the rotation reads.
-            "shoulders": [(0, sh0), (3, sh0 - 14.0, "io"), (6, 95.0, "in"), (9, 172.0, "out"), (a0 - 3, 178.0), (a0, 172.0), (a1, 170.0),
+            # D-150 (surgical brief: "the pelvis must lead or coordinate, the shoulders follow;
+            # no abrupt rotational changes"). Measured: the chest turned 38 deg a frame on frames
+            # 7-8, ahead of the hips (twist +42), which peaked two frames later. Now the hips start
+            # the turn a frame earlier and the chest follows within ~15 deg, the turn spread over
+            # one more frame (same direction, same end pose, same contact frame).
+            "shoulders": [(0, sh0), (3, sh0 - 10.0, "io"), (7, 98.0, "in"), (10, 168.0, "out"), (a0 - 3, 176.0), (a0, 172.0), (a1, 170.0),
                           (a1 + 5, 160.0), (a1 + 10, 95.0), (a1 + 14, sh0, "out")],
-            "pelvis": [(0, pel0), (3, pel0 - 6.0, "io"), (8, 118.0, "in"), (10, 165.0, "out"), (a0 - 2, 172.0), (a1, 172.0), (a1 + 5, 155.0), (a1 + 10, 95.0), (a1 + 14, pel0, "out")],
+            "pelvis": [(0, pel0), (3, pel0 - 6.0, "io"), (7, 110.0, "in"), (9, 158.0, "out"), (a0 - 2, 172.0), (a1, 172.0), (a1 + 5, 155.0), (a1 + 10, 95.0), (a1 + 14, pel0, "out")],
             # D-143 (critique: "it rotates evenly on both feet, as on a turntable"): the
             # weight goes onto the lead foot first and the rear foot drives off the
             # floor on its ball (heel up, then gone by frame 5), so the turn is one
@@ -2880,10 +2888,15 @@ def kairo_keys(moves, base, g, S):
             # 70-80 deg. Now the head LEADS the spin (the fighter spots the target over his
             # shoulder): it stays within ~60-70 deg ahead of the chest, and comes back to the
             # usual quarter turn as he unwinds into the stance.
-            "head_turn": [(0, 0.25), (3, 0.25), (6, 1.12, "io"), (9, 1.26), (a0 - 3, 1.28), (a1, 1.30), (a1 + 5, 1.20),
-                          (a1 + 10, 0.70, "io"), (a1 + 14, 0.25, "out")],
+            # D-150: measured, the head first lagged the chest by 45 deg (frame 7) and then
+            # overtook it to 65 deg ahead (frame 14), turning up to 48 deg in one frame: too much
+            # head of its own. Now it rides with the chest: from its stance offset to level with
+            # the chest as the back comes round, then ~30 deg ahead over the shoulder for the kick,
+            # and back to the stance offset on the way home (head = head_turn x shoulders).
+            "head_turn": [(0, 0.25), (3, 0.25), (5, 0.5, "io"), (7, 1.0), (10, 1.06), (a0 - 3, 1.08), (a0, 1.16), (a1, 1.16), (a1 + 5, 1.125),
+                          (a1 + 10, 1.05), (a1 + 12, 0.86), (a1 + 13, 0.64), (a1 + 14, 0.25, "out")],
             "lead_heel": [(0, 0.0), (3, 0.04), (9, 0.05), (a0, 0.03), (a1 + 6, 0.03), (a1 + 13, 0.0)],
-            "hips": [(0, (hips0, 0)), (4, (hips0 + 0.10, 0)), (9, (hips0 + 0.22, 0)), (a0 - 2, (hips0 + 0.36, 0)), (a0, (hips0 + 0.50, 0), "in"), (a1, (hips0 + 0.50, 0)), (a1 + 8, (hips0 + 0.26, 0)), (a1 + 13, (hips0, 0), "io")],   # over the standing (lead) foot, whose ankle the pivot carries 26 cm forward (D-144)
+            "hips": [(0, (hips0, 0)), (4, (hips0 + 0.08, 0)), (9, (hips0 + 0.17, 0)), (a0 - 2, (hips0 + 0.27, 0)), (a0, (hips0 + 0.36, 0), "in"), (a1, (hips0 + 0.36, 0)), (a1 + 8, (hips0 + 0.19, 0)), (a1 + 13, (hips0, 0), "io")],   # D-150: the pivot ball now stays on its spot (it used to drift 15 cm forward), so the hips travel 14 cm less: the centre of gravity was 17 cm outside the feet at the follow-through   # over the standing (lead) foot, whose ankle the pivot carries 26 cm forward (D-144)
             "pelvis_h": [(0, ph0), (3, low(0.05), "io"), (9, low(0.03)), (a0, ph0 + 0.01, "in"), (a1, ph0 + 0.01)] + settle(T, a1 + 12, ph0, 0.015),
             # leaning away from the kick (body frame: forward, since his back faces the opponent)
             # the trunk channel is measured toward the opponent: negative = away from the kick
@@ -2891,8 +2904,8 @@ def kairo_keys(moves, base, g, S):
             "curl": [(0, 0.0), (5, 6.0), (a0 - 2, 10.0), (a0, 2.0, "in"), (a1, 2.0), (a1 + 6, 6.0), (a1 + 12, 0.0)],
             "rear_hinge": [(0, 0.0), (6, 1.0), (a1 + 8, 1.0), (a1 + 12, 0.0)],
             "rear_toe": [(0, base["rear_toe"]), (6, 0.0), (a1 + 8, 0.0), (a1 + 12, base["rear_toe"])],
-            "rear_foot_abs": [(0, FR + (0.0,)), (3, FR + (0.0,)), (5, (FR[0] * 0.9, FR[1] * 0.85, FR[2] + 0.08, 0.4), "in"), (8, (FR[0] * 0.6, FR[1] * 0.6, 0.30, 0.0), "io"), (a0 - 5, (FR[0] * 0.35, 0.10, 0.50, -0.3)), (a0 - 4, sp_ch, "out"), (a0 - 3, sp_open, "in"),
-                              (a0 - 2, sp_arc1), (a0 - 1, sp_arc2), (a0, sp_far, "in"), (a0 + 1, sp_hold), (a1, sp_thru, "out"),
+            "rear_foot_abs": [(0, FR + (0.0,)), (3, FR + (0.0,)), (5, (FR[0] * 0.9, FR[1] * 0.85, FR[2] + 0.08, 0.4), "in"), (8, (FR[0] * 0.6, FR[1] * 0.6, 0.30, 0.0), "io"), (a0 - 5, (FR[0] * 0.35, 0.10, 0.50, -0.3)), (a0 - 4, sp_ch, "out"), (a0 - 3, sp_turn, "io"),
+                              (a0 - 2, sp_open2, "in"), (a0 - 1, sp_arc2), (a0, sp_far, "in"), (a0 + 1, sp_hold), (a1, sp_thru, "out"),
                               (a1 + 2, (-0.20, hx + 0.20, hz + 0.20, -0.8)), (a1 + 4, (FR[0] * 0.2, hx - 0.15, hz - 0.02, -0.6)), (a1 + 6, (FR[0] * 0.2, 0.30, 0.80, -0.55)), (a1 + 7, sp_ch), (a1 + 8, (FR[0] * 0.7, FR[1] * 0.6, 0.25, 0.0)),
                               (a1 + 11, (FR[0] * 0.95, FR[1] * 0.95, FR[2] + 0.04, 0.0)), (a1 + 12, FR + (0.0,), "in")],
             # guard tight to the body through the spin; the arms stay in
