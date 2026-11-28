@@ -3327,3 +3327,57 @@ Checked: foot traces (ball, toe tip, landing contact), heel angles, body angles;
 front and rear sheets; in play no slide over 2.4 cm and no body pop; the kick hits; tests
 223/223 (finished, exit 0); before/after video checked frame by frame, not watched. Not
 verified on a phone.
+
+## D-154 — 2026-11-28 — Spinning back kick rebuilt to the owner's 6-phase spec (full 360° turn)
+
+**Owner's brief** (rated D-153 4/10): reads as a front/push kick, the spin is unseen,
+mannequin arms, floats on its toes at the peak; rebuild from a key-pose table with
+printed pass/fail checks, stills (front/side/top), clean videos.
+
+**Rig** (rig_inspect.gd): 48 deform bones, no IK/control bones; model space forward +Z,
+his left +X, up +Y; Root -> Hips -> Spine -> Chest -> Neck -> Head; legs
+UpperLeg/LowerLeg/Foot (no toe bone); hip and knee flexion about local X. No Root track
+in the clip.
+
+**Found while measuring:** (1) the keyed pelvis angle reads ~31 deg more on the model,
+so every earlier "back to the target" pose was 30-50 deg PAST it - chest and toes
+turned toward the target again: the front-kick shape. (2) The kicking foot's "toes
+pulled back" rule pointed the toes UP (written for the front kick). (3) Hand offsets
+were in model space, so in a turn the fists stayed behind (arms flung out); the elbow
+hint did the same. (4) The old move only turned 136 deg and unwound back.
+
+**Rebuild:** a 15-row key-pose table in mocap_actions.py (phases A anticipation 0-5,
+B spin 5-12, C chamber 12-14, D extension 14-17 + hold to 20, E re-chamber 20-26,
+F recovery 26-44), a full 360-degree turn, head first, then chest, then hips; heel-first
+straight-line drive with the sole to the target and toes down (new , foot
+roll set from the height); guard and elbows turn with the chest (); body
+knee hint (, ); standing foot flat from the chamber through
+the hold, on its ball while it pivots (drift cancelled, SPIN_DRIFT); the kicking foot
+lands behind toes first and is locked (LAND_DRIFT). **Data (balance change):** startup
+15 -> 18 (the owner's impact window 16-20), recovery 21 -> 24 (45 frames total, the
+owner's spec); damage, hitbox, hit level unchanged.
+
+**Checks (tools/godot/spin_checks.gd, impact frame 18):**
+    PASS pelvis yaw at impact: 177 deg from facing the target (need >= 160)
+    PASS closest point to the target: RightFoot heel; toes point down (toe dir y -0.58, z -0.55)
+    PASS heel height 1.25 m (chest 1.23 .. shoulder 1.27)
+    PASS kicking knee 166 deg (need 165-178)
+    PASS upper body leans 26 deg away from the kick (need 20-40)
+    PASS head 73 deg off the target line (looking over the shoulder; need <= 75)
+    PASS standing foot flat: heel -0.001 m, toe -0.001 m (need both <= 0.01)
+    PASS centre of mass 0.037 m from the standing foot (need <= 0.05)
+    PASS standing foot ball travels at most 0.8 cm from its spot (need < 2)
+    FAIL lowest sole point -0.015 m at Right tip f30 (no foot through the floor: >= -0.01)
+    PASS standing foot never floats over 1 cm (worst 0.000 m )
+    PASS knees: left 103-163 deg, right 32-166 deg (natural: 20-180, no hyperextension past 180)
+    FAIL largest single-frame bone rotation 169.8 deg (RightFoot f17; need <= 25)
+    PASS total pelvis rotation -360 deg (start -71, end -431; need ~360)
+    IMPACT_DATA yaw -182.7 heel 0.087 1.254 1.241
+
+**Still failing:** the kicking leg's thigh/shin/foot ROLL changes 95-170 deg in one frame
+at 8 frames (chamber, extension, re-chamber, landing) - the IK chooses the bone roll per
+frame; this needs a continuous roll solution (next task). The rear boot's toe tip is
+1.5 cm under the floor on the landing frame. Also: the standing foot can only stand on
+its ball by tipping the rigid boot (no toe bone).
+Tests 223/223 (finished, exit 0). In play the kick hits; no slide from the kick.
+Videos and stills checked frame by frame, not watched. Not verified on a phone.

@@ -66,6 +66,10 @@ func _initialize() -> void:
 	cam.make_current()
 	cam.position = Vector3(0.25, CAM_HEIGHT, CAM_DISTANCE)
 	cam.look_at(Vector3(0.25, CAM_HEIGHT, 0.0), Vector3.UP)
+	if OS.get_environment("CLIP_VIEW_TOP") != "":
+		# D-154: a top view: the fighter is tipped onto his back toward the camera (his up
+		# pointing at it, the target still to the right) and raised to the camera's height
+		model.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(90.0)) * Basis(Vector3.UP, deg_to_rad(90.0)), Vector3(0.0, CAM_HEIGHT, 0.0))
 	await process_frame
 	var m: FighterMovementProfile = def.movement
 	# D-139: one continuous take. He keeps the ground he covered from one clip to
@@ -80,7 +84,7 @@ func _initialize() -> void:
 		# the ground it covers runs on instead of snapping back at every repeat
 		var suffix: String = entry.get_slice(":", 0)
 		var reps: int = maxi(1, int(entry.get_slice(":", 1))) if entry.contains(":") else 1
-		model.position = Vector3(world_x, 0.0, 0.0)
+		model.position = Vector3(world_x, CAM_HEIGHT if OS.get_environment("CLIP_VIEW_TOP") != "" else 0.0, 0.0)
 		if first:
 			cam_x = 0.25 + world_x + _frame_shift(suffix)
 			first = false
@@ -138,7 +142,7 @@ func _initialize() -> void:
 				lift = _arc(m, float(i - FighterAnimator.JUMP_CLIP_PREJUMP) / FighterAnimator.JUMP_CLIP_AIR)
 			elif suffix == "JUMP_ATTACK":
 				lift = _arc(m, (14.0 + i) / m.jump_air_ticks)
-			model.position.y = lift
+			model.position.y = lift + (CAM_HEIGHT if OS.get_environment("CLIP_VIEW_TOP") != "" else 0.0)
 			for _f: int in 2:
 				await process_frame
 			await RenderingServer.frame_post_draw

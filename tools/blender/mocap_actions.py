@@ -288,8 +288,16 @@ def pose_stance(P, st, H, lead):
     for sd, key, sign_x in ((lead, "lead_hand", sgl), (rear, "rear_hand", -sgl)):
         if key in ps:
             ax, fw, up = ps[key]
-            tgt = P["Head"] + np.array([sign_x * ax, -fw, up]) * H
-            P = move_hand(P, sd, tgt, 1.0, pole_out=ps.get("lead_elbow" if sd == lead else "rear_elbow", 0.35))
+            off = np.array([sign_x * ax, -fw, up])
+            if ps.get("hands_turn"):
+                # D-154: in a full turn the guard turns WITH the chest (the offsets are model space,
+                # so the fists stayed behind while he spun: arms flung out, a mannequin)
+                ah = -math.radians(ps.get("shoulders", 0.0) - ps["hands_turn"]) * sgl
+                ca, sa = math.cos(ah), math.sin(ah)
+                off = np.array([off[0] * ca - off[1] * sa, off[0] * sa + off[1] * ca, off[2]])
+            tgt = P["Head"] + off * H
+            prot = -math.radians(ps.get("shoulders", 0.0) - ps["hands_turn"]) * sgl if ps.get("hands_turn") else 0.0
+            P = move_hand(P, sd, tgt, 1.0, pole_out=ps.get("lead_elbow" if sd == lead else "rear_elbow", 0.35), pole_rot=prot)
     if "shoulders" in ps:
         # The head is set outright, never inherited from the capture (a head
         # that leaned forward in the capture leans sideways once the chest is
@@ -644,6 +652,13 @@ def fit_stance(rig, P, st, lead, u=0.0):
         hop = (tap if sd == lead else 0.0) + ps.get(key + "_hop", 0.0) * S     # `<key>_hop`: the whole foot off the floor (a step; set by keyed_frames, D-131)
         P = solve_leg(rig, P, pos, sd, np.array([sx * ax * S, sy * al * S]), ps.get(key + "_toe", 0.0) * sx,
                       lift, hop, ps.get("knees", 0.0) * sx)
+        if ps.get(key + "_hinge_knee"):
+            # D-154: a standing leg pivoting under a full spin: the thigh's roll follows the plane
+            # its knee actually bends in, so thigh, shin and foot turn as one (no twist at the knee)
+            hc_ = np.cross(P[sd + "Leg"] - P[sd + "UpLeg"], P[sd + "Foot"] - P[sd + "Leg"])
+            if np.linalg.norm(hc_) > 1e-4:
+                P[sd + "Hinge0"] = P[sd + "UpLeg"].copy()
+                P[sd + "Hinge"] = P[sd + "UpLeg"] + _norm(hc_)
     for sd, key, sx in ((lead, "lead", sgl), (rear, "rear", -sgl)):
         if key + "_foot_abs" in ps:
             # a foot in the air (a kick): the ankle at (x, forward, height) in
@@ -669,6 +684,12 @@ def fit_stance(rig, P, st, lead, u=0.0):
             flat = np.array([math.sin(yaw), -math.cos(yaw), 0.0])
             sag = np.array([0.0, leg_d[2], -leg_d[1]])
             hint = (flat + np.array([0.0, 0.0, 0.25])) * near_floor + sag * (1.0 - near_floor)
+            if ps.get(key + "_knee_body"):
+                # D-154: the kicking knee bends toward the front of the PELVIS and down, whichever
+                # way he faces in the spin (the leg-direction rule flipped the knee 120+ deg mid-kick)
+                lat_p = _norm(P["LeftUpLeg"] - P["RightUpLeg"])
+                front_p = _norm(np.cross(lat_p, np.array([0.0, 0.0, 1.0])))
+                hint = front_p * 0.6 + np.array([0.0, 0.0, -0.8])
             d1, d2 = _ik_dirs(hip_j, np.array([x, -fw, z]), blen(sd + "UpperLeg", sd + "LowerLeg"),
                               blen(sd + "LowerLeg", sd + "Foot"), hint, reach=float(ps.get(key + "_reach", 0.9995)))
             l_thigh, l_shin = slen(sd + "UpLeg", sd + "Leg"), slen(sd + "Leg", sd + "Foot")
@@ -686,8 +707,11 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 hc = np.cross(d1, d2)
                 bend = float(np.linalg.norm(hc))
                 lat = _norm(P["LeftUpLeg"] - P["RightUpLeg"])
-                w = min(1.0, bend / 0.35)
-                hv = _norm((hc / bend if bend > 1e-5 else lat) * w + lat * (1.0 - w))
+                w = 0.0 if ps.get(key + "_hinge_pelvis") else min(1.0, bend / 0.35)   # D-154: one hinge plane all through the kick (the roll flipped 120 deg at the extension)
+                hcn = hc / bend if bend > 1e-5 else lat
+                if ps.get(key + "_hinge_signed") and float(np.dot(hcn, lat)) < 0.0:
+                    hcn = -hcn                     # D-154: the same side of the pelvis' axis all through the kick (no half-turn roll)
+                hv = _norm(hcn * w + lat * (1.0 - w))
                 # the value is a weight (D-130): 1 = the hinge rules, between 0 and 1
                 # the thigh's roll is part way from the stance solver's to the
                 # hinge's, so a move can hand the leg over without a one-frame roll
@@ -699,15 +723,31 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 # point < 0 (D-097): the ankle pulled back for a kick that lands on
                 # the ball of the foot (front kick). -1 = foot about 100 degrees
                 # from the shin, toes up; a pointed foot read as a ballet point.
-                up = np.array([0.0, 0.0, 1.0]) - d2 * d2[2]
+                # `<key>_toe_down` (D-154): a back kick drives the heel with the toes pointing
+                # DOWN (his back to the target); without it the toes turn up (a front kick)
+                zdir = -1.0 if ps.get(key + "_toe_down") else 1.0
+                up = np.array([0.0, 0.0, zdir]) - d2 * d2[2] * zdir
+                if zdir < 0:
+                    # toes toward the floor AND the front of the pelvis: never parallel to the shin,
+                    # so the foot cannot flip when the shin passes vertical (it rolled 149 deg)
+                    lat_p = _norm(P["LeftUpLeg"] - P["RightUpLeg"])
+                    v = _norm(np.array([0.0, 0.0, -1.0]) + _norm(np.cross(lat_p, np.array([0.0, 0.0, 1.0]))) * 0.8)
+                    up = v - d2 * float(np.dot(v, d2))
                 up = _norm(up) if np.linalg.norm(up) > 1e-6 else flat
-                flex = _norm(up - d2 * 0.18)
+                flex = _norm(up - d2 * (0.55 if zdir < 0 else 0.18))   # toes down AND drawn back: the heel leads
                 base = _norm(flat + np.array([0.0, 0.0, -0.15]))
                 toe = _norm(base * (1.0 + point) + flex * (-point))
             for k, n_ in zip(toe_keys, toe_len):
                 P[k] = P[sd + "Foot"] + toe * n_
             P.pop(sd + "Sole", None)
             P.pop(sd + "Sole0", None)
+            if ps.get(key + "_toe_down"):
+                # D-154: the roll of the foot is set too - high up the SOLE faces the target (its top
+                # faces away from it, +y here) so the heel's underside leads the strike; near the floor
+                # the top faces up; in between it blends with the height (no one-frame roll)
+                wz = min(1.0, max(0.0, (z - rig.foot_h - 0.20) / 0.45))
+                P[sd + "Sole0"] = P[sd + "Foot"].copy()
+                P[sd + "Sole"] = P[sd + "Foot"] + _norm(np.array([0.0, 1.0, 0.0]) * wz + np.array([0.0, 0.0, 1.0]) * (1.0 - wz))
     for sd, key, sx in ((lead, "lead", sgl), (rear, "rear", -sgl)):
         if key + "_hand" not in ps and key + "_hand_abs" not in ps:
             continue
@@ -716,10 +756,18 @@ def fit_stance(rig, P, st, lead, u=0.0):
             wrist = np.array([hx, -hf, hz])
         else:
             ax, fw, up = ps[key + "_hand"]
-            wrist = pos["Head"] + np.array([sx * ax, -fw, up]) * S
+            off = np.array([sx * ax, -fw, up])
+            if ps.get("hands_turn"):
+                off = _turn_z(off, -math.radians(ps.get("shoulders", 0.0) - ps["hands_turn"]) * sgl)
+            wrist = pos["Head"] + off * S
         e = ps.get(key + "_elbow", 0.35)
+        hint_e = np.array([sx * e * 2.0, 0.15, -1.0])
+        if ps.get("hands_turn"):
+            # D-154: in a full spin the guard and the elbows turn WITH the chest (model-space offsets
+            # left the fists behind and flipped the elbows: arms flung out, 100+ deg in one frame)
+            hint_e = _turn_z(hint_e, -math.radians(ps.get("shoulders", 0.0) - ps["hands_turn"]) * sgl)
         d1, d2 = _ik_dirs(pos[sd + "UpperArm"], wrist, blen(sd + "UpperArm", sd + "LowerArm"),
-                          blen(sd + "LowerArm", sd + "Hand"), np.array([sx * e * 2.0, 0.15, -1.0]))
+                          blen(sd + "LowerArm", sd + "Hand"), hint_e)
         hand_keys = [k for k in (sd + "HandIndex1", sd + "HandIndex1_end", sd + "FingerBase", sd + "Thumb",
                                  sd + "Thumb_end", sd[0] + "Thumb", sd[0] + "Thumb_end") if k in P]
         hand_len = [slen(sd + "Hand", k) for k in hand_keys]
@@ -1082,13 +1130,23 @@ def ik2(P, a, b, c, target, pole):
     return P
 
 
-def move_hand(P, side, target, weight=1.0, pole_out=0.35):
+def _turn_z(v, a):
+    """v turned by `a` radians about +Z"""
+    c, s_ = math.cos(a), math.sin(a)
+    return np.array([v[0] * c - v[1] * s_, v[0] * s_ + v[1] * c, v[2]])
+
+
+def move_hand(P, side, target, weight=1.0, pole_out=0.35, pole_rot=0.0):
     if weight <= 0:
         return P
     cur = P[side + "Hand"]
     tgt = cur + (np.array(target) - cur) * weight
     sgn = 1 if side == "Left" else -1
-    pole = P[side + "ForeArm"] + np.array([0.15 * sgn, 0.05, -0.25]) * pole_out / 0.35
+    po = np.array([0.15 * sgn, 0.05, -0.25]) * pole_out / 0.35
+    if pole_rot:                               # D-154: the elbow's side turns with the chest in a full spin
+        cr, sr = math.cos(pole_rot), math.sin(pole_rot)
+        po = np.array([po[0] * cr - po[1] * sr, po[0] * sr + po[1] * cr, po[2]])
+    pole = P[side + "ForeArm"] + po
     Q = ik2(P, side + "Arm", side + "ForeArm", side + "Hand", tgt, pole)
     Q.pop(side + "Palm", None)                 # a posed palm does not survive the hand being moved
     Q.pop(side + "Palm0", None)
@@ -2789,140 +2847,109 @@ def kairo_keys(moves, base, g, S):
     # from it in one line. He retracts the leg through the chamber and unwinds
     # into the stance. Pelvis/shoulders are keyed as the turn from side-on.
     if "FORWARD_HEAVY" in moves:
-        # D-151 — Spinning Back Kick RECONSTRUCTED FROM EXPLICIT KEY POSES (owner: "stop
-        # tweaking — reconstruct from key poses A–H"). Earlier versions (D-142..D-150) were
-        # layered channel-by-channel corrections, each channel keyed on its own frames. Here
-        # every channel is keyed on the SAME eight pose frames from one table, so the whole
-        # body reaches each pose together, and the eases between poses set the timing.
-        # Pose frames (key time = output frame - 1; contact = frame 15):
-        #   A  0  combat stance
-        #   B  4  preparation: weight onto the lead (supporting) leg, knees bend, lead heel
-        #         lifts onto the ball and the foot starts to pivot, hips/chest start the turn
-        #   C  9  turning: hips and chest ~100 deg round, back coming to the opponent, head
-        #         turning with the chest and starting to look over the rear shoulder,
-        #         rear foot leaves the floor trailing low
-        #   D 12  knee chamber: back to the opponent, kicking knee up, heel at the seat,
-        #         head over the shoulder on the target
-        #   E 14  contact: heel driven straight back along the line at chest height on a
-        #         locked leg, trunk leaning away from it (one line foot-hip-head), arms out
-        #   F 17  follow-through: the heel carries on a little further, the lean deepens
-        #   G 20  retraction: knee folds back to the chamber, body still turned
-        #   (24, 27: the unwind; foot set down on its own mark at 27)
-        #   H 33  recovery: combat stance (settles to 38)
-        # Eases: A->B controlled ("io"), B->C accelerating ("in"), C->D decelerating into the
-        # chamber ("out"), D->E fast and decisive ("in"), E->F even ("lin"), F->G quick ("io"),
-        # unwind "io", into the stance "out". _hold 0 / _recover 1 / no _lag: the keys ARE the timing.
+        # D-154 — SPINNING BACK KICK REBUILT FROM A KEY POSE TABLE (owner's brief, 28 Nov 2026,
+        # rated the D-153 version 4/10: "reads as a front/push kick, spin unseen, mannequin
+        # arms, floats on its toes at the peak"). A full 360-degree turn: he starts facing the
+        # target, turns his back to it, drives the heel straight back into it, keeps turning
+        # and lands in his guard facing it again. 45 frames (data: 15 / 3 / 27). Key frames
+        # are 0-based (frame 0 = the first frame). Angles are yaw from facing the target
+        # square: stance pelvis 40, 180 = back square to it, 400 = 40 again after the turn.
+        #
+        #  key  phase          pelvis chest  head*  lean   kicking leg              standing foot   arms
+        #   0   A stance          40    38     10   +3 f   in stance               flat            guard
+        #   4   A anticipation    36    32     10   +6 f   in stance, heel rising   flat, weight on it  guard
+        #   7   B spin: head      58    78    130   +6 f   leaves the floor         on the ball     pulled in
+        #  10   B spin: chest    120   158    232   +5 f   knee rising              on the ball     pulled in
+        #  12   C chamber        168   196    270   +8 f   knee at chest, heel at seat  ball -> heel down  tight
+        #  13   C back to target 182   205    282  -10 b   chamber, heel aimed      flat            tight
+        #  14   D impact         195   210    292  -26 b   heel-first, straight, toes down  flat, COM over it  lead fist at chin, rear at chest
+        #  17   D hold end       197   212    294  -27 b   held (creeps 2 cm)       flat            same
+        #  19   E re-chamber     205   222    300  -14 b   knee back to the chest   flat            same
+        #  22   E turn on        245   265    345   -4 b   knee folded, turning     on the ball     guard closing
+        #  25   F foot down      300   312    372   +2 f   toes touch behind       on the ball     guard
+        #  29   F settle         352   356    388   +4 f   heel down (roll)         heel coming down guard
+        #  34   F stance         396   396    406   +3 f   planted                  flat            guard
+        #  38   F overshoot      402   401    410   +2 f   planted                  flat            guard
+        #  44   end              400   398    410   +3 f   planted                  flat            guard
+        #  * head yaw (absolute, from the target): it turns FIRST and looks back over the rear
+        #    shoulder; head minus chest stays within ~80 deg. f = forward, b = back (away from
+        #    the kick). Eases: anticipation "io"; the spin accelerates "in"; the chamber decelerates
+        #    "out"; the drive "in" (fast); the hold "lin"; the turn on "io"; landing and settle "out".
         a0, a1, T, hx, hz = win(moves["FORWARD_HEAVY"])
         lt_ = base["lead_toe"]
-        lh_ = base["lead_hand"]
-        # D-152 refinement (owner's phase spec, same 39 frames, same contact frame 15):
-        #   phase 1 (f1-8): shoulders wind the other way 2-3 frames (W), knees compress (B),
-        #     pivot onto the ball, the head starts whipping AHEAD to spot the target;
-        #   phase 2 (f9-23): pelvis past 180 (192 at the apex) with the kicking hip rolled over
-        #     (trunk side tilt), chamber -> snap, a 1-frame overshoot (E2) and micro-recoil (F),
-        #     the lead arm drops and counter-swings away from the chest;
-        #   phase 3 (f24-39): the leg arcs down round his right side and steps down behind,
-        #     the unwind decelerates ("out"), 3-4 frames of hip/spine settle (H overshoot, S).
-        PF = {"A": 0, "W": 2, "B": 5, "C": 9, "D": 12, "E": a0, "E2": a0 + 1, "F": a1 + 1, "F2": a1 + 3, "G": a1 + 5,
-              "U1": a1 + 8, "U2": a1 + 11, "H": a1 + 16, "S": a1 + 19, "Z": T - 1}   # D-153: H/S one frame later (longer ease-out)
-        EASE = {"W": "io", "B": "io", "C": "in", "D": "out", "E": "in", "E2": "out", "F": "io", "F2": "io", "G": "io",
-                "U1": "io", "U2": "io", "H": "out", "S": "out", "Z": "out"}   # D-153: the unwind decelerates over the last frames
-        # turn of the hips (pelvis, absolute deg, stance 40, 180 = back square to the opponent)
-        PELV = {"A": pel0, "W": pel0 - 4.0, "B": 58.0, "C": 140.0, "D": 182.0, "E": 192.0, "E2": 196.0, "F": 194.0, "F2": 190.0, "G": 182.0,
-                "U1": 140.0, "U2": 92.0, "H": pel0 - 4.0, "S": pel0 + 1.5, "Z": pel0}
-        # the chest: 12 deg the other way first (anticipation), then follows the hips within ~6-10 deg
-        SHO = {"A": sh0, "W": sh0 - 12.0, "B": 48.0, "C": 130.0, "D": 176.0, "E": 186.0, "E2": 190.0, "F": 188.0, "F2": 184.0, "G": 176.0,
-               "U1": 132.0, "U2": 86.0, "H": sh0 - 4.0, "S": sh0 + 1.0, "Z": sh0}
-        # the head: degrees AHEAD of the chest in the turn. It holds on the target through the
-        # wind-up, then whips ahead of the chest (spotting over the rear shoulder) before the leg
-        # extends; ~70 deg ahead at most (neck limit ~80)
-        LEAD = {"A": -0.75 * sh0, "W": -26.0, "B": 10.0, "C": 55.0, "D": 70.0, "E": 68.0, "E2": 66.0, "F": 64.0, "F2": 60.0, "G": 50.0,
-                "U1": 25.0, "U2": 0.0, "H": -0.75 * sh0, "S": -0.75 * sh0, "Z": -0.75 * sh0}
-        HIPS = {"A": 0.0, "W": -0.01, "B": 0.05, "C": 0.15, "D": 0.23, "E": 0.30, "E2": 0.33, "F": 0.31, "F2": 0.29, "G": 0.26,
-                "U1": 0.18, "U2": 0.08, "H": -0.01, "S": 0.005, "Z": 0.0}
-        HIPX = {"A": 0.0, "W": 0.0, "B": 0.05, "C": 0.06, "D": 0.06, "E": 0.06, "E2": 0.06, "F": 0.06, "F2": 0.06, "G": 0.06,
-                "U1": 0.05, "U2": 0.02, "H": 0.0, "S": 0.0, "Z": 0.0}
-        PH = {"A": ph0, "W": low(0.02), "B": low(0.06), "C": low(0.04), "D": low(0.015), "E": ph0 + 0.012, "E2": ph0 + 0.015, "F": ph0 + 0.01,
-              "F2": ph0, "G": low(0.01), "U1": low(0.035), "U2": low(0.04), "H": low(0.015), "S": ph0 + 0.003, "Z": ph0}
-        # side tilt at the apex: the kicking hip rolls over so the glute and heel lead into the strike
-        TRUNK = {"A": tr0, "W": lean(2), "B": lean(5), "C": lean(5), "D": lean(6), "E": lean(-20, 9), "E2": lean(-23, 10), "F": lean(-21, 9),
-                 "F2": lean(-14, 6), "G": lean(-6, 3), "U1": lean(1), "U2": lean(3), "H": lean(-1.2), "S": lean(0.4), "Z": tr0}
-        CURL = {"A": 0.0, "W": -2.0, "B": 3.0, "C": 6.0, "D": 11.0, "E": 1.0, "E2": -1.0, "F": 0.0, "F2": 4.0, "G": 7.0,
-                "U1": 5.0, "U2": 3.0, "H": -1.5, "S": 0.8, "Z": 0.0}
-        # the supporting foot pivots on its ball with the hips (~1.14 deg of toe per deg of hip turn)
-        TOE = {k: lt_ + (PELV[k] - pel0) * 1.14 for k in PELV}
-        # D-153 (owner: "elevate the heel of the supporting foot by 15-20 deg at the start of the
-        # spin"): measured, a lift of 0.05 raised the heel only ~5 deg; the lift is now sized
-        # from the measurement (see DECISION_LOG D-153), held through the spin and lowered as
-        # he unwinds
-        LHEEL = {"A": 0.0, "W": 0.0, "B": LH_SPIN, "C": LH_SPIN, "D": LH_SPIN, "E": LH_SPIN, "E2": LH_SPIN, "F": LH_SPIN, "F2": LH_SPIN, "G": LH_SPIN,
-                 "U1": LH_SPIN, "U2": LH_SPIN, "H": LH_SPIN * 0.85, "S": 0.0, "Z": 0.0}   # the heel stays up until the foot has turned back (it swept the floor while turning), then drops
-        # the kicking (rear) foot, model space (x, forward to the opponent, height, toe; toe < 0 = pulled back, heel leading)
-        RFOOT = {"A": FR + (0.0,), "W": FR + (0.0,), "B": (FR[0], FR[1], FR[2] + 0.03, 0.4), "C": (FR[0] * 0.55, FR[1] * 0.35, 0.24, -0.1),
-                 "D": (FR[0] * 0.15, 0.08, 0.72, -0.55),                        # chamber: knee up, heel at the seat
-                 "E": (0.02, hx + 0.55, hz + 0.30, -0.95),                      # snap out, heel first, locked
-                 "E2": (0.0, hx + 0.66, hz + 0.34, -0.97),                      # 1-frame overshoot
-                 "F": (0.01, hx + 0.50, hz + 0.29, -0.95),                      # micro-recoil
-                 "F2": (-0.35, hx * 0.55, 0.85, -0.6),                          # arcing down round his right side
-                 "G": (-0.40, 0.10, 0.45, -0.3),
-                 "U1": (FR[0] * 1.03, FR[1] * 0.80, FR[2] + 0.10, 0.45),       # coming down toes first
-                 "U2": (FR[0], FR[1], FR[2] + 0.07, 0.45),                      # forefoot reaching for its stance mark
-                 "H": FR + (0.0,), "S": FR + (0.0,), "Z": FR + (0.0,)}
-        RHEEL = {"A": base.get("rear_heel", 0.012), "B": 0.08}
-        # arms: the lead arm drops and counter-swings out away from the chest (torque, silhouette),
-        # the rear arm opens out to his side for balance while the leg is out
-        LHAND = {"A": lh_, "W": (lh_[0], lh_[1] - 0.03, lh_[2] + 0.01), "B": lh_, "C": (lh_[0] + 0.14, lh_[1] - 0.15, lh_[2] - 0.05),
-                 "D": (lh_[0] + 0.20, lh_[1] - 0.08, lh_[2] - 0.30), "E": (lh_[0] + 0.22, lh_[1] - 0.04, lh_[2] - 0.34),
-                 "E2": (lh_[0] + 0.22, lh_[1] - 0.04, lh_[2] - 0.35), "F": (lh_[0] + 0.21, lh_[1] - 0.05, lh_[2] - 0.33),
-                 "F2": (lh_[0] + 0.16, lh_[1] - 0.08, lh_[2] - 0.20), "G": (lh_[0] + 0.08, lh_[1] - 0.10, lh_[2] - 0.05),
-                 "U1": (lh_[0] + 0.04, lh_[1] - 0.06, lh_[2]), "U2": lh_, "H": lh_, "S": lh_, "Z": lh_}
-        RHAND = {"A": R, "W": R, "B": (R[0] - 0.04, R[1] - 0.02, R[2] - 0.01), "C": (R[0] - 0.14, R[1] - 0.05, R[2] - 0.04),
-                 "D": (-0.30, -0.06, head_z - 0.18), "E": (-0.32, -0.06, head_z - 0.20), "E2": (-0.33, -0.06, head_z - 0.20),
-                 "F": (-0.32, -0.06, head_z - 0.20), "F2": (-0.28, -0.05, head_z - 0.22), "G": (-0.26, -0.04, head_z - 0.20),
-                 "U1": (R[0] - 0.10, R[1] - 0.04, R[2] - 0.04), "U2": R, "H": R, "S": R, "Z": R}
+        lh_, rh_ = base["lead_hand"], base["rear_hand"]
+        # (D-154 timing: impact at 0-based frame 17 = data startup 18; the leg extends over the 3
+        # frames 14 -> 17 so no bone turns more than ~25 deg in a frame)
+        PF = {"A": 0, "A1": 4, "B1": 7, "B2": 10, "C1": 12, "C2": 14, "D": a0, "D2": a0 + 3, "E1": a0 + 6, "E2": a0 + 9,
+              "F1": a0 + 12, "F2": a0 + 16, "F3": a0 + 21, "F4": a0 + 24, "Z": T - 1}
+        EASE = {"A1": "io", "B1": "in", "B2": "lin", "C1": "out", "C2": "out", "D": "io", "D2": "lin", "E1": "io", "E2": "io",
+                "F1": "io", "F2": "out", "F3": "out", "F4": "io", "Z": "out"}
+        PELV = {"A": pel0, "A1": pel0 - 4.0, "B1": 52.0, "B2": 100.0, "C1": 136.0, "C2": 146.0, "D": 151.0, "D2": 153.0, "E1": 160.0, "E2": 205.0, "F1": 270.0, "F2": 330.0, "F3": pel0 + 356.0, "F4": pel0 + 362.0, "Z": pel0 + 360.0}
+        SHO = {"A": sh0, "A1": sh0 - 6.0, "B1": 70.0, "B2": 132.0, "C1": 158.0, "C2": 164.0, "D": 168.0, "D2": 170.0, "E1": 180.0, "E2": 225.0, "F1": 285.0, "F2": 340.0, "F3": sh0 + 358.0, "F4": sh0 + 363.0, "Z": sh0 + 360.0}
+        HEADA = {"A": 0.25 * sh0, "A1": 0.25 * sh0, "B1": 120.0, "B2": 200.0, "C1": 236.0, "C2": 244.0, "D": 250.0, "D2": 252.0, "E1": 260.0, "E2": 300.0, "F1": 345.0, "F2": 372.0, "F3": 360.0 + 0.25 * sh0 + 3.0, "F4": 360.0 + 0.25 * sh0 + 1.0, "Z": 360.0 + 0.25 * sh0}
+        HIPS = {"A": 0.0, "A1": 0.05, "B1": 0.12, "B2": 0.24, "C1": 0.33, "C2": 0.39, "D": 0.44, "D2": 0.45, "E1": 0.40, "E2": 0.29, "F1": 0.14, "F2": 0.04, "F3": -0.01, "F4": 0.005, "Z": 0.0}
+        HIPX = {"A": 0.0, "A1": 0.04, "B1": 0.05, "B2": 0.07, "C1": 0.08, "C2": 0.09, "D": 0.09, "D2": 0.09, "E1": 0.09, "E2": 0.08, "F1": 0.05, "F2": 0.02, "F3": 0.0, "F4": 0.0, "Z": 0.0}
+        PH = {"A": ph0, "A1": low(0.035), "B1": low(0.03), "B2": low(0.02), "C1": low(0.01), "C2": low(0.005), "D": low(0.005), "D2": low(0.005),
+              "E1": low(0.01), "E2": low(0.02), "F1": low(0.04), "F2": low(0.05), "F3": low(0.01), "F4": ph0 + 0.003, "Z": ph0}
+        TRUNK = {"A": tr0, "A1": lean(3), "B1": lean(3), "B2": lean(2), "C1": lean(5), "C2": lean(-11), "D": lean(-24), "D2": lean(-25),
+                 "E1": lean(-14), "E2": lean(-6), "F1": lean(0), "F2": lean(1), "F3": tr0, "F4": lean(-0.5), "Z": tr0}
+        CURL = {"A": 0.0, "A1": 2.0, "B1": 4.0, "B2": 6.0, "C1": 12.0, "C2": 8.0, "D": 1.0, "D2": 0.0, "E1": 8.0, "E2": 6.0,
+                "F1": 3.0, "F2": 2.0, "F3": -1.0, "F4": 0.5, "Z": 0.0}
+        # the standing (lead) foot turns with the hips the whole way round (360) on its ball;
+        # heel up while it pivots, FLAT from the chamber through the hold
+        TOE = {k: lt_ + (PELV[k] - pel0) for k in PELV}
+        LHEEL = {"A": 0.0, "A1": 0.0, "B1": 0.055, "B2": 0.06, "C1": 0.03, "C2": 0.0, "D": 0.0, "D2": 0.0, "E1": 0.02, "E2": 0.06, "F1": 0.06, "F2": 0.04, "F3": 0.0, "F4": 0.0, "Z": 0.0}
+        # kicking (rear) foot in the air, model space: (x, forward to the target, height, toe point)
+        ch_ = (0.06, -0.02, 0.78, -0.6)                                   # chamber: knee up, heel at the seat
+        RFOOT = {"A1": (FR[0], FR[1], FR[2] + 0.03, 0.3), "B1": (FR[0] * 0.8, FR[1] * 0.6, 0.22, -0.1), "B2": (FR[0] * 0.2, FR[1] * 0.2, 0.48, -0.4),
+                 "C1": ch_, "C2": (0.06, 0.06, 0.82, -0.75),
+                 "D": (0.08, hx + 0.30, hz + 0.15, -0.95),                # heel-first, straight line to the target (reach keeps ~12 deg of bend)
+                 "D2": (0.08, hx + 0.32, hz + 0.16, -0.95),
+                 "E1": (0.06, 0.04, 0.80, -0.6),                          # re-chambered
+                 "E2": (-0.10, -0.10, 0.62, -0.4),
+                 "F1": (FR[0], FR[1], FR[2] + 0.07, -0.05)}               # toes down, reaching for its mark behind
+        LHAND = {"A": lh_, "A1": lh_, "B1": (lh_[0] - 0.03, lh_[1] + 0.02, lh_[2] - 0.04), "B2": (lh_[0] - 0.05, lh_[1] + 0.03, lh_[2] - 0.06),
+                 "C1": (lh_[0] - 0.04, lh_[1] + 0.03, lh_[2] - 0.03), "C2": (lh_[0] - 0.03, lh_[1] + 0.02, lh_[2] - 0.01),
+                 "D": (lh_[0] - 0.03, lh_[1] + 0.03, lh_[2] + 0.0), "D2": (lh_[0] - 0.03, lh_[1] + 0.03, lh_[2] + 0.0),
+                 "E1": (lh_[0] - 0.03, lh_[1] + 0.02, lh_[2] - 0.02), "E2": (lh_[0] - 0.04, lh_[1] + 0.03, lh_[2] - 0.04),
+                 "F1": (lh_[0] - 0.02, lh_[1] + 0.01, lh_[2] - 0.02), "F2": lh_, "F3": lh_, "F4": lh_, "Z": lh_}
+        RHAND = {"A": rh_, "A1": rh_, "B1": (rh_[0] - 0.03, rh_[1] + 0.03, rh_[2] - 0.08), "B2": (rh_[0] - 0.04, rh_[1] + 0.04, rh_[2] - 0.12),
+                 "C1": (rh_[0] - 0.04, rh_[1] + 0.04, rh_[2] - 0.12), "C2": (rh_[0] - 0.03, rh_[1] + 0.03, rh_[2] - 0.12),
+                 "D": (rh_[0] - 0.02, rh_[1] + 0.03, rh_[2] - 0.12), "D2": (rh_[0] - 0.02, rh_[1] + 0.03, rh_[2] - 0.12),
+                 "E1": (rh_[0] - 0.03, rh_[1] + 0.03, rh_[2] - 0.10), "E2": (rh_[0] - 0.03, rh_[1] + 0.02, rh_[2] - 0.06),
+                 "F1": (rh_[0] - 0.01, rh_[1] + 0.01, rh_[2] - 0.02), "F2": rh_, "F3": rh_, "F4": rh_, "Z": rh_}
 
         def track(tab, ease=True):
             return [(PF[k], tab[k], EASE[k]) if ease and k in EASE else (PF[k], tab[k]) for k in PF if k in tab]
 
         def ball_kept(yaw):
             y0, y1 = math.radians(lt_), math.radians(yaw)
-            # D-153: the BALL of the foot (0.16 m in front of the ankle) is held on its spot; what
-            # this yaw term leaves is measured on the ball and cancelled through SPIN_DRIFT. (The
-            # game rig has no toe bone: with the heel up the rigid boot rests on its toe tip, which
-            # swivels round the held ball as he turns, the way the toes do on a real ball pivot.)
             return (lf0[0] + 0.076 * (math.sin(y0) - math.sin(y1)), lf0[1] + 0.076 * (math.cos(y0) - math.cos(y1)))
         toe_tr = track(TOE)
-        # what the ankle mark alone leaves (hips' travel + the stance solver carry the foot):
-        # measured on the game model per output frame (= key + 1 here: no hold, no slow-down)
-        # and taken off the mark, so the ball of the supporting foot stays on its spot
-        drift = SPIN_DRIFT
         lead_mark = []
         for k in range(0, T):
             m_ = ball_kept(curve(k, toe_tr))
-            d_ = drift.get(k + 1, (0.0, 0.0))
+            d_ = SPIN_DRIFT.get(k + 1, (0.0, 0.0))
             lead_mark.append((k, (m_[0] - d_[0], m_[1] - d_[1])))
-        head_turn = [(PF[k], (SHO[k] + LEAD[k]) / SHO[k], EASE.get(k)) if EASE.get(k) else (PF[k], (SHO[k] + LEAD[k]) / SHO[k]) for k in PF if k in SHO]
-        out["FORWARD_HEAVY"] = dict(_recover=1.0, _hold=0, _impact=0.3, _planted=("lead", "rear"), **head(a0, a1, T, 4.0), **{
+        head_turn = [(PF[k], HEADA[k] / SHO[k], EASE[k]) if k in EASE else (PF[k], HEADA[k] / SHO[k]) for k in PF]
+        land = PF["F1"]
+        out["FORWARD_HEAVY"] = dict(_recover=1.0, _hold=0, _impact=0.3, _planted=("lead", "rear"), **head(a0, a1, T, 3.0), **{
             "lead_palm": "auto", "rear_palm": "auto",
-            # D-153: the kicking foot is placed in the air (abs) until it lands at U2; from there
-            # the stance solver plants it on its mark with the ball on the floor, so it cannot
-            # slide, and the heel rolls down (rear_heel) toe-to-heel
-            "_feet_abs": (PF["B"], PF["U2"] - 1),   # before B the rear foot stands in the stance (its heel rising), as in idle
+            "_feet_abs": (PF["A1"], land - 1),
             "pelvis": track(PELV), "shoulders": track(SHO), "head_turn": head_turn,
-            "hips": [(PF[k], (hips0 + HIPS[k], 0), EASE[k]) if k in EASE else (PF[k], (hips0 + HIPS[k], 0)) for k in PF if k in HIPS],
-            "hips_x": track(HIPX), "pelvis_h": track(PH), "trunk": [(f_, v_, "io" if f_ == PF["E"] else e_) if len(k_) > 2 else k_ for k_ in track(TRUNK) for f_, v_, e_ in [(k_[0], k_[1], k_[2] if len(k_) > 2 else None)]],   # the lean away is spread (the head moved 16 cm on the contact frame) "curl": track(CURL),
+            "hips": [(PF[k], (hips0 + HIPS[k], 0), EASE[k]) if k in EASE else (PF[k], (hips0 + HIPS[k], 0)) for k in PF],
+            "hips_x": track(HIPX), "pelvis_h": track(PH), "trunk": track(TRUNK), "curl": track(CURL),
             "lead_toe": toe_tr, "lead_heel": track(LHEEL), "lead_foot": lead_mark,
-            # D-153: from the landing on, the kicking foot's mark cancels the measured travel of its
-            # forefoot contact while the heel rolls down, so the contact does not slide
-            # (the rear foot's mark runs the other way round from the lead's: x and forward are
-            # mirrored, so the measured travel is ADDED here)
             "rear_foot": [(k, (rf0[0] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[0], rf0[1] + LAND_DRIFT.get(k + 1, (0.0, 0.0))[1])) for k in range(0, T)],
             "rear_foot_abs": track(RFOOT),
-            "rear_heel": [(0, RHEEL["A"]), (4, RHEEL["B"], "io"), (PF["U2"], RH_LAND), (PF["U2"] + 2, RH_LAND * 0.45, "io"), (PF["U2"] + 4, RHEEL["A"], "out")],
-            "rear_hinge": [(0, 0.0), (7, 1.0), (PF["U1"], 1.0), (PF["U2"] + 1, 0.0)],
-            "rear_toe": [(0, base["rear_toe"]), (PF["B"], base["rear_toe"]), (8, 0.0), (PF["G"], 0.0), (PF["U1"], base["rear_toe"], "io")],   # the rear foot turns only once it is off the floor (it skated 13 cm on its ball)   # D-153: turned to its stance angle before it lands
-            "lead_hand": track(LHAND), "rear_hand_abs": track(RHAND),
-            "rear_elbow": [(0, 0.3), (PF["D"], 0.5), (PF["U1"], 0.5), (PF["H"], 0.3)],
+            "rear_toe_down": 1.0, "hands_turn": sh0, "rear_knee_body": 1.0, "rear_hinge_signed": 1.0,
+            "rear_reach": 0.993,                                           # ~12 deg of knee bend at full extension (165-178 deg)
+            "rear_heel": [(0, base.get("rear_heel", 0.012)), (PF["A1"], 0.03, "io"), (land, 0.04), (land + 2, 0.03, "io"), (land + 4, base.get("rear_heel", 0.012), "out")],
+            "rear_hinge": [(0, 0.0), (PF["B1"], 1.0), (PF["E2"], 1.0), (land, 0.0)],
+            "rear_toe": [(0, base["rear_toe"]), (PF["A1"], base["rear_toe"]), (PF["B2"], 0.0), (PF["E2"], 0.0), (land, base["rear_toe"], "io")],
+            "lead_hand": track(LHAND), "rear_hand": track(RHAND),
+            "lead_elbow": [(0, 0.25), (PF["B1"], 0.12), (PF["F2"], 0.12), (PF["F3"], 0.25)],
+            "rear_elbow": [(0, 0.3), (PF["B1"], 0.12), (PF["F2"], 0.12), (PF["F3"], 0.3)],
         })
 
     # Origin Palm: a long load onto the rear leg with the palm chambered at
@@ -3438,8 +3465,8 @@ def kairo_keys(moves, base, g, S):
 # kicking foot's forefoot landing, sized from measured heel angles
 LH_SPIN = 0.125
 RH_LAND = 0.07
-LAND_DRIFT = {28: (0.020, -0.010), 29: (0.010, -0.010), 30: (0.000, 0.000), 31: (-0.010, 0.000), 32: (-0.010, 0.010), 33: (-0.010, 0.010), 34: (-0.010, 0.010), 35: (-0.010, 0.000), 36: (-0.010, 0.000), 37: (0.000, 0.000), 38: (0.000, 0.000)}
-SPIN_DRIFT = {1: (0.000, 0.000), 2: (0.000, 0.000), 3: (0.000, -0.010), 4: (0.000, -0.010), 5: (0.000, -0.020), 6: (-0.010, -0.030), 7: (-0.010, -0.010), 8: (-0.010, 0.030), 9: (0.020, 0.090), 10: (0.110, 0.140), 11: (0.160, 0.140), 12: (0.200, 0.120), 13: (0.210, 0.110), 14: (0.220, 0.110), 15: (0.230, 0.090), 16: (0.240, 0.080), 17: (0.240, 0.090), 18: (0.240, 0.090), 19: (0.230, 0.090), 20: (0.230, 0.100), 21: (0.220, 0.100), 22: (0.210, 0.110), 23: (0.190, 0.130), 24: (0.140, 0.140), 25: (0.110, 0.140), 26: (0.070, 0.130), 27: (0.020, 0.090), 28: (0.000, 0.060), 29: (-0.010, 0.020), 30: (-0.010, -0.010), 31: (0.000, -0.040), 32: (0.010, -0.060), 33: (0.020, -0.070), 34: (0.010, -0.030), 35: (0.000, 0.000), 36: (0.000, 0.000), 37: (0.000, 0.000), 38: (0.000, 0.000)}
+LAND_DRIFT = {30: (0.000, 0.000), 31: (0.000, 0.000), 32: (0.000, 0.000), 33: (-0.010, 0.000), 34: (-0.010, 0.010), 35: (-0.010, 0.010), 36: (-0.010, 0.010), 37: (-0.010, 0.010), 38: (-0.010, 0.010), 39: (-0.010, 0.010), 40: (-0.010, 0.010), 41: (-0.010, 0.000), 42: (-0.010, 0.000), 43: (0.000, 0.000), 44: (0.000, 0.000)}
+SPIN_DRIFT = {1: (0.000, 0.000), 2: (0.000, 0.000), 3: (0.000, 0.000), 4: (0.000, 0.000), 5: (0.000, 0.000), 6: (0.000, 0.000), 7: (0.000, 0.000), 8: (0.000, 0.000), 9: (0.010, 0.030), 10: (0.020, 0.060), 11: (0.040, 0.090), 12: (0.100, 0.120), 13: (0.130, 0.130), 14: (0.150, 0.130), 15: (0.160, 0.120), 16: (0.170, 0.120), 17: (0.170, 0.120), 18: (0.170, 0.120), 19: (0.180, 0.120), 20: (0.180, 0.120), 21: (0.180, 0.120), 22: (0.180, 0.120), 23: (0.180, 0.120), 24: (0.180, 0.120), 25: (0.200, 0.110), 26: (0.230, 0.080), 27: (0.240, 0.070), 28: (0.250, 0.030), 29: (0.250, -0.040), 30: (0.230, -0.070), 31: (0.190, -0.110), 32: (0.150, -0.120), 33: (0.120, -0.120), 34: (0.100, -0.120), 35: (0.060, -0.100), 36: (0.030, -0.070), 37: (0.010, -0.040), 38: (0.000, -0.020), 39: (0.000, 0.000), 40: (0.000, 0.000), 41: (0.000, 0.000), 42: (0.000, 0.000), 43: (0.000, 0.000), 44: (0.000, 0.000)}
 
 # frames after the contact -> how far the body is carried on (+) or thrown back (-); see `_impact`
 IMPACT_WAVE = {1: 1.0, 2: 0.6, 3: -0.35, 4: -0.6, 5: -0.3, 6: 0.1}
