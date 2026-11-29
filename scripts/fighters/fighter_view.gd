@@ -92,6 +92,8 @@ func setup(def: FighterDefinition, recolor_accent: bool = true) -> void:
 	if not recolor_accent:
 		accent_color = def.accent_color
 	model = def.model_scene.instantiate() as Node3D
+	if def.profile_yaw_degrees > 0.0:
+		profile_yaw_degrees = def.profile_yaw_degrees     # D-159: per-fighter turn toward the opponent
 	ModelUtil.prepare(model)
 	_model_root.add_child(model)
 	for n: Node in model.find_children("*", "Skeleton3D", true, false):

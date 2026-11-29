@@ -3,6 +3,7 @@
 Branch: `arena-severed-line`, last work: D-144 (2026-11-28). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-11-29, D-159): owner's correction pass 3 on the spin kick and idle (items 1-6: white sole = glossy roughness on the sole, matte now; standing heel/pelvis dip in the chamber; recovery = plant ahead, pivot on both balls, switch hop with 0.38 m travel; head looks over the rear shoulder; fists off the face, 3.8 cm breathing; Kairo turned 90 deg to the real opponent). Checks: tools/godot/spin_items.gd (per item), spin_checks.gd (SPIN_HOP=39,42), boot_turntable.gd, feet_top.gd, target_view.gd. See DECISION_LOG D-159.
 ## Latest (2026-11-29, D-158): spin kick hip crease reduced (pelvis tilts with an arched back: hip extension 74 -> 57 deg peak; hip/knee skin hand-over smoothed, import_rigged.py JOINT_BLEND); new tools joint_closeup.gd, sole_contact.gd (real mesh floor contact). See DECISION_LOG D-158.
 ## Latest (2026-11-29, D-157): spin back kick and idle stance reworked to the owner's 29 Nov fix list; checks: tools/godot/spin_checks.gd, stance_check.gd, idle_seam.gd. See DECISION_LOG D-157.
 ## Latest (2026-11-28, D-145, D-146: counter hook rebuilt, walk-start foot drag fixed): runtime foot lock + impact recoil modifiers (scripts/fighters/foot_lock_modifier.gd, hit_react_modifier.gd), gameplay audit tool (tools/godot/gameplay_audit.gd), jab and cross rebuilt. See DECISION_LOG D-145 for what is still to do.

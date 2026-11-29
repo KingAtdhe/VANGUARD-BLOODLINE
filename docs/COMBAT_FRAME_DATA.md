@@ -155,3 +155,12 @@ limit, pushback, and no move being plus enough to link into itself.
 ### D-142 (2026-11-28)
 
 - Kairo: Spinning Back Kick, forward + Heavy, 15/3/21, 80 dmg, mid, hitbox (0.95, 1.2) size (0.7, 0.45), hitstun 22, blockstun 16, no travel. New command CMD_FORWARD_HEAVY (other fighters: plain Heavy).
+
+### D-159 (2026-11-29)
+
+- Kairo's Spinning Back Kick (forward + Heavy, 18/3/24): now travels 0.38 m forward on frames 39-42
+  (`move_distance` 0.38, was no travel) - the switch hop at the end of the recovery (owner's choice:
+  a full 360 plus a switch step back into his guard). Frames, damage, hitbox and stun unchanged.
+  He ends the move 38 cm closer to the opponent; pushboxes still apply.
+- Presentation only: Kairo's model is turned 90 deg toward the opponent (FighterDefinition
+  `profile_yaw_degrees`), other fighters keep FighterView's 78.

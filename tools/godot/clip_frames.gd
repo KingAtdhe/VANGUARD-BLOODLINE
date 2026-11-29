@@ -79,7 +79,9 @@ func _initialize() -> void:
 	var world_x: float = 0.0
 	var cam_x: float = 0.25
 	var first: bool = true
+	var entry_i: int = 0
 	for entry: String in names:
+		entry_i += 1
 		# SUFFIX or SUFFIX:reps (D-134): a loop is rendered `reps` times in one go, so
 		# the ground it covers runs on instead of snapping back at every repeat
 		var suffix: String = entry.get_slice(":", 0)
@@ -101,7 +103,10 @@ func _initialize() -> void:
 		ap.pause()
 		var clip_n: int = int(round(ap.get_animation(anim).length * 60.0))
 		var frames: int = clip_n * reps + 1
-		DirAccess.make_dir_recursive_absolute("%s/%s" % [out_dir, suffix])
+		# CLIP_INDEXED=1 (D-159): each entry in its own folder <n>_<SUFFIX>, so one take can show
+		# the same clip several times (three kicks with the idle between) without overwriting
+		var sub: String = ("%02d_%s" % [entry_i, suffix]) if OS.get_environment("CLIP_INDEXED") != "" else suffix
+		DirAccess.make_dir_recursive_absolute("%s/%s" % [out_dir, sub])
 		# the ground the game covers on each frame (D-133): filmed on the spot, a
 		# walk or a dash looks like feet sliding over the floor. The camera goes
 		# with him (D-134), as the game's does: the floor marks pass under a
@@ -126,7 +131,7 @@ func _initialize() -> void:
 				var pside: int = mini(pshot.get_width(), pshot.get_height())
 				pshot = pshot.get_region(Rect2i((pshot.get_width() - pside) / 2, (pshot.get_height() - pside) / 2, pside, pside))
 				pshot.resize(size, size, Image.INTERPOLATE_LANCZOS)
-				pshot.save_png("%s/%s/%04d.png" % [out_dir, suffix, j + 1])
+				pshot.save_png("%s/%s/%04d.png" % [out_dir, sub, j + 1])
 			ap.play(anim)
 			ap.pause()
 		for i: int in frames:
@@ -150,7 +155,7 @@ func _initialize() -> void:
 			var side: int = mini(shot.get_width(), shot.get_height())
 			shot = shot.get_region(Rect2i((shot.get_width() - side) / 2, (shot.get_height() - side) / 2, side, side))
 			shot.resize(size, size, Image.INTERPOLATE_LANCZOS)
-			shot.save_png("%s/%s/%04d.png" % [out_dir, suffix, i + 1 + pre])
+			shot.save_png("%s/%s/%04d.png" % [out_dir, sub, i + 1 + pre])
 		print("frames ", suffix, " ", frames + pre)
 		world_x += travel[frames - 1] if frames > 0 else 0.0
 	quit()

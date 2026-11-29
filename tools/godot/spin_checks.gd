@@ -71,6 +71,9 @@ func _go() -> void:
 	var min_sole_at: String = ""
 	var float_bad: float = 0.0
 	var float_at: String = ""
+	# D-159: SPIN_HOP=first,last - output frames of the switch hop (both feet in the air on purpose,
+	# the game carries him forward): left out of the standing-foot float and ball checks
+	var hop: PackedStringArray = OS.get_environment("SPIN_HOP").split(",") if OS.get_environment("SPIN_HOP") != "" else PackedStringArray()
 	var lead_ball0 := Vector3.ZERO
 	var lead_ball_max: float = 0.0
 	var knee_max: Dictionary = {"Left": 0.0, "Right": 0.0}
@@ -163,17 +166,21 @@ func _go() -> void:
 		var lb: Vector3 = _pt("LeftFoot", ball_off)
 		if fr == 1:
 			lead_ball0 = lb
-		lead_ball_max = maxf(lead_ball_max, Vector2(lb.x - lead_ball0.x, lb.z - lead_ball0.z).length())
+		var in_hop: bool = hop.size() == 2 and fr >= int(hop[0]) and fr <= int(hop[1])
+		if not in_hop:
+			lead_ball_max = maxf(lead_ball_max, Vector2(lb.x - lead_ball0.x, lb.z - lead_ball0.z).length())
 		if OS.get_environment("SPIN_BALL") != "":
 			# D-158: the pivot ball's offset from its first-frame spot (model x, z), to re-measure SPIN_DRIFT
 			print("BALL f%d %.4f %.4f" % [fr, lb.x - lead_ball0.x, lb.z - lead_ball0.z])
+			var rb: Vector3 = _pt("RightFoot", ball_off)
+			print("RBALL f%d %.4f %.4f %.4f" % [fr, rb.x, rb.z, rb.y])
 		# support frames: the standing foot all clip, the kicking foot at the start and after it lands
 		var lowest_l: float = minf(_pt("LeftFoot", heel_off).y, minf(_pt("LeftFoot", tip_off).y, lb.y))
 		if OS.get_environment("SPIN_DIAG") != "":
 			print("RANK f%d ankle %.3f %.3f %.3f hipR %.3f %.3f %.3f knee %.3f %.3f %.3f" % [fr, _o("RightFoot").x, _o("RightFoot").z, _o("RightFoot").y, _o("RightUpperLeg").x, _o("RightUpperLeg").z, _o("RightUpperLeg").y, _o("RightLowerLeg").x, _o("RightLowerLeg").z, _o("RightLowerLeg").y])
 			print("LROLL f%d %.1f" % [fr, rad_to_deg(asin(clampf(_dir("LeftFoot", Vector3(1, 0, 0)).y, -1.0, 1.0)))])
 			print("LFOOT f%d heel %.3f ball %.3f tip %.3f | R heel %.3f ball %.3f tip %.3f" % [fr, _pt("LeftFoot", heel_off).y, lb.y, _pt("LeftFoot", tip_off).y, _pt("RightFoot", heel_off).y, _pt("RightFoot", ball_off).y, _pt("RightFoot", tip_off).y])
-		if lowest_l > 0.01 and lowest_l > float_bad:
+		if lowest_l > 0.01 and lowest_l > float_bad and not in_hop:
 			float_bad = lowest_l
 			float_at = "Left f%d" % fr
 		# knees
@@ -186,6 +193,12 @@ func _go() -> void:
 			knee_min[side] = minf(knee_min[side], ang)
 		if fr == impact:
 			res["impact_yaw"] = yaw_unwrapped
+			# D-159: the pelvis as the eye sees it - the hip joints' line (the Hips bone's +Z is not
+			# the pelvis' forward: the rest shape is turned ~35 deg, and at a 60 deg tilt its flattened
+			# yaw reads ~30 deg short)
+			var hl: Vector3 = _o("LeftUpperLeg") - _o("RightUpperLeg")
+			var pf_: Vector3 = Vector3.UP.cross(hl) * -1.0
+			res["impact_yaw_joints"] = rad_to_deg(atan2(pf_.x, pf_.z))
 			var heel: Vector3 = _pt("RightFoot", heel_off)
 			var best_z: float = -9.0
 			var best: String = ""
@@ -233,8 +246,8 @@ func _go() -> void:
 			res["foot_mid"] = (h_ + t_) * 0.5
 	var ok := func(b: bool) -> String: return "PASS" if b else "FAIL"
 	print("== %s, impact frame %d (of %d)" % [clip, impact, n])
-	var away: float = absf(wrapf(res["impact_yaw"], -180.0, 180.0))
-	print("%s pelvis yaw at impact: %.0f deg from facing the target (need >= 160)" % [ok.call(away >= 160.0), away])
+	var away: float = absf(wrapf(res["impact_yaw_joints"], -180.0, 180.0))
+	print("%s pelvis yaw at impact (hip-joint line): %.0f deg from facing the target (need >= 160)" % [ok.call(away >= 160.0), away])
 	var td: Vector3 = res["toe_dir"]
 	print("%s closest point to the target: %s; toes point %s (toe dir y %.2f, z %.2f)" % [ok.call(String(res["closest"]).begins_with("RightFoot heel") and td.y < 0.3), res["closest"],
 		"down" if td.y < -0.3 else ("to the side/level" if td.y < 0.3 else "UP"), td.y, td.z])

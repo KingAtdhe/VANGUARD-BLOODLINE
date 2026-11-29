@@ -34,6 +34,7 @@ surge_duration_ticks = 300
 surge_damage_percent = 115
 surge_free_specials = true
 model_scene = ExtResource("10_model")
+profile_yaw_degrees = 90.0
 anim_idle = &"KAIRO_IDLE_A"
 anim_walk_forward = &"KAIRO_WALK_FORWARD"
 anim_walk_backward = &"KAIRO_WALK_BACKWARD"

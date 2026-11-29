@@ -3518,3 +3518,81 @@ text) checked frame by frame, not watched. Not verified on a phone.
 
 Still weak: extension 53-57 is past a real hip's ~30 (the rest is carried by the arched back
 on screen); the chamber thigh still only ~50 deg; the hit-heavy hand snap from the new guard.
+
+## D-159 — Spin kick and idle: the owner's correction pass 3 (items 1-6) (2026-11-29)
+
+Owner (29 Nov, video rated 6/10): six items not fixed by earlier passes, each to be reported FIXED /
+NOT FIXED with proof; keep the straight heel kick (knee ~165), the arm counterbalance, the clean
+idle loop, the 30-45 lean with the head up, the hold, no pops. Her choice for item 3 (asked): a full
+360 plus a switch step (she accepted that he ends 20-40 cm closer).
+
+Root causes (found before changing anything):
+1. White sole: the material, not the geometry. Sole faces point outward (all 114 down-facing faces
+   normal z = -1, winding consistent, 0 flipped by mesh_check), the colour map under the sole is
+   near-black tread (0.17/0.07/0.08), but the roughness map gives the sole 0.31-0.39: a flat glossy
+   face turned to a light is one big specular highlight (luminance 0.62 under the review sun, 0.37
+   pale blue under the arena's key/edge lights). An unshaded render and a matte override (roughness
+   1, no specular) both showed the sole black - proof the highlight was the cause.
+2. Floating chamber: standing-heel keys 0.04-0.05 (4.8 cm measured), pelvis key low(0.035) (4.4 cm
+   dip) then rising 6 cm into the kick - a hop.
+3. Crossed feet: the kicking foot stayed in the air while he turned ~150 deg on one leg and landed on
+   its own rear spot; a planted-feet 360 cannot end in the same guard without a step.
+4. Head: the shoulders lagged and the head turned with the chest: the face pointed 103 deg from the
+   target at impact.
+5. Idle: seen from the opponent both fists sat over his face (gaps -2.7 / -4.8 cm; stance_check
+   measured the WRIST, 8 cm below the fist); the head kept 25% of the chest turn, plus the 12 deg profile offset
+   (item 6) = face 25 deg toward the camera; breathing bob 5.7 cm.
+6. Facing: FighterView turns every model 78 deg, not 90 (a milestone-6 presentation default): every
+   move keyed toward the model's +Z lands 12 deg toward the camera. The kick line was also 14 deg off
+   +Z, so it travelled 26 deg off the fight line.
+
+Changes:
+- `tools/blender/import_rigged.py`: `MATTE_SOLES` / `matte_soles()` - roughness 0.92, metallic 0 on the
+  sole faces' UV area (68 faces, 50k texels, 2 px past the island).
+- `scripts/fighters/fighter_definition.gd`: `profile_yaw_degrees` (0 = FighterView's 78);
+  `fighter_view.gd` uses it; `data/fighters/kairo.tres` = 90 (Kairo only; others unchanged).
+- `tools/blender/mocap_actions.py` (spin kick): new recovery key table - right foot planted 28 cm
+  ahead on the fight line at f31 (12 cm out to his right), both feet pivot on the balls f31-38 (ball
+  held still: rear-foot ball offset axes RB_SX/RB_SY measured, RLAND_DRIFT and SPIN_DRIFT re-measured),
+  switch hop f39-42 (both feet up ~9 cm, right foot passes wide on his right, `_air`), lands in the
+  guard; `_no_plan` keeps the step planner off a move that keys its own feet through the travel.
+  Standing heel <= 1.7 cm, pelvis dip <= 2 cm, no rise into the kick. Shoulders lead the hips and are
+  ~55 deg further round at impact (pelvis 178), head ~110 deg on the neck, neck straighter (-14) so the
+  face clears the rear shoulder. Kick line on the opponent (target x -0.07 -> +0.13). Thigh roll
+  follows the knee plane at the landing (`rear_hinge`, `rear_hinge_knee`), knee push-out off while
+  the feet pivot. RATE_LIMIT windows may be lists (each leg only while it is in the air).
+- `data/moves/kairo_spin_kick.tres`: move_distance 0.38, frames 39-42 (balance: COMBAT_FRAME_DATA).
+- Idle (STYLES kairo): head_turn 0.05, lead fist out to the lead side at chin height, rear fist beside
+  the jaw (wrists 12 / 11 cm under the head joint), `breath_drop` 0.32 (bob 3.8 cm).
+- `tools/blender/pose_check.py`: spine twist wrapped (a full spin read 321).
+- Tools: `spin_items.gd` (every item per frame vs the real opponent direction), `boot_turntable.gd`
+  (8-angle boot renders under game or review lighting, sole colour read from the pixels),
+  `feet_top.gd` (feet from above, travel applied), `target_view.gd` (what the opponent sees),
+  `tools/blender/face_rest_yaw.py` (the face's rest direction: 31.5 deg); `spin_checks.gd`: pelvis
+  from the hip-joint line, SPIN_HOP, BALL/RBALL rows; `stance_check.gd` measures the fist, not the
+  wrist; `clip_frames.gd` CLIP_INDEXED; `scene_video.gd` NO_HUD.
+
+Proof (all measured on the game model):
+1. FIXED. Sole patch luminance at the angles that see it: before 0.05 / 0.62 / 0.07 (review light),
+   0.02 / 0.37 / 0.09 (arena); after 0.03-0.11 (review), 0.01-0.02 (arena); 8-angle turntables at the
+   retraction frame stay black tread with the red rim.
+2. FIXED. f1-f18: standing heel <= 1.7 cm, pelvis -2.0 .. +0.4 cm, body lean never backward (0 .. +33).
+3. FIXED. Impact to idle: feet >= 21 cm apart, right foot always on his right (separation >= +0.08 m);
+   top-down render every frame f18-45; balls hold within 1.2 cm (left) / 0.1 cm (right) while planted.
+4. FIXED. Face-to-target angle: chamber 140 (the head only leads there), impact 23, hold 4-5,
+   retraction 2. Seen from the opponent's eye height his eyes show over the rear shoulder.
+5. FIXED. Hips 38-42 side-on, knees over the toes (+1.8 / -0.3 cm), lead fist 2-7 cm under the head
+   joint at chin height, rear fist at the jaw, both clear of the face from the opponent (gaps +9.2 /
+   +6.6 cm), 2 s cycle, 3.8 cm bob, chest turn and weight shift, feet move <= 0.8 cm, seam 0.06 deg.
+6. FIXED. Opponent = model +Z (profile 90): idle pelvis 40 / chest 38, kick 2 deg off; real in-game
+   camera shot with the training dummy shows the heel driving into its chest along the fight line.
+Keep list: knee 166 at impact, heel 1.27 m, lean 44 (spin_checks), hold f18-23, no bone over 14.5
+deg/frame; all spin_checks PASS except the toe-tip POINT check at f3 (the mesh: lowest vertex 0.0 mm,
+28 vertices on the floor). Tests 223/223. Videos checked frame by frame, not watched. Not verified on
+a phone.
+
+Still weak: the neck turns ~110 deg against the chest at impact (pose checker limit 65; D-158 had
+101) - the price of the face reaching the target with the hips square; Slip Counter now flags its
+neck at 72 (the head stays on the opponent); the switch hop is fast (4 frames, 0.38 m); the
+walk-into-kick blend in game moves the standing foot ~15 cm in one frame (the walk-to-attack blend,
+not this clip).

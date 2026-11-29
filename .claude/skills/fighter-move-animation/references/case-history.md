@@ -128,3 +128,12 @@ and in the arena camera.
   repeat) and cut between clips without a break: both read as foot slides.
 - Sent a video called "all moves" that left out five of them (the default
   list in `tools/review_video.py`); check the list against the move table.
+- D-159 (owner, correction pass 3): "the sole renders white" was the MATERIAL (sole roughness
+  0.31-0.39 = a flat specular mirror), not normals or texture - test with an unshaded and a matte
+  override before guessing. "He faces the camera / kicks to the side" was FighterView's 78 deg
+  profile yaw: every strike keyed toward +Z lands 12 deg toward the camera; measure against the
+  real opponent direction. The Head bone's rest forward is the rest SHAPE's face (turned ~31 deg
+  in Kairo's model), not +Z. A "face visible" check must use the fist (7 cm past the wrist) and
+  project from the opponent's eye height. A full 360 cannot end in the same guard with both feet
+  planted and no crossing: it needs a step (she chose a switch hop).
+

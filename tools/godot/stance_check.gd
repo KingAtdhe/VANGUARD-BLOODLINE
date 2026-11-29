@@ -64,8 +64,10 @@ func _initialize() -> void:
 			else:
 				foot_move = maxf(foot_move, Vector2(toe.x - foot0[side].x, toe.z - foot0[side].z).length())
 		var head: Vector3 = _o("Head")
-		var lh: Vector3 = _o("LeftHand")
-		var rh: Vector3 = _o("RightHand")
+		# D-159: the FIST (the middle of the closed hand, 7 cm on from the wrist along the forearm),
+		# not the wrist: with the forearm upright the fist sits ~8 cm above the Hand bone's origin
+		var lh: Vector3 = _o("LeftHand") + (_o("LeftHand") - _o("LeftLowerArm")).normalized() * 0.07
+		var rh: Vector3 = _o("RightHand") + (_o("RightHand") - _o("RightLowerArm")).normalized() * 0.07
 		lead_rel = [minf(lead_rel[0], lh.y - head.y), maxf(lead_rel[1], lh.y - head.y)]
 		rear_rel = [minf(rear_rel[0], rh.y - head.y), maxf(rear_rel[1], rh.y - head.y)]
 		# from the opponent (+Z, looking back along -Z): does the lead fist sit over the face?

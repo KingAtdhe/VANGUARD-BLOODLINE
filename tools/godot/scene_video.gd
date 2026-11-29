@@ -21,6 +21,11 @@ func _initialize() -> void:
 	var scene: Node = (load(ScenePaths.TRAINING_GREYBOX) as PackedScene).instantiate()
 	root.add_child(scene)
 	var sim: CombatSimulation = scene.get("simulation")
+	if OS.get_environment("NO_HUD") != "":
+		# D-159: the camera's picture only (no HUD, touch buttons or training read-outs)
+		await process_frame
+		for c: Node in scene.find_children("*", "CanvasLayer", true, false):
+			(c as CanvasLayer).visible = false
 	for step: String in (a[0] if a.size() > 0 else "wait:120").split(","):
 		var parts: PackedStringArray = step.split(":")
 		var n: int = int(parts[1]) if parts.size() > 1 else 1

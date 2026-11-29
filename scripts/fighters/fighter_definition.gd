@@ -30,6 +30,11 @@ extends Resource
 ## Character model (glTF scene with Skeleton3D + AnimationPlayer). Null =
 ## placeholder capsule. Attack animations come from each MoveData.animation.
 @export var model_scene: PackedScene
+## How far the model is turned from facing the camera toward the opponent, degrees
+## (D-159). 0 = use FighterView.profile_yaw_degrees (78: every strike then travels
+## 12 deg toward the camera, off the fight line). Kairo's moves are keyed toward
+## his model's +Z, so 90 makes his idle and strikes face the real opponent.
+@export_range(0.0, 90.0) var profile_yaw_degrees: float = 0.0
 ## Reaction/locomotion animation names (FIGHTER_ACTION_VARIANT).
 @export var anim_idle: StringName = &""
 @export var anim_walk_forward: StringName = &""

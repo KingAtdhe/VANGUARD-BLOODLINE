@@ -259,6 +259,62 @@ JOINT_BLEND = {
 }
 
 
+# D-159 (owner: "during the retraction the sole of the kicking boot renders white/grey"):
+# the cause is the material, not the normals (the sole faces point outward, winding is
+# consistent) nor the texture (the tread is near-black in the colour map): the supplied
+# roughness map gives the sole 0.31-0.39, a glossy surface, so the flat sole turned to a
+# light acts as one big specular highlight (white under the review sun, pale blue under the
+# arena's key/edge lights). Rubber is matte: on the sole's UV area the roughness map is set to
+# `roughness` and metallic to 0. The sole = faces whose normal points down (z < -0.5) with
+# their centre within `max_z` m of the floor in the rest pose (the welt and upper untouched).
+MATTE_SOLES = {"kairo": {"roughness": 0.92, "max_z": 0.03}}
+
+
+def matte_soles(body, mat, spec):
+    """Rubber soles: roughness up, metallic 0 on the sole faces' UV area (MATTE_SOLES)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    me = body.data
+    uv = me.uv_layers.active.data if me.uv_layers.active else None
+    if uv is None:
+        return
+    polys = [[(uv[li].uv.x, uv[li].uv.y) for li in p.loop_indices] for p in me.polygons
+             if p.normal.z < -0.5 and p.center.z < spec["max_z"]]
+    # which image channel feeds roughness / metallic (directly or through a Separate Color node)
+    targets = {}                                            # image -> {channel index: value}
+    for node in mat.node_tree.nodes:
+        if node.type != "TEX_IMAGE" or node.image is None:
+            continue
+        for out in node.outputs:
+            for l in out.links:
+                t = l.to_node
+                if t.type == "BSDF_PRINCIPLED" and l.to_socket.name in ("Roughness", "Metallic"):
+                    v = spec["roughness"] if l.to_socket.name == "Roughness" else 0.0
+                    targets.setdefault(node.image, {}).update({0: v, 1: v, 2: v})
+                elif t.type in ("SEPARATE_COLOR", "SEPRGB", "SEPARATE_RGB"):
+                    for ci, o2 in enumerate(t.outputs[:3]):
+                        for l2 in o2.links:
+                            if l2.to_node.type == "BSDF_PRINCIPLED" and l2.to_socket.name in ("Roughness", "Metallic"):
+                                targets.setdefault(node.image, {})[ci] = spec["roughness"] if l2.to_socket.name == "Roughness" else 0.0
+    for img, chans in targets.items():
+        path = bpy.path.abspath(img.filepath)
+        im = Image.open(path).convert("RGB")
+        w, h = im.size
+        mask = Image.new("L", (w, h), 0)
+        d = ImageDraw.Draw(mask)
+        for pl in polys:
+            d.polygon([(u * w, (1.0 - v) * h) for u, v in pl], fill=255)
+        mask = mask.filter(ImageFilter.MaxFilter(5))         # 2 px over the island edge: no glossy seam
+        a_ = np.array(im)
+        m_ = np.array(mask) > 0
+        for ci, val in chans.items():
+            a_[..., ci][m_] = int(round(val * 255))
+        n = int(m_.sum())
+        im = Image.fromarray(a_)
+        im.save(path, optimize=True)
+        img.reload()
+        print(f"[rigged] matte soles: {len(polys)} sole faces, {n} texels of {os.path.basename(path)} set (channels {chans})")
+
+
 def joint_blend(body, co_, W, idx, B, spec):
     """Spread the hand-over between two bones round a joint (JOINT_BLEND)."""
     n = len(co_)
@@ -656,6 +712,8 @@ def main():
     mat.name = f"{F}_Body"
     for p in body.data.polygons:
         p.use_smooth = True
+    if fid in MATTE_SOLES:
+        matte_soles(body, mat, MATTE_SOLES[fid])
 
     # 5. animations
     moves = json.loads(open(a.moves).read())
