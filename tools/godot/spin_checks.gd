@@ -120,6 +120,15 @@ func _go() -> void:
 			var sep: float = (_o("LeftFoot") - _o("RightFoot")).dot(Vector3(lat.x, 0, lat.z).normalized())
 			var kl: float = rad_to_deg((_o("LeftUpperLeg") - _o("LeftLowerLeg")).angle_to(_o("LeftFoot") - _o("LeftLowerLeg")))
 			var kr: float = rad_to_deg((_o("RightUpperLeg") - _o("RightLowerLeg")).angle_to(_o("RightFoot") - _o("RightLowerLeg")))
+			var fy: float = _yaw_from_target(_dir("LeftFoot", Vector3(0, 0, 1)))
+			print("FOOTYAW f%d %.0f" % [fr, fy])
+			var low_r: float = minf(_pt("RightFoot", heel_off).y, _pt("RightFoot", tip_off).y)
+			if low_r < 0.15:
+				res["min_sep_floor"] = minf(res.get("min_sep_floor", 9.0), sep)
+			else:
+				res["min_sep_air"] = minf(res.get("min_sep_air", 9.0), sep)
+			res["lean_" + str(fr)] = rad_to_deg(atan2(-upv.z, upv.y))
+			res["yaw_" + str(fr)] = yaw_unwrapped
 			print("D f%d yaw %.0f lean %.0f hips_h %.2f kneeL %.0f kneeR %.0f feet_sep %.2f neck %.3f head_h %.2f" % [fr, yaw_unwrapped, rad_to_deg(atan2(-upv.z, upv.y)), _o("Hips").y, kl, kr, sep, (_o("Head") - _o("Neck")).length(), _o("Head").y])
 		if OS.get_environment("SPIN_VERBOSE") != "":
 			print("F %d pelvis %.0f chest %.0f head %.0f" % [fr, yaw_unwrapped, chest_yaw, head_yaw])
@@ -154,6 +163,9 @@ func _go() -> void:
 		lead_ball_max = maxf(lead_ball_max, Vector2(lb.x - lead_ball0.x, lb.z - lead_ball0.z).length())
 		# support frames: the standing foot all clip, the kicking foot at the start and after it lands
 		var lowest_l: float = minf(_pt("LeftFoot", heel_off).y, minf(_pt("LeftFoot", tip_off).y, lb.y))
+		if OS.get_environment("SPIN_DIAG") != "":
+			print("LROLL f%d %.1f" % [fr, rad_to_deg(asin(clampf(_dir("LeftFoot", Vector3(1, 0, 0)).y, -1.0, 1.0)))])
+			print("LFOOT f%d heel %.3f ball %.3f tip %.3f | R heel %.3f ball %.3f tip %.3f" % [fr, _pt("LeftFoot", heel_off).y, lb.y, _pt("LeftFoot", tip_off).y, _pt("RightFoot", heel_off).y, _pt("RightFoot", ball_off).y, _pt("RightFoot", tip_off).y])
 		if lowest_l > 0.01 and lowest_l > float_bad:
 			float_bad = lowest_l
 			float_at = "Left f%d" % fr
@@ -209,6 +221,7 @@ func _go() -> void:
 			var rel := Vector2(com.x - h_.x, com.z - h_.z)
 			var u: float = clampf(rel.dot(seg) / seg.length_squared(), 0.0, 1.0)
 			res["com_off"] = (rel - seg * u).length()
+			print("COMVEC x %.3f z %.3f  hips x %.3f z %.3f  foot_mid x %.3f z %.3f" % [(rel - seg * u).x, (rel - seg * u).y, _o("Hips").x, _o("Hips").z, (h_.x + t_.x) * 0.5, (h_.z + t_.z) * 0.5])
 			res["com"] = com
 			res["foot_mid"] = (h_ + t_) * 0.5
 	var ok := func(b: bool) -> String: return "PASS" if b else "FAIL"
@@ -229,8 +242,36 @@ func _go() -> void:
 	print("%s lowest sole point %.3f m at %s (no foot through the floor: >= -0.01)" % [ok.call(min_sole >= -0.01), min_sole, min_sole_at])
 	print("%s standing foot never floats over 1 cm (worst %.3f m %s)" % [ok.call(float_bad <= 0.01), float_bad, float_at])
 	print("%s knees: left %.0f-%.0f deg, right %.0f-%.0f deg (natural: 20-180, no hyperextension past 180)" % [ok.call(knee_max["Left"] <= 180.5 and knee_max["Right"] <= 180.5), knee_min["Left"], knee_max["Left"], knee_min["Right"], knee_max["Right"]])
-	print("%s largest single-frame bone rotation %.1f deg (%s; need <= 25)" % [ok.call(max_jump <= 25.0), max_jump, max_jump_at])
+	print("%s largest single-frame bone rotation %.1f deg (%s; need <= 15)" % [ok.call(max_jump <= 15.0), max_jump, max_jump_at])
 	var total: float = res["end_yaw"] - res["start_yaw"]
+	if res.has("min_sep_floor"):
+		print("%s feet never cross while the kicking foot is near the floor: least separation %.2f m (need >= 0); in the air %.2f m (the heel passes over the standing foot's line)" % [ok.call(res["min_sep_floor"] >= 0.0), res["min_sep_floor"], res.get("min_sep_air", 0.0)])
+	if res.has("yaw_1"):
+		# phases from the measured pelvis yaw and lean: spin out = frames from the first 3-deg turn to the
+		# impact; turn back = frames from the last frame within 3 deg of the impact yaw to the end yaw
+		# within 3 deg; recovery = frames from the impact to the first frame leaning under 5 deg
+		var nf: int = 0
+		while res.has("yaw_" + str(nf + 1)):
+			nf += 1
+		var y0: float = res["yaw_1"]
+		var s0: int = 1
+		while s0 < nf and absf(res["yaw_" + str(s0)] - y0) < 3.0:
+			s0 += 1
+		var imp: int = impact
+		var yi: float = res["yaw_" + str(imp)]
+		var t0: int = imp
+		while t0 < nf and absf(res["yaw_" + str(t0 + 1)] - yi) < 3.0:
+			t0 += 1
+		var ye: float = res["yaw_" + str(nf)]
+		var t1: int = nf
+		while t1 > t0 and absf(res["yaw_" + str(t1 - 1)] - ye) < 3.0:
+			t1 -= 1
+		var r1: int = imp
+		while r1 < nf and absf(res["lean_" + str(r1)]) >= 5.0:
+			r1 += 1
+		print("%s spin out %d frames (f%d-f%d; need >= 8)" % [ok.call(imp - s0 >= 8), imp - s0, s0, imp])
+		print("%s turn back %d frames (f%d-f%d; need >= 8)" % [ok.call(t1 - t0 >= 8), t1 - t0, t0, t1])
+		print("%s recovery to upright %d frames (lean under 5 deg at f%d; need >= 10)" % [ok.call(r1 - imp >= 10), r1 - imp, r1])
 	print("%s total pelvis rotation %.0f deg (start %.0f, end %.0f; need ~360)" % [ok.call(absf(absf(total) - 360.0) <= 20.0), total, res["start_yaw"], res["end_yaw"]])
 	print("COM %s  standing foot middle %s" % [res["com"], res["foot_mid"]])
 	print("IMPACT_DATA yaw %.1f heel %.3f %.3f %.3f" % [res["impact_yaw"], (res["heel"] as Vector3).x, (res["heel"] as Vector3).y, (res["heel"] as Vector3).z])
