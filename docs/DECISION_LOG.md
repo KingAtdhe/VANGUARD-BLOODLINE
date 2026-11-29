@@ -3414,3 +3414,56 @@ motion. Owner decision: let the upper body lean ~60 deg away (heel at chest heig
   floor at the landing frame. No twist bones / corrective shapes added (not needed for the twist;
   close-ups of hip and knee at chamber and impact show no pinch at this size).
 Tests 223/223. Videos checked frame by frame, not watched. Not verified on a phone.
+
+## D-157 — Spinning back kick and idle stance to the 29 Nov fix list (2026-11-29)
+
+Owner's brief (docs/briefs/spin_back_kick.md, 29 Nov): fix six bugs (recovery pop, pre-spin squat,
+idle snap, 2-3 frame turn back, hip/thigh/knee/neck deformation, crossed legs) and the motion list
+(lean 30-45, real chamber, straight heel thrust held 4-6 frames, working arms, head-first rotation,
+a live bladed idle); nothing may turn more than 15 deg in a frame.
+
+Causes found before changing anything:
+- Turn back / recovery pop: the hips waited 5 frames after the kick and then turned 20-26 deg a
+  frame; the last six frames were also a POSE blend onto the guard, which added a 20 deg/frame burst
+  and lifted the standing foot 1.5 cm (blending two poses 30-60 deg apart does not keep contacts).
+- Pivot foot: the toe yaw was keyed AGAINST the hips (`lt_ + (PELV - pel0)`): 720 deg of leg twist.
+- Landing: the kicking foot's targets turned with the pelvis to the end, so the "planted" foot was
+  dragged 55 cm round the hips over the last ten frames; it also ended 13 cm toe-up (the abs-foot
+  "flat" line ignored the rig's sloped rest foot) and snapped flat in the idle.
+- Chamber: the zero-twist knee plane let the knee hang down with the foot flung up behind (hip
+  flexion 1 deg, knee height 0.43 m) - the donkey kick.
+- Crossed legs: the retracting foot passed behind the standing calf.
+- Idle: knees caved in (rear knee 5 cm inside its foot line: foot turned out 62 deg), lead fist 7-17
+  cm under the chin, a 2-beat bob. The blade is already 40 deg (body_angles), inside 30-45.
+- Move -> idle blend was 0.12 s (7.2 frames).
+
+Changes:
+- `tools/blender/mocap_actions.py`: new key table (turn back one even ~12 deg/frame turn easing into
+  the guard on its own keys, `_settle=0`); toe yaw turns with the hips; COM over the foot (HIPX);
+  pivot drift re-measured (SPIN_DRIFT); per-frame model-space landing (`rear_abs`, RLAND_DRIFT table)
+  so the foot plants and stays; `<key>_flat_w` and the rest-foot "flat" line; `<key>_knee_front`
+  (chamber knee up in front), `<key>_knee_zero_twist` is now a weight (hand-over in and out);
+  kick line straight behind the hips; retraction kept out to his own side.
+  `RATE_LIMIT` / `_rate_limit`: per-clip limit on the solved local rotations (spread over
+  neighbours, contact frames pinned; hips and planted leg never touched).
+  Stance: lead fist to the chin and out to the side, rear fist on the jaw, knees pushed out
+  (`knees` 0.5), rear foot 48 deg out, one 2 s breathing/bob cycle (5.7 cm), smaller hand float.
+- `scripts/fighters/fighter_animator.gd`: BLEND_RECOVER 0.15 s (9 frames) from a move into the idle.
+- New tools: `tools/godot/stance_check.gd`, `tools/godot/idle_seam.gd`; `spin_checks.gd` gained
+  the 15 deg limit, feet-cross, phase-length and per-frame diagnostics.
+
+Measured (spin_checks.gd): all PASS - pelvis 176 at impact, lean 38, head 75 off the line, heel
+1.27 m (chest 1.26-shoulder 1.32), knee 166, standing foot flat, COM 1.3 cm, ball travel 1.0 cm,
+max 14.6 deg/frame (any bone), spin out 12 frames, turn back 22, recovery to upright 16, feet
+never cross near the floor - except two point checks: right toe tip -1.1 cm at frame 3 (the idle
+pose itself; the mesh-grounding pass puts the lowest vertex at 0) and the pivot foot's centre line
+1.4 cm up at f35 (on the ball; the boot edge carries it). Idle seam 0.04 deg. Game audit (real
+training scene, kick then 4 s idle): no slide over 1.8 cm (the intended pivot), no hitch in the idle.
+Tests 223/223.
+
+Still weak: hip extension reaches 75 deg at impact (heel at chest height with a 38 deg lean needs
+it), giving a visible crease where thigh meets glute in the 3/4 close-up; no skin-weight or
+corrective-shape change this round. The chamber thigh only reaches ~50 deg (a deeper chamber
+cannot open to the thrust inside 18 startup frames at 15 deg/frame). The changed stance changes
+the first and last frames of every Kairo move. Video checked frame by frame, not watched.
+Not verified on a phone.

@@ -164,6 +164,7 @@ func _go() -> void:
 		# support frames: the standing foot all clip, the kicking foot at the start and after it lands
 		var lowest_l: float = minf(_pt("LeftFoot", heel_off).y, minf(_pt("LeftFoot", tip_off).y, lb.y))
 		if OS.get_environment("SPIN_DIAG") != "":
+			print("RANK f%d ankle %.3f %.3f %.3f hipR %.3f %.3f %.3f knee %.3f %.3f %.3f" % [fr, _o("RightFoot").x, _o("RightFoot").z, _o("RightFoot").y, _o("RightUpperLeg").x, _o("RightUpperLeg").z, _o("RightUpperLeg").y, _o("RightLowerLeg").x, _o("RightLowerLeg").z, _o("RightLowerLeg").y])
 			print("LROLL f%d %.1f" % [fr, rad_to_deg(asin(clampf(_dir("LeftFoot", Vector3(1, 0, 0)).y, -1.0, 1.0)))])
 			print("LFOOT f%d heel %.3f ball %.3f tip %.3f | R heel %.3f ball %.3f tip %.3f" % [fr, _pt("LeftFoot", heel_off).y, lb.y, _pt("LeftFoot", tip_off).y, _pt("RightFoot", heel_off).y, _pt("RightFoot", ball_off).y, _pt("RightFoot", tip_off).y])
 		if lowest_l > 0.01 and lowest_l > float_bad:

@@ -19,6 +19,10 @@ const BLEND_REACTION: float = 0.03
 ## Going down into a crouch and standing up again take longer than other
 ## changes of pose: at the default blend he dropped half a metre in 5 frames.
 const BLEND_CROUCH: float = 0.15
+## A move ending into the stance (D-157, owner: "blend from move to idle must
+## be at least 8 frames"): 0.15 s = 9 frames at 60 fps. The default 0.12 s was
+## 7.2 frames and read as a small snap after the big kicks.
+const BLEND_RECOVER: float = 0.15
 ## After the crouch input lets go the crouch stays on screen this long before
 ## he stands (the simulation is not affected). An input that flickers between
 ## down and neutral, or down and walking, would otherwise blend him up and
@@ -165,7 +169,8 @@ func update(s: FighterState, alpha: float, frozen: bool, delta: float) -> void:
 					rising = true
 			if not rising:
 				var from_up: bool = current == def.anim_crouch_up
-				_show(def.anim_idle, BLEND_ATTACK if from_up else (BLEND_CROUCH if rise else BLEND_DEFAULT),
+				var from_move: bool = _last_action == FighterState.Action.ATTACK
+				_show(def.anim_idle, BLEND_ATTACK if from_up else (BLEND_CROUCH if rise else (BLEND_RECOVER if from_move else BLEND_DEFAULT)),
 						_advance_if_same(def.anim_idle, dt), true)
 	if s.action != FighterState.Action.ATTACK:
 		_last_attack_key = ""
