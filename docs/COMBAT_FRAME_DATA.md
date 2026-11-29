@@ -164,3 +164,10 @@ limit, pushback, and no move being plus enough to link into itself.
   He ends the move 38 cm closer to the opponent; pushboxes still apply.
 - Presentation only: Kairo's model is turned 90 deg toward the opponent (FighterDefinition
   `profile_yaw_degrees`), other fighters keep FighterView's 78.
+
+### D-160 (2026-11-29)
+
+- Kairo's Spinning Back Kick (forward + Heavy): startup 18 -> 23 (owner's choice: a knee raised to hip
+  height at <= 15 deg/frame needs 10 frames), now 23/3/24; the 0.38 m switch-hop travel of D-159 is
+  removed (he plants the kicking foot straight into his guard). Damage, hitbox, hitstun and blockstun
+  unchanged.

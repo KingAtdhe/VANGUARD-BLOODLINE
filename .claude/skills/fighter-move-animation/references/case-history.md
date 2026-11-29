@@ -137,3 +137,8 @@ and in the arena camera.
   project from the opponent's eye height. A full 360 cannot end in the same guard with both feet
   planted and no crossing: it needs a step (she chose a switch hop).
 
+- D-160 (owner, correction pass 4): "hip pinch" was mostly the OTHER thigh's weight on the glute
+  (measure per side of the ring with CPU skinning before touching the pose); "kneepad stretches" = pad
+  split thigh/shin, weight it to the shin; "head sinks" = neck craned toward the target behind a raised
+  shoulder, turn it back instead; "frozen arm" = hand target out of reach (elbow pinned at the IK limit).
+  Hand targets are relative to the head: changing the neck moves them.

@@ -3596,3 +3596,45 @@ Still weak: the neck turns ~110 deg against the chest at impact (pose checker li
 neck at 72 (the head stays on the opponent); the switch hop is fast (4 frames, 0.38 m); the
 walk-into-kick blend in game moves the standing foot ~15 cm in one frame (the walk-to-attack blend,
 not this clip).
+
+## D-160 (2026-11-29): spin back kick and idle, owner's correction pass 4
+
+Root causes (found before fixing):
+1. Snap into idle: the recovery ended on a switch hop 38 cm forward and a different lead-hand palm
+   (auto vs vector), so the last move frame was ~26 deg and several cm away from the idle's first frame.
+2. Floating at chamber: the chamber needed a 10-frame knee rise at <= 15 deg/frame; at startup 18 it
+   was rushed and the pelvis rose. Owner chose startup 18 -> 23 (balance change below).
+3. Head sinking: the neck was craned toward the target (neck0-28 with chin down) under a 24-deg back
+   arch, so the head dropped behind the raised rear shoulder pad; the collar carried 54-60 % neck weight.
+4. Frozen rear arm: its hand target sat past arm's reach (elbow pinned at the IK limit, 166-169 deg).
+5. Idle stance: knees bowed out 5-10 cm (toe angles and knee push), chest square at the max of the range.
+6. Leg deformation: (a) the right glute carried up to 21 % LEFT-thigh weight, so with the legs split it
+   was dragged toward the standing leg (skin at 60-72 % of its rest distance); (c) the kneepad was split
+   ~50/50 thigh/shin and stretched 29 %.
+
+Changes:
+- `data/moves/kairo_spin_kick.tres`: startup 18 -> 23 (owner's choice), travel removed; active 3,
+  recovery 24, damage, hitbox, stun unchanged. The kick comes out 5 frames later.
+- `mocap_actions.py` FORWARD_HEAVY rebuilt: knee rise 10 frames, pelvis height constant to impact,
+  kicking foot planted straight onto its idle mark (no hop), feet on stance marks, palm turned with the
+  chest; trunk lean -33 / curl -16 at impact; neck turned back (-40) instead of craned; rear hand keyed
+  inside reach (extends with the kick, folds to guard by f35). RATE_LIMIT 14 deg/frame with leg windows.
+- Idle STYLES kairo: toes -16 / 28, knees 0.25, side_shift 0.4, fists re-placed.
+- `import_rigged.py`: `RIGID_KNEEPADS` (pad + rim weighted to the shin alone), `GLUTE_RIDE` (glute
+  behind the hip rides with the thigh; the other thigh's weight removed away from the crotch line),
+  `COLLAR_TO_CHEST` (part of the collar's neck weight to the chest).
+- Tools: `kick_body.gd` (CPU-skinned thigh volume, kneepad shape, chamber knee height, leg gap),
+  `transition_check.gd` (move -> idle hand-over gaps and per-frame steps), `neck_check.gd`;
+  `spin_items.gd` ITEM4ARM; `stance_check.gd` knee both ways, toe line fixed.
+
+Proof (game model): hand-over largest bone 3.5 deg, balls 0.7 / 0.3 cm; transition <= 14.1 deg/frame,
+planted ball <= 0.89 cm. Standing heel <= 0.8 cm, pelvis dip 0.4 cm, no backward lean before impact.
+Neck length constant, head above shoulders >= 0.96 of idle. Rear elbow <= 148 deg, never still > 0
+frames. Idle hips 42-46, knees within +-2.6 cm, fists PASS, face clear 17.7 cm. Thigh volume 0.90-1.00,
+kneepad shape change 5 %, chamber knee +0.03..+0.06 m over the hip at f10-12, leg gap 0.17-0.19 m in
+the chamber. Every bone <= 14.5 deg/frame. Tests 223/223. Video checked frame by frame, not watched.
+
+Still weak: the hip ring sits exactly at the 0.90 limit at impact; from the opponent's camera the rear
+shoulder still covers his chin for ~3 frames of the retraction (f29-31); the leg gap measured in the
+idle stance itself is 7.8 cm (knee pads close in the guard, not in the kick); the toe-tip point check
+at f3 (-1.1 cm) is the measuring point, the mesh sole stays >= -0.7 mm.

@@ -87,6 +87,10 @@ func _go() -> void:
 	var min_dist: float = 9.0
 	var min_sep: float = 9.0
 	var min_at: String = ""
+	var arm_prev := Vector3.INF
+	var still_run: int = 0
+	var still_max: int = 0
+	var elbow_max: float = 0.0
 	var stats := {"heel_max": 0.0, "hips_dip": 0.0, "lean_min": 99.0, "hips_min": 9.0}
 	for f: int in n:
 		ap.seek(f / 60.0, true)
@@ -129,6 +133,17 @@ func _go() -> void:
 		if fr == 1 or OS.get_environment("ITEM_FIST") != "":
 			print("FIST f%d lead gap %+.3f rear gap %+.3f m (>= 0: the face is clear)" % [fr, gaps[0], gaps[1]])
 		print("F %2d pel %4.0f che %4.0f head %4.0f aim %3.0f pitch %+3.0f lean %4.0f heelL %.3f ballL %.3f hips %.3f (%+.3f) L %+.2f/%+.2f R %+.2f/%+.2f h %.2f dist %.2f sep %+.2f" % [fr, pel, che, hd, aim, rad_to_deg(asin(clampf(hf.y, -1.0, 1.0))) - rad_to_deg(asin(clampf((target - _o("Head")).normalized().y, -1.0, 1.0))), lean, lheel, lball, hy, hy - hips0, la.x, la.y, ra.x, ra.y, rlow, dist, sep])
+		# D-160 item 4: the rear (right) arm from the impact on - wrist path, elbow angle, still frames
+		if fr >= impact:
+			var wr: Vector3 = _o("RightHand")
+			var el: float = rad_to_deg((_o("RightUpperArm") - _o("RightLowerArm")).angle_to(wr - _o("RightLowerArm")))
+			var mv: float = 0.0 if arm_prev == Vector3.INF else (wr - arm_prev).length()
+			if arm_prev != Vector3.INF:
+				still_run = still_run + 1 if mv < 0.005 else 0
+				still_max = maxi(still_max, still_run)
+			elbow_max = maxf(elbow_max, el)
+			print("ARM f%d wrist %+.3f %+.3f %+.3f moved %.1f cm elbow %.0f deg" % [fr, wr.x, wr.y, wr.z, mv * 100.0, el])
+			arm_prev = wr
 		if fr <= impact:
 			stats["heel_max"] = maxf(stats["heel_max"], lheel)
 			stats["hips_min"] = minf(stats["hips_min"], hy)
@@ -165,5 +180,6 @@ func _go() -> void:
 	print("ITEM3 after impact, kicking foot near the floor: least feet distance %.2f m at %s (need >= 0.15), least separation across the pelvis %+.2f (need > 0: never swap sides)" % [min_dist, min_at, min_sep])
 	print("ITEM4 head aim at the target: chamber f12 %.0f, impact f%d %.0f (need < 30), retraction f%d %.0f deg" % [stats.get("aim_chamber", -1.0), impact, stats.get("aim_impact", -1.0), impact + 8, stats.get("aim_retract", -1.0)])
 	print("ITEM6 opponent direction 0 (model yaw %.0f); idle pelvis %.0f, idle chest %.0f deg from it (blade 30-45); kick direction %.0f deg from it (need within 10); pelvis at impact %.0f" % [opp_yaw, stats["idle_pel"], stats["idle_che"], stats.get("kick_yaw", 0.0), stats.get("pel_impact", 0.0)])
+	print("ITEM4ARM rear arm from the impact: elbow at most %.0f deg (locked = 180), longest still run %d frames (wrist moving < 0.5 cm a frame; need <= 3)" % [elbow_max, still_max])
 	print("STEP largest single-frame bone rotation %.1f deg (%s; need <= 15)" % [worst_step, worst_at])
 	quit()

@@ -30,6 +30,7 @@ func _initialize() -> void:
 	await process_frame
 	var n: int = int(round(ap.current_animation_length * 60.0)) + 1
 	var worst_valgus: Dictionary = {"Left": 99.0, "Right": 99.0}
+	var worst_varus: Dictionary = {"Left": -99.0, "Right": -99.0}
 	var side_on: Array = [999.0, -999.0]
 	var hips_y: Array = [99.0, -99.0]
 	var lead_rel: Array = [99.0, -99.0]
@@ -49,7 +50,9 @@ func _initialize() -> void:
 			var i: int = sk.find_bone(side + "Foot")
 			var rest: Transform3D = sk.get_bone_global_rest(i)
 			var ank: Vector3 = _o(side + "Foot")
-			var toe: Vector3 = _pt(side + "Foot", Vector3(rest.origin.x, 0.0, rest.origin.z + 0.16))
+			# D-160: the foot's own line - the Foot bone points from the ankle to the toes (the old offset
+			# added the rest origin twice and gave a point off the foot)
+			var toe: Vector3 = ank + sk.get_bone_global_pose(i).basis.y * 0.15
 			var kn: Vector3 = _o(side + "LowerLeg")
 			# knee's horizontal offset from the ankle->toe line, + = away from the other foot (out)
 			var d := Vector2(toe.x - ank.x, toe.z - ank.z).normalized()
@@ -59,6 +62,7 @@ func _initialize() -> void:
 				nrm = -nrm
 			var off: float = Vector2(kn.x - ank.x, kn.z - ank.z).dot(nrm)
 			worst_valgus[side] = minf(worst_valgus[side], off)
+			worst_varus[side] = maxf(worst_varus[side], off)
 			if f == 0:
 				foot0[side] = toe
 			else:
@@ -75,7 +79,8 @@ func _initialize() -> void:
 		cover_min = minf(cover_min, (Vector2(lh.x, lh.y) - face_c).length())
 	print("side-on (hip line to the fighting line): %.0f-%.0f deg (brief 30-45)" % side_on)
 	for side in ["Left", "Right"]:
-		print("%s knee over the foot: least outward offset %.3f m (%s; negative = caving in)" % [side, worst_valgus[side], "PASS" if worst_valgus[side] >= -0.01 else "FAIL"])
+		# D-160: both ways - caving in (negative) and bowing out (positive), over the toes = within 3 cm over the whole breathing loop
+		print("%s knee over the foot: offset %+.3f..%+.3f m (%s; negative = caving in, positive = bowed out)" % [side, worst_valgus[side], worst_varus[side], "PASS" if worst_valgus[side] >= -0.03 and worst_varus[side] <= 0.03 else "FAIL"])
 	print("lead fist %.3f..%.3f m from the Head bone (chin %.3f, eyes %.3f): %s" % [lead_rel[0], lead_rel[1], HEAD_TO_CHIN, HEAD_TO_EYES, "PASS" if lead_rel[0] >= HEAD_TO_CHIN - 0.04 and lead_rel[1] <= HEAD_TO_EYES else "FAIL"])
 	print("rear fist %.3f..%.3f m from the Head bone (jaw %.3f): %s" % [rear_rel[0], rear_rel[1], HEAD_TO_JAW, "PASS" if absf((rear_rel[0] + rear_rel[1]) * 0.5 - HEAD_TO_JAW) <= 0.04 else "FAIL"])
 	print("lead fist from the face centre seen from the opponent: at least %.3f m (%s; under 0.09 it hides the face)" % [cover_min, "PASS" if cover_min >= 0.09 else "FAIL"])

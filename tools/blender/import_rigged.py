@@ -315,6 +315,123 @@ def matte_soles(body, mat, spec):
         print(f"[rigged] matte soles: {len(polys)} sole faces, {n} texels of {os.path.basename(path)} set (channels {chans})")
 
 
+# D-160 (owner: "the round red kneepad stretches into a long smear when the knee bends"): the pad's
+# vertices were split ~50/50 between thigh and shin. The pad (red texels within `radius` of the knee
+# joint, on the front of the leg) and its rim (`rim` m round it, same leg) now follow the shin bone
+# alone, like a hard pad strapped below the knee: it keeps its shape at every bend.
+RIGID_KNEEPADS = {"kairo": {"radius": 0.115, "rim": 0.015, "face_yaw": 31.5}}
+
+
+def rigid_kneepads(body, co_, W, idx, B, spec):
+    me = body.data
+    img = None
+    for n in me.materials[0].node_tree.nodes:
+        if n.type == "TEX_IMAGE" and n.image is not None:
+            for l in n.outputs[0].links:
+                if l.to_socket.name == "Base Color":
+                    img = n.image
+    if img is None or me.uv_layers.active is None:
+        print("[rigged] kneepads: no colour map, skipped")
+        return W
+    w_, h_ = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h_, w_, img.channels)
+    col = np.zeros((len(co_), 3))
+    cnt = np.zeros(len(co_))
+    uv = me.uv_layers.active.data
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            u, v = uv[li].uv
+            vi = me.loops[li].vertex_index
+            col[vi] += px[min(h_ - 1, int((v % 1.0) * h_)), min(w_ - 1, int((u % 1.0) * w_)), :3]
+            cnt[vi] += 1
+    col /= np.maximum(cnt, 1)[:, None]
+    import math
+    a = math.radians(spec["face_yaw"])
+    face = np.array([math.sin(a), -math.cos(a), 0.0])          # the rest shape's front (model faces -Y, turned)
+    for sd in ("Left", "Right"):
+        ul, ll = idx.get(sd + "UpperLeg"), idx.get(sd + "LowerLeg")
+        if ul is None or ll is None:
+            continue
+        kn = np.array(B[sd + "LowerLeg"][0], float)
+        d = np.linalg.norm(co_ - kn, axis=1)
+        leg = (W[:, ul] + W[:, ll]) > 0.6
+        red = (col[:, 0] > 0.22) & (col[:, 0] > 1.6 * col[:, 1])
+        front = (co_ - kn) @ face > 0.02
+        pad = (d < spec["radius"]) & red & front & leg
+        if not pad.any():
+            continue
+        pc = co_[pad]
+        cand = np.where(leg & (d < spec["radius"] + spec["rim"]) & front & ~pad)[0]
+        near = np.zeros(len(co_), dtype=bool)
+        for c0 in range(0, len(cand), 256):
+            cc = cand[c0:c0 + 256]
+            near[cc] = np.min(np.linalg.norm(co_[cc, None, :] - pc[None, :, :], axis=2), axis=1) < spec["rim"]
+        sel = pad | near
+        tot = W[sel, ul] + W[sel, ll]
+        W[sel, ul] = 0.0
+        W[sel, ll] = tot
+        print(f"[rigged] kneepad {sd}: {int(pad.sum())} pad + {int((sel & ~pad).sum())} rim vertices onto the shin")
+    return W
+
+
+# D-160 (owner: "pinching at the hip during the spinning back kick"): at the impact the thigh is
+# ~53 deg behind the pelvis and the glute, split ~50/50 between pelvis and thigh, folded into the
+# hip line (its skin kept 72 % of its distance from the thigh, measured with kick_body.gd). Behind
+# the hip joint and below the belt, the pelvis's share hands `k` of itself to the thigh (faded out
+# toward `radius`): the glute rides with the leg, as a real buttock does when the hip extends.
+GLUTE_RIDE = {"kairo": {"radius": 0.20, "k": 0.6, "face_yaw": 31.5, "top": 0.04, "mid": 0.04}}
+
+
+def glute_ride(co_, W, idx, B, spec):
+    import math
+    a = math.radians(spec["face_yaw"])
+    back = -np.array([math.sin(a), -math.cos(a), 0.0])
+    hp = idx.get("Hips")
+    for sd in ("Left", "Right"):
+        ul = idx.get(sd + "UpperLeg")
+        if ul is None or hp is None:
+            continue
+        j = np.array(B[sd + "UpperLeg"][0], float)
+        rel = co_ - j
+        d = np.linalg.norm(rel, axis=1)
+        tot = W[:, hp] + W[:, ul]
+        # the vertex's own side: nearer this hip joint than the other one
+        oj = np.array(B[("Right" if sd == "Left" else "Left") + "UpperLeg"][0], float)
+        own = d < np.linalg.norm(co_ - oj, axis=1)
+        behind = rel @ back
+        fade = np.clip(1.0 - d / spec["radius"], 0.0, 1.0) * np.clip(behind / 0.04, 0.0, 1.0) \
+            * np.clip((j[2] + spec["top"] - co_[:, 2]) / 0.04, 0.0, 1.0)
+        sel = own & (tot > 0.6) & (fade > 0) & (W[:, ul] > 0.02)
+        mv = W[sel, hp] * spec["k"] * fade[sel]
+        W[sel, hp] -= mv
+        W[sel, ul] += mv
+        print(f"[rigged] glute ride {sd}: {int(sel.sum())} vertices, mean pelvis share moved {float(mv.mean()) if sel.any() else 0.0:.2f}")
+    # the OTHER thigh's weight on this leg's glute and inner thigh (up to 0.21 on the right buttock):
+    # when the legs split for the kick those vertices were dragged toward the standing leg, the
+    # deepest part of the fold (ratio 0.60). Away from the crotch line (`mid` m off the middle of the
+    # two hip joints, sideways) it goes to this leg's thigh; nearer, it fades in.
+    mid_x = (np.array(B["LeftUpperLeg"][0], float) + np.array(B["RightUpperLeg"][0], float)) * 0.5
+    lat = np.array(B["LeftUpperLeg"][0], float) - np.array(B["RightUpperLeg"][0], float)
+    lat[2] = 0.0
+    lat /= np.linalg.norm(lat)
+    for sd, sgn in (("Left", 1.0), ("Right", -1.0)):
+        ul = idx.get(sd + "UpperLeg")
+        ot = idx.get(("Right" if sd == "Left" else "Left") + "UpperLeg")
+        if ul is None or ot is None:
+            continue
+        off = ((co_ - mid_x) @ lat) * sgn
+        f_ = np.clip((off - 0.01) / spec["mid"], 0.0, 1.0)
+        sel = (f_ > 0) & (W[:, ot] > 0.0) & (W[:, ul] > 0.05)
+        mv = W[sel, ot] * f_[sel]
+        W[sel, ot] -= mv
+        W[sel, ul] += mv
+        print(f"[rigged] cross-leg weight off {sd}: {int(sel.sum())} vertices, mean moved {float(mv.mean()) if sel.any() else 0.0:.2f}")
+    return W
+
+
+COLLAR_TO_CHEST = {"kairo": {"radius": 0.11, "low": 0.6, "high": 0.25}}
+
+
 def joint_blend(body, co_, W, idx, B, spec):
     """Spread the hand-over between two bones round a joint (JOINT_BLEND)."""
     n = len(co_)
@@ -645,6 +762,28 @@ def main():
             print(f"[rigged] sole fix {sd}: {int(sel_.sum())} vertices onto the foot")
         if fid in JOINT_BLEND:
             W = joint_blend(body, co_, W, idx, B, JOINT_BLEND[fid])
+        if fid in GLUTE_RIDE:
+            W = glute_ride(co_, W, idx, B, GLUTE_RIDE[fid])
+        if fid in RIGID_KNEEPADS:
+            W = rigid_kneepads(body, co_, W, idx, B, RIGID_KNEEPADS[fid])
+        if fid in COLLAR_TO_CHEST and "Neck" in idx and "Chest" in idx:
+            # D-160 (owner: "the head sinks into the shoulders, the armour pushes up into the jaw"): the
+            # high collar carried 54-60 % neck weight, so when the head turned ~100 deg over the
+            # shoulder the collar turned and rode up round the jaw. Below the head joint, within the
+            # neck's radius, part of the neck weight goes to the chest (more lower down): the collar
+            # stays with the shoulders and the neck skin above it takes the turn.
+            nj = np.array(B["Neck"][0], float)
+            hj_ = np.array(B["Head"][0], float)
+            cfg = COLLAR_TO_CHEST[fid]
+            rr = np.linalg.norm(co_[:, :2] - nj[:2], axis=1)
+            z = co_[:, 2]
+            u_ = np.clip((z - (nj[2] - 0.05)) / max(1e-6, (hj_[2] - 0.02) - (nj[2] - 0.05)), 0.0, 1.0)   # 0 at the collar foot, 1 just under the head joint
+            share = cfg["low"] + (cfg["high"] - cfg["low"]) * u_
+            sel = (rr < cfg["radius"]) & (z > nj[2] - 0.05) & (z < hj_[2] - 0.02)
+            mv_ = W[sel, idx["Neck"]] * share[sel]
+            W[sel, idx["Neck"]] -= mv_
+            W[sel, idx["Chest"]] += mv_
+            print(f"[rigged] collar: {int(sel.sum())} vertices, {float(mv_.mean()) if sel.any() else 0.0:.2f} mean neck weight moved to the chest")
         orphan = W.sum(1) <= 1e-6
         W[orphan, idx["Hips"]] = 1.0
         # top 4, drop dust, normalise
