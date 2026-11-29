@@ -110,7 +110,8 @@ func _go() -> void:
 			var swing := Quaternion(rest_dir, now_dir) if rest_dir.cross(now_dir).length() > 1e-5 else Quaternion()
 			var tw_q: Quaternion = Quaternion(Basis(swing).inverse() * rel)
 			var tw: float = rad_to_deg(tw_q.get_angle()) * signf(Vector3(tw_q.x, tw_q.y, tw_q.z).dot(rest_dir))
-			print("HIP f%d flex %.0f abd %.0f twist %.0f" % [fr, flex, abd, tw])
+			# D-158: the pelvis' own tilt from upright (its up axis against world up)
+			print("HIP f%d flex %.0f abd %.0f twist %.0f pelvis_tilt %.0f" % [fr, flex, abd, tw, rad_to_deg(pu.angle_to(Vector3.UP))])
 		if OS.get_environment("SPIN_DIAG") != "":
 			# D-157 diagnosis row: trunk lean (away +), hips height, knees, feet distance in the
 			# pelvis' sideways axis (+ = not crossed), neck length
@@ -144,6 +145,8 @@ func _go() -> void:
 			var q: Quaternion = sk.get_bone_pose_rotation(b)
 			if prev_rot.has(b):
 				var d: float = rad_to_deg((prev_rot[b] as Quaternion).angle_to(q))
+				if OS.get_environment("SPIN_HIPSROT") != "" and sk.get_bone_name(b) == "Hips":
+					print("HIPSROT f%d %.1f" % [fr, d])
 				if d > 15.0 and OS.get_environment("SPIN_JUMPS") != "":
 					print("JUMPLIST %s f%d %.0f" % [sk.get_bone_name(b), fr, d])
 				if d > max_jump:
@@ -161,6 +164,9 @@ func _go() -> void:
 		if fr == 1:
 			lead_ball0 = lb
 		lead_ball_max = maxf(lead_ball_max, Vector2(lb.x - lead_ball0.x, lb.z - lead_ball0.z).length())
+		if OS.get_environment("SPIN_BALL") != "":
+			# D-158: the pivot ball's offset from its first-frame spot (model x, z), to re-measure SPIN_DRIFT
+			print("BALL f%d %.4f %.4f" % [fr, lb.x - lead_ball0.x, lb.z - lead_ball0.z])
 		# support frames: the standing foot all clip, the kicking foot at the start and after it lands
 		var lowest_l: float = minf(_pt("LeftFoot", heel_off).y, minf(_pt("LeftFoot", tip_off).y, lb.y))
 		if OS.get_environment("SPIN_DIAG") != "":

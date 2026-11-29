@@ -3467,3 +3467,54 @@ corrective-shape change this round. The chamber thigh only reaches ~50 deg (a de
 cannot open to the thrust inside 18 startup frames at 15 deg/frame). The changed stance changes
 the first and last frames of every Kairo move. Video checked frame by frame, not watched.
 Not verified on a phone.
+
+## D-158 — Spin kick hip crease: pelvis tilt, hip/knee skin hand-over, mesh contact check (2026-11-29)
+
+Task (D-157 "still weak", owner's 29 Nov brief): the crease where thigh meets glute at impact
+(hip extension 75 deg against the pelvis). First reduce pure extension, then skin weights;
+keep pelvis >= 160 from the target, lean 30-45, heel between chest and shoulder, neck length.
+
+Fix line: kicking hip extension 74 deg (pelvis) at f17-18; should be as low as the lean and heel
+limits allow, with no hard fold in the skin.
+
+What was tried (spin_checks.gd SPIN_HIP, new `pelvis_tilt` column):
+- More pelvis yaw (+15): extension -8 only (the leg is straight behind; yaw moves little into
+  abduction) and the pelvis fell to 158 from the target. Pelvis roll cannot help a leg that goes
+  straight back (it leaves the backward component unchanged), so none was added.
+- What works: the pelvis tilting forward further than the chest. A negative `curl` with a
+  smaller `trunk` lean tilts the pelvis to ~60 deg while the measured lean (hips -> neck) stays
+  42-43: the lower back arches as in a real back kick.
+
+Changes:
+- `tools/blender/mocap_actions.py` (FORWARD_HEAVY only): TRUNK D/D2 lean(-32), CURL C1 -8,
+  D/D2 -24; the pelvis untilts over the whole turn back (E1 -27/-15, E2 -21/-10, F1 -14/-5,
+  F2 -2) so tilt + yaw stays <= 15 deg/frame; pelvis yaw D 146, D2 155 (creeps through the hold),
+  E1 238, E2 268 (shoulders follow); SPIN_DRIFT re-measured (3 damped passes, model x/z -> mark).
+- `tools/blender/import_rigged.py`: `JOINT_BLEND` / `joint_blend()` - around each hip (24 cm,
+  20 passes) and knee (10 cm, 6 passes) the thigh's / shin's share of the pair's weight is
+  Laplacian-smoothed over the position-welded mesh (seams do not stop it), outer shell held,
+  totals kept. A belt fade (belt rigid on the pelvis) was tried and dropped: the belt end stuck
+  out. No twist bones or corrective shapes (not needed at this extension; rig unchanged).
+- New tools: `tools/godot/joint_closeup.gd` (front/side/back/rear-3/4 close-ups of a joint at
+  chosen frames, views turned with the pelvis), `tools/godot/sole_contact.gd` (CPU-skinned mesh:
+  lowest boot vertex and vertices touching the floor per frame). spin_checks.gd: `pelvis_tilt`,
+  SPIN_HIPSROT, SPIN_BALL rows.
+
+Measured (spin_checks.gd): extension 74 -> 53 at impact, 57 peak (f17), abduction -8, twist 0,
+pelvis tilt 59-63; pelvis 168 from the target; lean 42; heel 1.28 m (chest 1.26-shoulder 1.32);
+knee 166; COM 2.6 cm; pivot ball <= 0.9 cm; max bone step 14.9 deg (Hips f29); spin out 12,
+turn back 25, recovery 22 frames; feet never cross near the floor; neck 0.096 m every frame.
+Point checks (task 2) against the real mesh (sole_contact.gd): the right toe "-1.1 cm" at f3 is
+the fixed toe-tip offset; the boot's lowest vertex is 0.0 mm with 28 vertices touching. The
+pivot foot touches the floor on every frame (lowest 0-1.3 mm, never below -0.6 mm); the f35
+point-check fail is gone (worst float 0.0). Idle: stance_check all PASS, idle seam 0.04 deg.
+Close-ups (hip at f1/12/18, knee f10/12/18/30, neck f1/12/18/30): no pinch, poke-through or
+neck stretch; the glute fold under the thigh plate at impact is softer than D-157, not gone.
+Other moves (task 3), flags new since D-156 (the D-157 stance): Front/Low Kick f9 rear hand 7.9
+cm (its contact frame; frames look right), HIT_HEAVY f2 lead hand 43 cm (the designed 2-frame
+knock-back from the wider guard), JUMP f5/f43 shin 13.5 cm (take-off/landing). Left as they are.
+Tests 223/223. Video (side, front, 3/4; three kicks with 2 s idle; real then half speed; no
+text) checked frame by frame, not watched. Not verified on a phone.
+
+Still weak: extension 53-57 is past a real hip's ~30 (the rest is carried by the arched back
+on screen); the chamber thigh still only ~50 deg; the hit-heavy hand snap from the new guard.

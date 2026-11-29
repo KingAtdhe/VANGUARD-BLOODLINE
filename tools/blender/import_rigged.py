@@ -244,6 +244,71 @@ def clean_image(img, path, max_size=2048):
     return bpy.data.images.load(path, check_existing=False)
 
 
+# D-158 (owner, 29 Nov: "the hip pinches like a candy wrapper ... fix the skin weights at the
+# hip, glute and knee"): the supplied weights hand the hip from the pelvis to the thigh over a
+# few centimetres, so a thigh lifted far behind the pelvis (the spinning back kick) folds the
+# glute into one hard crease. Per fighter: (parent, child bone suffix, joint bone, radius m,
+# smoothing passes, belt_z): around the joint the child's SHARE of the pair's weight is
+# smoothed over the mesh (Laplacian, the outer shell of the region held), so the bend spreads
+# over the glute and the back of the knee; nothing outside the region changes and each
+# vertex keeps its total for the pair. belt_z: above the hip joint by this much (the belt and
+# its armour) the thigh share is faded out so the belt stays rigid on the pelvis.
+JOINT_BLEND = {
+    "kairo": [("Hips", "UpperLeg", "UpperLeg", 0.24, 20, None),
+              ("UpperLeg", "LowerLeg", "LowerLeg", 0.10, 6, None)],
+}
+
+
+def joint_blend(body, co_, W, idx, B, spec):
+    """Spread the hand-over between two bones round a joint (JOINT_BLEND)."""
+    n = len(co_)
+    # weld by position: the mesh is split along UV seams, so smoothing over its edges alone
+    # would stop at every seam (a ridge in the weights is a crease in the skin)
+    key = np.round(co_ / 0.0015).astype(np.int64)
+    _u, weld = np.unique(key, axis=0, return_inverse=True)
+    weld = weld.reshape(-1)
+    ev = np.zeros(len(body.data.edges) * 2, dtype=np.int64)
+    body.data.edges.foreach_get("vertices", ev)
+    ev = weld[ev.reshape(-1, 2)]
+    ev = ev[ev[:, 0] != ev[:, 1]]
+    nw = int(weld.max()) + 1
+    for sd in ("Left", "Right"):
+        for par_, ch_, jb_, rad, passes, belt_z in spec:
+            p = idx.get(par_ if par_ == "Hips" else sd + par_)
+            c = idx.get(sd + ch_)
+            if p is None or c is None:
+                continue
+            j = np.array(B[sd + jb_][0], float)
+            d = np.linalg.norm(co_ - j, axis=1)
+            tot = W[:, p] + W[:, c]
+            share = W[:, c] / np.maximum(tot, 1e-9)
+            inside = (d < rad) & (tot > 0.6)
+            # per welded point: mean share, region if any copy is inside, held if any is on the shell
+            cnt = np.bincount(weld, minlength=nw).astype(float)
+            s_w = np.bincount(weld, weights=share, minlength=nw) / np.maximum(cnt, 1)
+            reg = np.bincount(weld, weights=inside.astype(float), minlength=nw) > 0
+            held = np.bincount(weld, weights=((d > 0.8 * rad) | ~inside).astype(float), minlength=nw) > 0
+            free = reg & ~held
+            before = s_w.copy()
+            for _ in range(passes):
+                acc = np.bincount(ev[:, 0], weights=s_w[ev[:, 1]], minlength=nw) + np.bincount(ev[:, 1], weights=s_w[ev[:, 0]], minlength=nw)
+                deg = np.bincount(ev[:, 0], minlength=nw) + np.bincount(ev[:, 1], minlength=nw)
+                avg = np.where(deg > 0, acc / np.maximum(deg, 1), s_w)
+                s_w = np.where(free, 0.5 * s_w + 0.5 * avg, s_w)
+            new = s_w[weld]
+            if belt_z is not None:
+                # the belt rides the pelvis: thigh share faded to 0 over 4 cm above belt_z
+                fade = np.clip((co_[:, 2] - (j[2] + belt_z)) / 0.04, 0.0, 1.0)
+                new = new * (1.0 - fade * inside)
+            sel = inside & (np.abs(new - share) > 1e-4)
+            W[sel, p] = tot[sel] * (1.0 - new[sel])
+            W[sel, c] = tot[sel] * new[sel]
+            print(f"[rigged] joint blend {sd}{jb_}: {int(sel.sum())} vertices, mean share change "
+                  f"{float(np.abs(new - share)[inside].mean()) if inside.any() else 0.0:.3f}, "
+                  f"max {float(np.abs(s_w - before)[free].max()) if free.any() else 0.0:.2f}")
+    return W
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     ap = argparse.ArgumentParser()
@@ -522,6 +587,8 @@ def main():
                 W[sel_, c_] *= (1.0 - wfoot[sel_])
             W[sel_, idx[fk_]] += moved_
             print(f"[rigged] sole fix {sd}: {int(sel_.sum())} vertices onto the foot")
+        if fid in JOINT_BLEND:
+            W = joint_blend(body, co_, W, idx, B, JOINT_BLEND[fid])
         orphan = W.sum(1) <= 1e-6
         W[orphan, idx["Hips"]] = 1.0
         # top 4, drop dust, normalise
