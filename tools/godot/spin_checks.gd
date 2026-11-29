@@ -111,6 +111,16 @@ func _go() -> void:
 			var tw_q: Quaternion = Quaternion(Basis(swing).inverse() * rel)
 			var tw: float = rad_to_deg(tw_q.get_angle()) * signf(Vector3(tw_q.x, tw_q.y, tw_q.z).dot(rest_dir))
 			print("HIP f%d flex %.0f abd %.0f twist %.0f" % [fr, flex, abd, tw])
+		if OS.get_environment("SPIN_DIAG") != "":
+			# D-157 diagnosis row: trunk lean (away +), hips height, knees, feet distance in the
+			# pelvis' sideways axis (+ = not crossed), neck length
+			var upv: Vector3 = _o("Neck") - _o("Hips")
+			var hb2: Basis = sk.get_bone_global_pose(sk.find_bone("Hips")).basis * sk.get_bone_global_rest(sk.find_bone("Hips")).basis.inverse()
+			var lat: Vector3 = hb2 * Vector3(1, 0, 0)
+			var sep: float = (_o("LeftFoot") - _o("RightFoot")).dot(Vector3(lat.x, 0, lat.z).normalized())
+			var kl: float = rad_to_deg((_o("LeftUpperLeg") - _o("LeftLowerLeg")).angle_to(_o("LeftFoot") - _o("LeftLowerLeg")))
+			var kr: float = rad_to_deg((_o("RightUpperLeg") - _o("RightLowerLeg")).angle_to(_o("RightFoot") - _o("RightLowerLeg")))
+			print("D f%d yaw %.0f lean %.0f hips_h %.2f kneeL %.0f kneeR %.0f feet_sep %.2f neck %.3f head_h %.2f" % [fr, yaw_unwrapped, rad_to_deg(atan2(-upv.z, upv.y)), _o("Hips").y, kl, kr, sep, (_o("Head") - _o("Neck")).length(), _o("Head").y])
 		if OS.get_environment("SPIN_VERBOSE") != "":
 			print("F %d pelvis %.0f chest %.0f head %.0f" % [fr, yaw_unwrapped, chest_yaw, head_yaw])
 		if csv:
@@ -125,7 +135,7 @@ func _go() -> void:
 			var q: Quaternion = sk.get_bone_pose_rotation(b)
 			if prev_rot.has(b):
 				var d: float = rad_to_deg((prev_rot[b] as Quaternion).angle_to(q))
-				if d > 25.0 and OS.get_environment("SPIN_JUMPS") != "":
+				if d > 15.0 and OS.get_environment("SPIN_JUMPS") != "":
 					print("JUMPLIST %s f%d %.0f" % [sk.get_bone_name(b), fr, d])
 				if d > max_jump:
 					max_jump = d
@@ -211,7 +221,7 @@ func _go() -> void:
 	var hh: float = (res["heel"] as Vector3).y
 	print("%s heel height %.2f m (chest %.2f .. shoulder %.2f)" % [ok.call(hh >= res["chest_h"] and hh <= res["shoulder_h"] + 0.02), hh, res["chest_h"], res["shoulder_h"]])
 	print("%s kicking knee %.0f deg (need 165-178)" % [ok.call(res["knee"] >= 165.0 and res["knee"] <= 178.0), res["knee"]])
-	print("%s upper body leans %.0f deg away from the kick (owner 29 Nov: ~60, 50-65)" % [ok.call(res["lean_away"] >= 50.0 and res["lean_away"] <= 65.0), res["lean_away"]])
+	print("%s upper body leans %.0f deg away from the kick (need 30-45)" % [ok.call(res["lean_away"] >= 30.0 and res["lean_away"] <= 45.0), res["lean_away"]])
 	print("%s head %.0f deg off the target line (looking over the shoulder; need <= 75)" % [ok.call(res["head_off_target"] <= 75.0), res["head_off_target"]])
 	print("%s standing foot flat: heel %.3f m, toe %.3f m (need both <= 0.01)" % [ok.call(res["stand_heel_h"] <= 0.01 and res["stand_tip_h"] <= 0.01 and res["stand_heel_h"] >= -0.01), res["stand_heel_h"], res["stand_tip_h"]])
 	print("%s centre of mass %.3f m from the standing foot (need <= 0.05)" % [ok.call(res["com_off"] <= 0.05), res["com_off"]])
