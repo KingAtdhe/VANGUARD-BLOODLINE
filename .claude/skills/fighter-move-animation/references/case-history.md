@@ -142,3 +142,9 @@ and in the arena camera.
   split thigh/shin, weight it to the shin; "head sinks" = neck craned toward the target behind a raised
   shoulder, turn it back instead; "frozen arm" = hand target out of reach (elbow pinned at the IK limit).
   Hand targets are relative to the head: changing the neck moves them.
+- D-161 (owner, "floating at the chamber", 4th time): measure contact on the SKINNED MESH (foot_mesh.gd),
+  never on a bone-offset point - Kairo's feet are turned out at rest, so "ball = 16 cm along +Z" was a point
+  beside the foot and the pivot was tuned around it (the real foot skated 30 cm); the runtime FootLock had the
+  same phantom ball and lifted the foot with its catch-up step. Check the move IN THE GAME too
+  (gameplay_audit.gd AUDIT_SOLE). A back-kick chamber with the knee up in front cannot reach the impact in
+  10 frames at <= 15 deg/frame; knee-down chamber + straight heel line keyed in model space works.

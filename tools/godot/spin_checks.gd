@@ -59,9 +59,16 @@ func _go() -> void:
 	ap.pause()
 	await process_frame
 	var n: int = int(round(ap.current_animation_length * 60.0)) + 1
-	var heel_off := Vector3(0, -0.11, -0.05)      # from the ankle: down to the sole, back to the heel
-	var tip_off := Vector3(0, -0.11, 0.26)
-	var ball_off := Vector3(0, -0.11, 0.16)
+	# D-161: the real sole points (foot_mesh.gd SOLE_OFFSETS: patch centres of the boot's sole, offsets
+	# from the Foot bone in model axes at rest). The old ones (0,-0.11,-0.05 / 0.16 / 0.26) assumed the
+	# foot pointed straight along +Z at rest; Kairo's feet are turned out (left ~58 deg), so "ball" was
+	# a point 13-16 cm beside the real ball and the pivot was tuned around it: the real foot skated.
+	var heel_offL := Vector3(-0.0435, -0.109, -0.0345)
+	var ball_offL := Vector3(0.1199, -0.109, 0.0487)
+	var tip_offL := Vector3(0.1754, -0.109, 0.1032)
+	var heel_offR := Vector3(-0.0049, -0.109, -0.0570)
+	var ball_offR := Vector3(-0.0407, -0.109, 0.1206)
+	var tip_offR := Vector3(-0.0254, -0.109, 0.1981)
 	var prev_rot: Dictionary = {}
 	var yaw_unwrapped: float = 0.0
 	var prev_yaw: float = NAN
@@ -126,7 +133,7 @@ func _go() -> void:
 			var kr: float = rad_to_deg((_o("RightUpperLeg") - _o("RightLowerLeg")).angle_to(_o("RightFoot") - _o("RightLowerLeg")))
 			var fy: float = _yaw_from_target(_dir("LeftFoot", Vector3(0, 0, 1)))
 			print("FOOTYAW f%d %.0f" % [fr, fy])
-			var low_r: float = minf(_pt("RightFoot", heel_off).y, _pt("RightFoot", tip_off).y)
+			var low_r: float = minf(_pt("RightFoot", heel_offR).y, _pt("RightFoot", tip_offR).y)
 			if low_r < 0.15:
 				res["min_sep_floor"] = minf(res.get("min_sep_floor", 9.0), sep)
 			else:
@@ -159,11 +166,11 @@ func _go() -> void:
 		# soles: penetration, floats, the standing foot's ball
 		for side in ["Left", "Right"]:
 			for nm in ["heel", "tip", "ball"]:
-				var p: Vector3 = _pt(side + "Foot", {"heel": heel_off, "tip": tip_off, "ball": ball_off}[nm])
+				var p: Vector3 = _pt(side + "Foot", ({"heel": heel_offL, "tip": tip_offL, "ball": ball_offL} if side == "Left" else {"heel": heel_offR, "tip": tip_offR, "ball": ball_offR})[nm])
 				if p.y < min_sole:
 					min_sole = p.y
 					min_sole_at = "%s %s f%d" % [side, nm, fr]
-		var lb: Vector3 = _pt("LeftFoot", ball_off)
+		var lb: Vector3 = _pt("LeftFoot", ball_offL)
 		if fr == 1:
 			lead_ball0 = lb
 		var in_hop: bool = hop.size() == 2 and fr >= int(hop[0]) and fr <= int(hop[1])
@@ -172,14 +179,14 @@ func _go() -> void:
 		if OS.get_environment("SPIN_BALL") != "":
 			# D-158: the pivot ball's offset from its first-frame spot (model x, z), to re-measure SPIN_DRIFT
 			print("BALL f%d %.4f %.4f" % [fr, lb.x - lead_ball0.x, lb.z - lead_ball0.z])
-			var rb: Vector3 = _pt("RightFoot", ball_off)
+			var rb: Vector3 = _pt("RightFoot", ball_offR)
 			print("RBALL f%d %.4f %.4f %.4f" % [fr, rb.x, rb.z, rb.y])
 		# support frames: the standing foot all clip, the kicking foot at the start and after it lands
-		var lowest_l: float = minf(_pt("LeftFoot", heel_off).y, minf(_pt("LeftFoot", tip_off).y, lb.y))
+		var lowest_l: float = minf(_pt("LeftFoot", heel_offL).y, minf(_pt("LeftFoot", tip_offL).y, lb.y))
 		if OS.get_environment("SPIN_DIAG") != "":
 			print("RANK f%d ankle %.3f %.3f %.3f hipR %.3f %.3f %.3f knee %.3f %.3f %.3f" % [fr, _o("RightFoot").x, _o("RightFoot").z, _o("RightFoot").y, _o("RightUpperLeg").x, _o("RightUpperLeg").z, _o("RightUpperLeg").y, _o("RightLowerLeg").x, _o("RightLowerLeg").z, _o("RightLowerLeg").y])
 			print("LROLL f%d %.1f" % [fr, rad_to_deg(asin(clampf(_dir("LeftFoot", Vector3(1, 0, 0)).y, -1.0, 1.0)))])
-			print("LFOOT f%d heel %.3f ball %.3f tip %.3f | R heel %.3f ball %.3f tip %.3f" % [fr, _pt("LeftFoot", heel_off).y, lb.y, _pt("LeftFoot", tip_off).y, _pt("RightFoot", heel_off).y, _pt("RightFoot", ball_off).y, _pt("RightFoot", tip_off).y])
+			print("LFOOT f%d heel %.3f ball %.3f tip %.3f | R heel %.3f ball %.3f tip %.3f" % [fr, _pt("LeftFoot", heel_offL).y, lb.y, _pt("LeftFoot", tip_offL).y, _pt("RightFoot", heel_offR).y, _pt("RightFoot", ball_offR).y, _pt("RightFoot", tip_offR).y])
 		if lowest_l > 0.01 and lowest_l > float_bad and not in_hop:
 			float_bad = lowest_l
 			float_at = "Left f%d" % fr
@@ -199,7 +206,7 @@ func _go() -> void:
 			var hl: Vector3 = _o("LeftUpperLeg") - _o("RightUpperLeg")
 			var pf_: Vector3 = Vector3.UP.cross(hl) * -1.0
 			res["impact_yaw_joints"] = rad_to_deg(atan2(pf_.x, pf_.z))
-			var heel: Vector3 = _pt("RightFoot", heel_off)
+			var heel: Vector3 = _pt("RightFoot", heel_offR)
 			var best_z: float = -9.0
 			var best: String = ""
 			for b in sk.get_bone_count():
@@ -209,13 +216,13 @@ func _go() -> void:
 					best_z = o.z
 					best = bn
 			for nm in ["heel", "tip", "ball"]:
-				var p: Vector3 = _pt("RightFoot", {"heel": heel_off, "tip": tip_off, "ball": ball_off}[nm])
+				var p: Vector3 = _pt("RightFoot", {"heel": heel_offR, "tip": tip_offR, "ball": ball_offR}[nm])
 				if p.z > best_z:
 					best_z = p.z
 					best = "RightFoot " + nm
 			res["closest"] = best
 			res["heel"] = heel
-			var toe_dir: Vector3 = (_pt("RightFoot", tip_off) - _pt("RightFoot", heel_off)).normalized()
+			var toe_dir: Vector3 = (_pt("RightFoot", tip_offR) - _pt("RightFoot", heel_offR)).normalized()
 			res["toe_dir"] = toe_dir
 			res["chest_h"] = res["stand_chest"]          # the TARGET's chest/shoulder: standing heights (frame 1)
 			res["shoulder_h"] = res["stand_shoulder"]
@@ -224,8 +231,8 @@ func _go() -> void:
 			res["lean_away"] = rad_to_deg(atan2(-up.z, up.y))         # + = away from the target (-Z)
 			var hf: Vector3 = _dir("Head", Vector3(0, 0, 1))
 			res["head_off_target"] = absf(rad_to_deg(Vector2(hf.x, hf.z).angle_to(Vector2(0, 1))))
-			res["stand_heel_h"] = _pt("LeftFoot", heel_off).y
-			res["stand_tip_h"] = _pt("LeftFoot", tip_off).y
+			res["stand_heel_h"] = _pt("LeftFoot", heel_offL).y
+			res["stand_tip_h"] = _pt("LeftFoot", tip_offL).y
 			# centre of mass from segment masses at segment midpoints
 			var com := Vector3.ZERO
 			var mt: float = 0.0
@@ -235,8 +242,8 @@ func _go() -> void:
 				com += mid * SEG_MASS[bn]
 				mt += SEG_MASS[bn]
 			com /= mt
-			var h_: Vector3 = _pt("LeftFoot", heel_off)
-			var t_: Vector3 = _pt("LeftFoot", tip_off)
+			var h_: Vector3 = _pt("LeftFoot", heel_offL)
+			var t_: Vector3 = _pt("LeftFoot", tip_offL)
 			var seg := Vector2(t_.x - h_.x, t_.z - h_.z)
 			var rel := Vector2(com.x - h_.x, com.z - h_.z)
 			var u: float = clampf(rel.dot(seg) / seg.length_squared(), 0.0, 1.0)

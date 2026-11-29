@@ -71,7 +71,9 @@ func _initialize() -> void:
 		for sd: String in ["Left", "Right"]:
 			var fi: int = sk.find_bone(sd + "Foot")
 			var rest: Transform3D = sk.get_bone_global_rest(fi)
-			o[sd] = sk.get_bone_global_pose(fi) * (rest.affine_inverse() * (rest.origin + Vector3(0, -0.11, 0.16)))
+			# D-161: the real ball (foot_mesh.gd SOLE_OFFSETS); the old (0, -0.11, 0.16) sat beside Kairo's turned-out feet
+			var bo_: Vector3 = Vector3(0.1199, -0.109, 0.0487) if sd == "Left" else Vector3(-0.0407, -0.109, 0.1206)
+			o[sd] = sk.get_bone_global_pose(fi) * (rest.affine_inverse() * (rest.origin + bo_))
 		return o
 	ap.stop()
 	var f_last: Dictionary = apply.call(last)

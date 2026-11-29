@@ -3638,3 +3638,51 @@ Still weak: the hip ring sits exactly at the 0.90 limit at impact; from the oppo
 shoulder still covers his chin for ~3 frames of the retraction (f29-31); the leg gap measured in the
 idle stance itself is 7.8 cm (knee pads close in the guard, not in the kick); the toe-tip point check
 at f3 (-1.1 cm) is the measuring point, the mesh sole stays >= -0.7 mm.
+
+## D-161 (2026-11-29): spin back kick CHAMBER - standing foot and knee path (owner's chamber fix)
+
+Why the floating survived three passes (found before fixing):
+- Every check measured the standing foot at points fixed to the Foot bone that assumed the foot points
+  straight along +Z at rest: heel (0,-0.11,-0.05), ball (0,-0.11,0.16). Kairo's left foot is turned out
+  ~58 deg at rest, so the "ball" was 13-16 cm beside the real ball. SPIN_DRIFT was tuned to hold that
+  phantom point still, so the REAL foot skated 30 cm round it during the spin (measured on the skinned
+  mesh, tools/godot/foot_mesh.gd) - not the foot IK target, not a root key, not the ankle rotation.
+- FootLockModifier3D (runtime) used the same kind of phantom ball (12 cm ahead on +Z). With the foot
+  turning ~180 deg the lock fell > 8 cm behind it and let go with its catch-up STEP: the standing foot
+  was lifted 5-7 cm for 5 frames right after the impact (measured in the game, gameplay_audit.gd).
+- The pelvis rose into the spin: the move starts at the top of the idle's 3.8 cm breath, so pressed at
+  the bottom of a breath the pelvis came up 2.9 cm in two frames.
+Together: a skating, lifting foot and a body bobbing up = "a hop". The clip's heel itself was flat (<1 cm).
+
+Why the chamber was wrong: the kicking ankle's keys were in the stance frame turned with the spinning
+pelvis, so between the chamber and the impact the path arced: the ankle swung 43 cm out to his side and
+the knee dropped to 0.48 m before the leg straightened (top view, body_top.gd).
+
+Owner's choice (asked): with startup 23 the knee-at-hip-height chamber needs ~25 deg/frame (thigh ~200
+deg, knee 134 deg in 10 frames), so the chamber is KNEE DOWN: thigh under the hip, knee pointing at the
+floor, heel folded to the glutes, on the kicking line; no balance change.
+
+Changes:
+- `mocap_actions.py` FORWARD_HEAVY: solver channels `<key>_line` / `_line_w` (ankle in model space),
+  `_line_hint` / `_line_vec` (knee bend plane), `_line_toe` (toes to the floor square to the shin: the
+  pelvis-front rule flipped the foot 99-139 deg/frame once the hips moved). Rise f5-f11 heel behind the
+  hip, knee low; chamber f12; heel along a straight line (x 0.265, parallel to the fight line) to the
+  impact, spaced so thigh and knee turn evenly. Pelvis one level from f2 to the impact at the bottom of
+  the idle's breath (PLV), over the standing foot (HIPS / HIPX). SPIN_DRIFT and RLAND_DRIFT re-measured
+  on the real balls. Head turn at the impact +7 deg (aim kept under 30 deg).
+- `FighterDefinition.foot_ball_offsets` + `FootLockModifier3D.ball_offsets` (Kairo set from the mesh).
+- Checks: `spin_checks.gd`, `spin_items.gd`, `transition_check.gd` use the real sole points; new
+  `foot_mesh.gd` (heel/ball/pelvis/leg gap on the skinned mesh), `body_top.gd` (top view + fight line),
+  `foot_side.gd` (standing foot side close-up), `gameplay_audit.gd` AUDIT_SOLE (heel/ball in the game).
+
+Proof: clip f1-f23 heel <= 0.9 cm, ball <= 0.4 cm, ball slides <= 0.9 cm, pelvis rise 0.0 cm (in game
+from any idle phase <= 0.9 cm), pelvis 4-9 cm from the ball from f12, legs >= 10.0 cm apart, chamber
+knee down (0.45 m) with the heel at the glutes, heel f12-f23 within +-3 cm of a line parallel to the
+fight line; no catch-up lift after the impact (game heel <= 0.9 cm all move). Kept: knee 166, heel 1.27 m,
+lean 44, sole colour, rear arm (elbow <= 148, never still), hand-over 3.5 deg / 0.5 cm, every bone
+<= 14.5 deg/frame. Tests 223/223.
+
+Still weak: the kicking line is ~25 cm to the side of the fighter's centre line (the kicking hip's own
+line, because the pelvis now stays over the standing foot); from a walk the first frame still shows the
+walking foot 5 cm up (the walk -> attack blend, 2 frames); in the retraction the legs pass 5-6 cm apart
+(f33-f38; was 8-10 when the standing foot skated under him).

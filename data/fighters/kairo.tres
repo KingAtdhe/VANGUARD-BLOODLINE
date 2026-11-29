@@ -35,6 +35,7 @@ surge_damage_percent = 115
 surge_free_specials = true
 model_scene = ExtResource("10_model")
 profile_yaw_degrees = 90.0
+foot_ball_offsets = PackedVector3Array(0.1199, -0.109, 0.0487, -0.0407, -0.109, 0.1206)
 anim_idle = &"KAIRO_IDLE_A"
 anim_walk_forward = &"KAIRO_WALK_FORWARD"
 anim_walk_backward = &"KAIRO_WALK_BACKWARD"

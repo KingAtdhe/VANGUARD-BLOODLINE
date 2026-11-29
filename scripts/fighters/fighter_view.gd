@@ -101,6 +101,7 @@ func setup(def: FighterDefinition, recolor_accent: bool = true) -> void:
 	if skeleton != null and _foot_lock == null and OS.get_environment("NO_FOOT_LOCK") == "":   # the env switch: before/after measurements
 		_foot_lock = FootLockModifier3D.new()
 		_foot_lock.name = "FootLock"
+		_foot_lock.ball_offsets = def.foot_ball_offsets          # D-161: the real ball of each foot
 		skeleton.add_child(_foot_lock)
 	if skeleton != null and _hit_react == null:
 		_hit_react = HitReactModifier3D.new()

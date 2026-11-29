@@ -99,6 +99,20 @@ func _sample(sim: CombatSimulation, skel: Skeleton3D, anim: FighterAnimator) -> 
 			if idx < 0:
 				continue
 			pos[j] = skel.global_transform * skel.get_bone_global_pose(idx).origin
+	# D-161: AUDIT_SOLE="side,hx,hz,bx,bz" - that foot's real heel and ball (the mesh sole's patch centres,
+	# offsets from the Foot bone in model axes at rest, from foot_mesh.gd SOLE_OFFSETS), drawn pose
+	var so: String = OS.get_environment("AUDIT_SOLE")
+	if so != "" and _probe != null:
+		var q: PackedStringArray = so.split(",")
+		var fj: String = q[0] + "Foot"
+		var seen2: Dictionary = _probe.get("poses")
+		if seen2.has(fj):
+			var r_: Transform3D = skel.get_bone_global_rest(skel.find_bone(fj))
+			var g_: Transform3D = skel.global_transform * (seen2[fj] as Transform3D) * r_.affine_inverse()
+			var he_: Vector3 = g_ * (r_.origin + Vector3(float(q[1]), -r_.origin.y, float(q[2])))
+			var ba_: Vector3 = g_ * (r_.origin + Vector3(float(q[3]), -r_.origin.y, float(q[4])))
+			var hp_: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("Hips")).origin
+			print("SOLEW f%d tick %d mf %d %s heel %.3f ball %.3f ball_xz %.3f %.3f hips_y %.3f" % [_frame, sim.tick, f.move_frame, state, he_.y, ba_.y, ba_.x, ba_.z, hp_.y])
 	if not _worst.has(state):
 		_worst[state] = [0.0, 0.0]
 	var frozen: bool = sim.hitstop_remaining > 0

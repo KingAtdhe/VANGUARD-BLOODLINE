@@ -35,6 +35,11 @@ extends Resource
 ## 12 deg toward the camera, off the fight line). Kairo's moves are keyed toward
 ## his model's +Z, so 90 makes his idle and strikes face the real opponent.
 @export_range(0.0, 90.0) var profile_yaw_degrees: float = 0.0
+## The ball of each foot (D-161): [Left, Right] offsets from the Foot bone at rest, model axes,
+## measured on the boot's sole (tools/godot/foot_mesh.gd SOLE_OFFSETS). Empty = FootLockModifier3D's
+## default (12 cm straight ahead of the ankle), which for a model whose feet are turned out at rest
+## is a point beside the foot: a pivot on the real ball then dragged the lock and lifted the foot.
+@export var foot_ball_offsets: PackedVector3Array = PackedVector3Array()
 ## Reaction/locomotion animation names (FIGHTER_ACTION_VARIANT).
 @export var anim_idle: StringName = &""
 @export var anim_walk_forward: StringName = &""

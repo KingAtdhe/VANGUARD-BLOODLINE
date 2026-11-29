@@ -43,6 +43,12 @@ var lock_enabled: bool = true
 var lift_fast_feet: bool = true
 ## The floor height in world space (the arena floor).
 var floor_y: float = 0.0
+## D-161: [Left, Right] ball of the foot, offset from the Foot bone at rest in model axes
+## (FighterDefinition.foot_ball_offsets). Empty = 12 cm straight ahead of the ankle on the floor.
+var ball_offsets: PackedVector3Array = PackedVector3Array():
+	set(v):
+		ball_offsets = v
+		_legs.clear()
 
 var _legs: Array[Dictionary] = []
 var _debug: bool = OS.get_environment("DEBUG_FOOT_LOCK") != ""
@@ -67,6 +73,9 @@ func _setup() -> void:
 		# the ball of the foot at rest: down to the sole, forward toward the toes
 		# (model space: forward +Z). Kept in the foot bone's own frame.
 		var ball_model := Vector3(rest_foot.origin.x, 0.0, rest_foot.origin.z + 0.12)
+		if ball_offsets.size() == 2:
+			var bo_: Vector3 = ball_offsets[0 if side == "Left" else 1]
+			ball_model = Vector3(rest_foot.origin.x + bo_.x, 0.0, rest_foot.origin.z + bo_.z)
 		_legs.append({
 			"up": up, "low": low, "foot": foot,
 			"ball_local": rest_foot.affine_inverse() * ball_model,

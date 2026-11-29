@@ -78,8 +78,16 @@ func _go() -> void:
 	var opp_dir := Vector3(sin(oa), 0, cos(oa))
 	# the target: the opponent's chest where the kick's hitbox is (data: 0.95 m out, 1.2 m up)
 	var target: Vector3 = opp_dir * 0.95 + Vector3(0, 1.2, 0)
-	var heel_off := Vector3(0, -0.11, -0.05)
-	var ball_off := Vector3(0, -0.11, 0.16)
+	# D-161: the real sole points (foot_mesh.gd SOLE_OFFSETS: patch centres of the boot's sole, offsets
+	# from the Foot bone in model axes at rest). The old ones (0,-0.11,-0.05 / 0.16 / 0.26) assumed the
+	# foot pointed straight along +Z at rest; Kairo's feet are turned out (left ~58 deg), so "ball" was
+	# a point 13-16 cm beside the real ball and the pivot was tuned around it: the real foot skated.
+	var heel_offL := Vector3(-0.0435, -0.109, -0.0345)
+	var ball_offL := Vector3(0.1199, -0.109, 0.0487)
+	var tip_offL := Vector3(0.1754, -0.109, 0.1032)
+	var heel_offR := Vector3(-0.0049, -0.109, -0.0570)
+	var ball_offR := Vector3(-0.0407, -0.109, 0.1206)
+	var tip_offR := Vector3(-0.0254, -0.109, 0.1981)
 	var hips0: float = 0.0
 	var prev: Dictionary = {}
 	var worst_step: float = 0.0
@@ -108,8 +116,8 @@ func _go() -> void:
 		pf = pf.normalized()
 		var up: Vector3 = _o("Neck") - _o("Hips")
 		var lean: float = rad_to_deg(atan2(up.dot(pf), up.y))
-		var lheel: float = _pt("LeftFoot", heel_off).y
-		var lball: float = _pt("LeftFoot", ball_off).y
+		var lheel: float = _pt("LeftFoot", heel_offL).y
+		var lball: float = _pt("LeftFoot", ball_offL).y
 		var hy: float = _o("Hips").y
 		if fr == 1:
 			hips0 = hy
@@ -120,7 +128,7 @@ func _go() -> void:
 		lat = lat.normalized()
 		var sep: float = (_o("LeftFoot") - _o("RightFoot")).dot(lat)
 		var dist: float = Vector2(_o("LeftFoot").x - _o("RightFoot").x, _o("LeftFoot").z - _o("RightFoot").z).length()
-		var rlow: float = minf(_pt("RightFoot", heel_off).y, _pt("RightFoot", ball_off).y)
+		var rlow: float = minf(_pt("RightFoot", heel_offR).y, _pt("RightFoot", ball_offR).y)
 		# D-159 item 5: is the face visible to the opponent? Fist centres and the face centre (between
 		# the eyes) projected onto the plane the opponent sees; gap = distance - fist radius - face radius
 		var face_c: Vector3 = _o("Head") + hf * 0.09 + Vector3(0, 0.07, 0)
@@ -156,7 +164,7 @@ func _go() -> void:
 			min_sep = minf(min_sep, sep)
 		if fr == impact:
 			stats["aim_impact"] = aim
-			var heel: Vector3 = _pt("RightFoot", heel_off)
+			var heel: Vector3 = _pt("RightFoot", heel_offR)
 			var kd: Vector3 = heel - _o("RightUpperLeg")
 			kd.y = 0.0
 			stats["kick_yaw"] = _yaw_rel(kd)
