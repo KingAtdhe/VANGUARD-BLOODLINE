@@ -148,3 +148,8 @@ and in the arena camera.
   same phantom ball and lifted the foot with its catch-up step. Check the move IN THE GAME too
   (gameplay_audit.gd AUDIT_SOLE). A back-kick chamber with the knee up in front cannot reach the impact in
   10 frames at <= 15 deg/frame; knee-down chamber + straight heel line keyed in model space works.
+- D-162 (owner, "head tucked into the shoulder, kick too high, hip crease"): with no clavicle in the rig a
+  chest turned past the pelvis and leaning away TIPS the shoulder line - level it (level_shoulders) before
+  touching the head. Judge kick height against the target's sternum/shoulder bones AND look at it against
+  his own body (a 44-deg lean makes chest height read as head height). Keep the line target through the
+  hold; fade it while the knee is already folding, not while the leg is straight.

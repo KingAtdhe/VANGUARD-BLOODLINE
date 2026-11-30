@@ -3686,3 +3686,37 @@ Still weak: the kicking line is ~25 cm to the side of the fighter's centre line 
 line, because the pelvis now stays over the standing foot); from a walk the first frame still shows the
 walking foot 5 cm up (the walk -> attack blend, 2 frames); in the retraction the legs pass 5-6 cm apart
 (f33-f38; was 8-10 when the standing foot skated under him).
+
+## D-162 (2026-11-30): spin back kick at the impact - head, kick height, hip crease (owner's fix list)
+
+Root causes:
+1. Head tucked into the shoulder: the chest is turned ~65 deg past the pelvis so the head can see the
+   target, and the trunk leans away; together they tipped the shoulder line - the near (right)
+   shoulder joint sat 2 cm under the head joint (1.30 vs 1.32 m) while the left was at 1.04. The rig
+   has no clavicle, so the shoulder pad simply followed the tipped chest up to the jaw.
+2. Too high: the heel was keyed at 1.27 m and crept to 1.31 in the hold (the line target faded out
+   during the hold); with the body leaning 44 deg that is at his own head height.
+3. Hip crease: the glute was a 16 cm gradient from pelvis to thigh weight (and still 4-12 % on the
+   other thigh); in extension the thigh-weighted lower glute folded into the pelvis-weighted upper part.
+
+Changes (`mocap_actions.py` FORWARD_HEAVY, `import_rigged.py`):
+- New pose channel `level_shoulders` (0..1): the upper spine bends sideways about Spine1 until the
+  shoulder line is level (1.0 at the impact and hold, out by the retraction); head and arms go with it.
+  Head yaw at the impact +12 deg (HEADA 351/352), neck tilt -30, chin -5; chest turn 258/262.
+- Heel at 1.20 m (between the target's sternum bone 1.16 and shoulder joints 1.32; the hitbox centre)
+  with the leg the same length from the hip (knee 166); held for the 3 active frames, then the knee
+  folds on the line (the old hand-over snapped 166 -> 117 deg in a frame and the limiter lifted the heel).
+  Lean -41 at the impact, slower to unwind (E1 -28, E2 -11), pelvis yaw E1 237 / E2 279: Hips <= 14.8.
+- Rear hand lower at the impact (elbow 144 max, never still).
+- GLUTE_RIDE radius 0.30, k 0.9, top 0.10 (the glute follows the thigh), cross-leg cleanup mid 0.025.
+- Checks: `ear_check.gd` (neck length, ear to the nearest armour, heel vs the target's sternum and
+  shoulder bones, knee per frame); `spin_checks.gd` heel window = sternum bone .. shoulder joints.
+
+Proof: shoulders level at the impact (1.24 / 1.25 m); right ear 8.0 cm from the armour (idle 9.2);
+neck length constant (0.096 m every frame); face clearly visible from the target (eyes, nose, mouth)
+at f21-f25; heel 1.19 m at f23-f25 (target sternum 1.16, shoulder 1.32), knee 166; thigh at the hip
+0.93-1.00 of rest (low kick 0.80 -> 0.85, sweep 0.86 -> 0.88 with the same weights); the chamber,
+standing foot (heel <= 0.9 cm, ball <= 0.4 cm, legs >= 10.0 cm) and recovery hand-over unchanged.
+
+Still weak: from the rear three-quarter a shallow line remains where the glute meets the thigh at full
+extension (no corrective shape key yet); the right toe tip dips 1.05 cm into the floor at f3 (lift-off).

@@ -147,7 +147,7 @@ func _go() -> void:
 			csv.store_line("%d,%.2f,%.2f,%.2f" % [fr, yaw_unwrapped, chest_yaw, head_yaw])
 		if fr == 1:
 			res["start_yaw"] = yaw_unwrapped
-			res["stand_chest"] = _o("Chest").y + 0.10
+			res["stand_chest"] = _o("Chest").y          # D-162: the sternum bone itself (owner: heel between the sternum and the shoulder)
 			res["stand_shoulder"] = (_o("LeftUpperArm").y + _o("RightUpperArm").y) * 0.5
 		res["end_yaw"] = yaw_unwrapped
 		# per-bone rotation jump between frames

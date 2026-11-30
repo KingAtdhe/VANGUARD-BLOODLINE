@@ -379,7 +379,7 @@ def rigid_kneepads(body, co_, W, idx, B, spec):
 # hip line (its skin kept 72 % of its distance from the thigh, measured with kick_body.gd). Behind
 # the hip joint and below the belt, the pelvis's share hands `k` of itself to the thigh (faded out
 # toward `radius`): the glute rides with the leg, as a real buttock does when the hip extends.
-GLUTE_RIDE = {"kairo": {"radius": 0.20, "k": 0.6, "face_yaw": 31.5, "top": 0.04, "mid": 0.04}}
+GLUTE_RIDE = {"kairo": {"radius": 0.30, "k": 0.9, "face_yaw": 31.5, "top": 0.10, "mid": 0.025}}
 
 
 def glute_ride(co_, W, idx, B, spec):
