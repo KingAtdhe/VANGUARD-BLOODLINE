@@ -3794,3 +3794,32 @@ closest point near the floor, the kicking foot lands flat (heel 0.012 / ball 0.0
 foot flat throughout (<= 0.8 cm), final pose = idle frame 1 (0.04 deg, 0.0 cm). No bone over 20 deg/frame;
 only the hips reach 20 (f7, unchanged spin); every non-leg bone <= 15. Pelvis dip in the chamber 3.1 cm
 (check limit 3.0, unchanged by this pass). Tests 223/223. New check: tools/godot/spin_polish.gd.
+
+## D-167 (2026-11-30): Kairo's idle rebuilt as a fighting bounce (owner: "the idle is almost frozen; earlier idle fixes didn't show")
+
+What the game plays: `FighterDefinition.anim_idle = KAIRO_IDLE_A` (data/fighters/kairo.tres), the
+`KAIRO_IDLE_A` action in assets/characters/kairo/kairo.glb, looped by FighterAnimator on render time
+(LOOP_LINEAR, seeked every frame; no other idle source, no procedural overlay; FootLock only pins the
+balls of the feet). Measured in the running training scene (gameplay_audit.gd, world space): the game
+showed exactly the clip.
+
+Why the earlier idle fixes (D-136 .. D-160) did not show: they changed AMPLITUDES and offsets of the
+same motion, never its rhythm. The idle was one 2 s sine (loop 120, bob_beats 1): every channel rose
+and fell together once in 2 s, a slow forward-and-back rock (hips 7 cm, head 20 cm, fists 25 cm along
+the fight line, all in phase, fists 10 frames late). At 0.5 Hz with no beat it reads as a still pose
+breathing, whatever the amplitudes; the head moved MORE than the hips. The lead hand was also still
+the open knife-hand of D-087 (HANDS kairo 0.1: fingers bent 51 deg).
+
+Now (`idle_v2` in STYLES kairo, mocap_actions.py): a 2.8 s loop with two 1.4 s bounces (pelvis 3.7 cm
+on the knees and ankles, both heels up 1.4 cm on the up-beat, balls planted within 0.9 cm), a weight
+shift onto the lead foot and back once per loop a quarter loop off the bounce (hips 3.7 cm), breathing
+in the chest curl (4 deg) with a 2 deg shoulder roll, the trunk leaning against the weight shift and the
+breath so the head travels less than the hips (4.4 vs 5.4 cm; 1.3 vs 3.7 cm along the line), and the
+fists trailing the head (new `<key>_hand_shift`, lag 5 frames -> measured 2 frames behind the hips'
+bounce) with their own 3.5 cm float. Every wave is zero on frame 0, so frame 0 is still the guard every
+move starts and ends on (all move ends within 4.5 deg / 1.2 cm of idle frame 1).
+Pose: fists closed (HANDS kairo 1.0), lead toes at the opponent (0 deg), rear foot 43 deg out, knees over
+the toes per leg (`lead_knees` / `rear_knees`), lead fist 28 cm in front of the chin, 12 cm to the side,
+rear fist by the jaw; chest 45 deg side-on. Feet stay 0.53 m apart (the stance every move is keyed on).
+The jump landing (a deliberate squat, D-131) now settles into the stance over the 9-frame move blend.
+SPIN_DRIFT re-measured for the new lead-foot angle. New check: tools/godot/idle_check.gd.

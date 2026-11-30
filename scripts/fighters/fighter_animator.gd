@@ -169,7 +169,8 @@ func update(s: FighterState, alpha: float, frozen: bool, delta: float) -> void:
 					rising = true
 			if not rising:
 				var from_up: bool = current == def.anim_crouch_up
-				var from_move: bool = _last_action == FighterState.Action.ATTACK
+				# D-167: a landing (the jump ends in its squat) settles into the stance over the move blend too
+				var from_move: bool = _last_action == FighterState.Action.ATTACK or _last_action == FighterState.Action.JUMP
 				_show(def.anim_idle, BLEND_ATTACK if from_up else (BLEND_CROUCH if rise else (BLEND_RECOVER if from_move else BLEND_DEFAULT)),
 						_advance_if_same(def.anim_idle, dt), true)
 	if s.action != FighterState.Action.ATTACK:

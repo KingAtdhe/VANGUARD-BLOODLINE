@@ -84,8 +84,11 @@ func _initialize() -> void:
 		entry_i += 1
 		# SUFFIX or SUFFIX:reps (D-134): a loop is rendered `reps` times in one go, so
 		# the ground it covers runs on instead of snapping back at every repeat
-		var suffix: String = entry.get_slice(":", 0)
-		var reps: int = maxi(1, int(entry.get_slice(":", 1))) if entry.contains(":") else 1
+		# D-167: SUFFIX@N renders only the first N frames (a few seconds of the idle after each move)
+		var cap: int = int(entry.get_slice("@", 1)) if entry.contains("@") else 0
+		var ent: String = entry.get_slice("@", 0)
+		var suffix: String = ent.get_slice(":", 0)
+		var reps: int = maxi(1, int(ent.get_slice(":", 1))) if ent.contains(":") else 1
 		model.position = Vector3(world_x, CAM_HEIGHT if OS.get_environment("CLIP_VIEW_TOP") != "" else 0.0, 0.0)
 		if first:
 			cam_x = 0.25 + world_x + _frame_shift(suffix)
@@ -103,6 +106,8 @@ func _initialize() -> void:
 		ap.pause()
 		var clip_n: int = int(round(ap.get_animation(anim).length * 60.0))
 		var frames: int = clip_n * reps + 1
+		if cap > 0:
+			frames = mini(frames, cap)
 		# CLIP_INDEXED=1 (D-159): each entry in its own folder <n>_<SUFFIX>, so one take can show
 		# the same clip several times (three kicks with the idle between) without overwriting
 		var sub: String = ("%02d_%s" % [entry_i, suffix]) if OS.get_environment("CLIP_INDEXED") != "" else suffix

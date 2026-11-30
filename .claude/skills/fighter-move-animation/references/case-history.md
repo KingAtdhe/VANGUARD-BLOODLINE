@@ -158,3 +158,7 @@ and in the arena camera.
   turn the thigh rolled 30-40 deg/frame and any rate limiter dragged the foot onto the standing foot.
   Rate-limit in OUTPUT frames after a re-timing, not in the source. "Toes to the floor, square to the
   shin" flips half a turn when the shin passes vertical - hand over to the planted foot's line first.
+- D-167 (owner, "idle almost frozen", after several idle passes): amplitude tweaks never show if the
+  RHYTHM is wrong - a single slow sine over the whole loop reads as a still pose. Give the idle a beat
+  (1.2-1.6 s bounce), offset secondary waves, keep the head steadier than the hips, let the hands trail.
+  Measure the idle as the game plays it (gameplay_audit.gd csv) before assuming the clip is not used.

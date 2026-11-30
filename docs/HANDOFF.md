@@ -3,6 +3,7 @@
 Branch: `arena-severed-line`, last work: D-144 (2026-11-28). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-11-30, D-167): Kairo idle rebuilt - 2.8 s loop, two 1.4 s bounces, weight shift, breathing, fists closed and trailing the body, head steadier than the hips. Check tools/godot/idle_check.gd (pose, motion, seam, every move end vs idle frame 1). See DECISION_LOG D-167.
 ## Latest (2026-11-30, D-166): spin kick polish - folded-spring chamber, toes straight down at impact, landing foot goes round the standing foot with the hips and lands flat behind it (boots >= 21 cm apart). Output-frame rate limit RATE_LIMIT_OUT; check tools/godot/spin_polish.gd. See DECISION_LOG D-166.
 ## Latest (2026-11-30, D-162): spin kick impact - shoulders levelled (level_shoulders channel), face shows over the shoulder, heel at 1.20 m (chest), knee folds on the line after the hold, glute weights follow the thigh. New check tools/godot/ear_check.gd. See DECISION_LOG D-162.
 ## Latest (2026-11-29, D-161): spin kick chamber - the standing foot pivots on its REAL ball (old checks and the runtime foot lock used a phantom ball beside Kairo's turned-out feet: the foot skated 30 cm and the lock lifted it 6 cm), pelvis level and over the foot, knee-down chamber on the kicking line, straight heel drive. New tools foot_mesh.gd, body_top.gd, foot_side.gd; FighterDefinition.foot_ball_offsets. See DECISION_LOG D-161.

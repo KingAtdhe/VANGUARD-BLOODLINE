@@ -50,7 +50,12 @@ STYLES = {
     # hand open and held out in front at chest height as a knife-hand guard,
     # the rear fist chambered palm-up at the ribs. He was an upright boxer
     # after Steve Fox before, too close to Drakon's boxing.
-    "kairo": dict(clip="13_17", frame=840, facing=900, amp=0.45, bob=0.015, bob_beats=1, sway=0.02, life=3.0, weight_shift=0.035, loop=120, walk_life=1.0, lead="Left",
+    # D-167 (owner: "the idle is almost frozen"): a 2.8 s loop with two 1.4 s bounces (idle_v2); the old
+    # 2 s single-sine breath (bob_beats 1) rocked the whole body forward and back with the head moving
+    # most and the fists 10 frames behind, and never read as a fighting bounce
+    "kairo": dict(clip="13_17", frame=840, facing=900, amp=0.15, bob=0.036, bob_beats=2, sway=0.0, life=3.0, weight_shift=0.035, loop=168, walk_life=1.0, lead="Left",
+                  idle_v2=dict(beats=2, weight=0.018, weight_phase=1.57, side=0.006, pelvis_turn=1.2, shoulder_roll=2.0,
+                               head_hold=1.75, breath=4.0, breath_hold=0.45, breath_phase=0.6, heel=0.013, float=0.002, lag=5),
                   breath_drop=0.32, side_shift=0.4,   # D-160: the side-to-side sway swung the knees 5-6 cm over the feet (owner: "knees bow outward")   # D-159 (owner: "a 2-4 cm vertical bounce"): the 2 s bob measured 5.7 cm   # D-136: heel_bounce 0.02 removed (the rear foot read as sliding)
                   # his guard: the open lead forearm upright in front of the face, the rear fist under the chin
                   # D-136 (owner: "block high looks too much like the stance, raise the guard more clearly"):
@@ -70,7 +75,7 @@ STYLES = {
                   # kickboxing guard: chest 38 deg, rear fist up by the chin in front
                   # of the chest, elbow out; neck turn 28 deg.
                   pose=dict(fit=True, hips=(-0.03, 0.0), pelvis_h=0.915, trunk=(3, 0), pelvis=44, shoulders=45, neck=6, chin=4, head_turn=0.05,   # D-160: more side-on (owner: "still fairly square")   # D-159: eyes on the opponent (0.25 + the 78 deg profile left his face 25 deg toward the camera)
-                            lead_foot=(0.07, 0.25), rear_foot=(0.12, 0.23), lead_toe=-16, rear_toe=28, rear_heel=0.012,   # D-157: rear foot 48 deg out (was 62: the knee could not follow it and caved in)
+                            lead_foot=(0.07, 0.25), rear_foot=(0.12, 0.23), lead_toe=-5, rear_toe=46, rear_heel=0.012,   # D-167: lead toes at the opponent, rear foot ~45 deg out   # D-157: rear foot 48 deg out (was 62: the knee could not follow it and caved in)
                             # D-133 (critique: "arms on parallel planes"): the lead hand further out and lower, the
                             # rear fist higher and tighter with the elbow out, so the two forearms cross at an angle
                             # D-134: 18 deg between the forearms in the side view still read as parallel:
@@ -85,7 +90,7 @@ STYLES = {
                             # D-159 (owner: "the face clearly visible, no fist covering the face"): seen from
                             # the opponent both fists sat over his face (gaps -2.7 / -4.8 cm); the lead fist
                             # goes out to the lead side at chin height, the rear fist beside the jaw
-                            lead_hand=(0.19, 0.32, -0.12), rear_hand=(0.18, 0.11, -0.11), knees=0.25,   # wrists low: the vertical forearm puts the fist ~8 cm above the wrist (chin / jaw)
+                            lead_hand=(0.15, 0.32, -0.12), rear_hand=(0.09, 0.03, -0.09), knees=0.25, lead_knees=0.12, rear_knees=0.52,   # D-167: lead fist nearer the centre line, rear fist onto the jaw   # wrists low: the vertical forearm puts the fist ~8 cm above the wrist (chin / jaw)
                             lead_elbow=0.25, rear_elbow=0.3, lead_palm=(-0.5, -0.6, -0.6), rear_palm="auto")),
     # Drakon, after Zangief: wide and square, knees out, chest forward, both
     # arms held open and high at the sides ready to grab.
@@ -674,7 +679,7 @@ def fit_stance(rig, P, st, lead, u=0.0):
         lift = ps.get(key + "_heel", 0.0) * S
         hop = (tap if sd == lead else 0.0) + ps.get(key + "_hop", 0.0) * S     # `<key>_hop`: the whole foot off the floor (a step; set by keyed_frames, D-131)
         P = solve_leg(rig, P, pos, sd, np.array([sx * ax * S, sy * al * S]), ps.get(key + "_toe", 0.0) * sx,
-                      lift, hop, ps.get("knees", 0.0) * sx)
+                      lift, hop, ps.get(key + "_knees", ps.get("knees", 0.0)) * sx)   # D-167: per leg (`lead_knees` / `rear_knees`)
         if ps.get(key + "_hinge_knee"):
             # D-154: a standing leg pivoting under a full spin: the thigh's roll follows the plane
             # its knee actually bends in, so thigh, shin and foot turn as one (no twist at the knee)
@@ -880,6 +885,10 @@ def fit_stance(rig, P, st, lead, u=0.0):
             if ps.get("hands_turn"):
                 off = _turn_z(off, -math.radians(ps.get("shoulders", 0.0) - ps["hands_turn"]) * sgl)
             wrist = pos["Head"] + off * S
+        if key + "_hand_shift" in ps:
+            # D-167: model-space nudge of the wrist (Blender axes, metres): the idle's guard trailing
+            # the body by a few frames (overlapping action)
+            wrist = wrist + np.asarray(ps[key + "_hand_shift"], float)
         e = ps.get(key + "_elbow", 0.35)
         hint_e = np.array([sx * e * 2.0, 0.15, -1.0])
         if ps.get("hands_turn"):
@@ -1546,7 +1555,7 @@ FIST = {"finger": (88.0, 106.0, 80.0), "thumb": (40.0, 62.0, 84.0)}
 # actions that override it. The capture has no finger data, so hands are
 # posed per action: boxers keep fists, palm strikers keep open hands.
 HANDS = {
-    "kairo": (0.1, 1.0), "drakon": (1.0, 1.0), "seraphina": (0.2, 0.9),
+    "kairo": (1.0, 1.0), "drakon": (1.0, 1.0), "seraphina": (0.2, 0.9),
     "nox": (0.3, 0.3), "vexa": (0.9, 0.9), "ryuen": (0.08, 0.08),
 }
 HANDS_BY_ACTION = {
@@ -3899,7 +3908,7 @@ TOE_TWIST = -25.0  # D-166: degrees about the shin (sign by measurement)
 TOE_K = -0.20     # D-166: bone-toe pull along the shin (- = away from the knee); sole ~square to the shin at -0.45
 HEEL_FIX_X = {14: -0.0692, 15: -0.032, 16: -0.0228, 17: -0.006, 18: 0.01, 19: 0.032, 20: 0.1316, 21: 0.084, 22: 0.0304, 13: 0.036}   # D-164: frame -> sideways (model x) correction, the heel on a line parallel to the fight line
 HEEL_FIX = {14: (0.0017, -0.0001), 15: (-0.0014, 0.0075), 16: (-0.0072, 0.0222), 17: (-0.0076, 0.0248), 18: (-0.004, 0.0168), 19: (0.0128, -0.026), 20: (0.1015, -0.2572), 21: (0.0677, -0.1578), 22: (0.0248, -0.0577)}   # D-164: frame -> (forward, height) added to the kicking ankle so the HEEL runs a straight line          # D-159: the rear foot's ankle-to-ball offset in its mark axes (measured)
-SPIN_DRIFT = {2: (-0.0, 0.003), 3: (0.0, 0.003), 4: (0.001, 0.002), 5: (-0.003, 0.003), 6: (-0.012, 0.004), 7: (-0.016, 0.004), 8: (-0.022, 0.004), 9: (-0.034, 0.001), 10: (-0.052, -0.008), 11: (-0.061, -0.017), 12: (-0.066, -0.028), 13: (-0.072, -0.041), 14: (-0.073, -0.044), 15: (-0.074, -0.048), 16: (-0.074, -0.052), 17: (-0.074, -0.056), 18: (-0.074, -0.06), 19: (-0.077, -0.062), 20: (-0.074, -0.066), 21: (-0.073, -0.069), 22: (-0.071, -0.072), 23: (-0.069, -0.075), 24: (-0.068, -0.077), 25: (-0.067, -0.08), 26: (-0.066, -0.082), 27: (-0.064, -0.083), 28: (-0.057, -0.09), 29: (-0.049, -0.095), 30: (-0.038, -0.097), 31: (-0.029, -0.101), 32: (-0.02, -0.101), 33: (-0.009, -0.102), 34: (-0.0, -0.098), 35: (0.009, -0.092), 36: (0.018, -0.085), 37: (0.019, -0.075), 38: (0.03, -0.064), 39: (0.032, -0.052), 40: (0.033, -0.039), 41: (0.031, -0.034), 42: (0.029, -0.025), 43: (0.024, -0.017), 44: (0.02, -0.014), 45: (0.014, -0.006), 46: (0.008, -0.001), 47: (0.004, 0.002), 48: (0.0, 0.004), 49: (-0.001, 0.004)}
+SPIN_DRIFT = {2: (0.0, 0.003), 3: (0.001, 0.002), 4: (0.001, 0.001), 5: (-0.003, 0.003), 6: (-0.011, 0.006), 7: (-0.015, 0.007), 8: (-0.021, 0.01), 9: (-0.034, 0.009), 10: (-0.053, 0.003), 11: (-0.062, -0.005), 12: (-0.07, -0.014), 13: (-0.079, -0.026), 14: (-0.083, -0.029), 15: (-0.082, -0.033), 16: (-0.083, -0.036), 17: (-0.084, -0.04), 18: (-0.084, -0.044), 19: (-0.084, -0.047), 20: (-0.084, -0.051), 21: (-0.084, -0.054), 22: (-0.084, -0.057), 23: (-0.084, -0.061), 24: (-0.083, -0.063), 25: (-0.08, -0.067), 26: (-0.081, -0.068), 27: (-0.08, -0.07), 28: (-0.073, -0.078), 29: (-0.066, -0.085), 30: (-0.057, -0.091), 31: (-0.048, -0.094), 32: (-0.039, -0.096), 33: (-0.029, -0.097), 34: (-0.02, -0.096), 35: (-0.011, -0.094), 36: (0.0, -0.088), 37: (0.003, -0.079), 38: (0.017, -0.069), 39: (0.022, -0.058), 40: (0.024, -0.046), 41: (0.024, -0.041), 42: (0.023, -0.03), 43: (0.02, -0.022), 44: (0.017, -0.015), 45: (0.013, -0.009), 46: (0.008, -0.004), 47: (0.004, 0.0), 48: (0.001, 0.003), 49: (-0.001, 0.004)}
 # frames are output frames - 1 (keys): the kicking (right) leg is smoothed only while it is off
 # the floor (keys 2..34: lift-off to landing, both ends exact), the contact pose is kept
 RATE_LIMIT["KAIRO_KICK_SPIN_01"] = {"max": 14.0, "pin": (22, 23, 24), "pin_only": ("RightUpperLeg", "RightLowerLeg", "RightFoot"),
@@ -4017,6 +4026,53 @@ def build(rig_obj, moves, fid, height, clip_dir):
     fitted = bool(st.get("pose", {}).get("fit"))
     rig.auto_palm = fitted
     S_fit = rig.hips_h / 0.95                             # the fighter's own scale (fit_stance)
+    # D-167 (owner: "the idle is almost frozen; make it feel alive"): Kairo's idle is a fighting
+    # bounce, not a slow breath. Every wave is periodic over the loop and zero on frame 0 (frame 0 is
+    # the guard every move starts from and ends on):
+    #   bounce   `beats` per loop, the pelvis drops `bob` (fit_stance) on the knees and ankles, both
+    #            heels come up on the up-beat (balls planted);
+    #   weight   forward onto the lead foot and back once per loop, a quarter loop off the bounce;
+    #   breath   chest curl and a rise of the guard once per loop, a small shoulder roll;
+    #   head     the trunk leans against the weight shift and the chin against the curl, so the head
+    #            travels less than the hips and the eyes stay on the opponent;
+    #   hands    the fists float 2-4 cm on their own and trail the head by `lag` frames.
+    def _wave(u, k, off):
+        return math.sin(2 * math.pi * k * u - off) - math.sin(-off)
+    def _idle_v2(ps, u, iv, lag_t=None):
+        B = iv["beats"]
+        ws = _wave(u, 1, iv["weight_phase"])                 # weight shift, + = onto the lead foot
+        br = _wave(u, 1, iv["breath_phase"])                 # breath, + = in
+        hp = ps.get("hips", (0.0, 0.0))
+        ps["hips"] = (hp[0] + iv["weight"] * ws, hp[1])
+        ps["hips_x"] = ps.get("hips_x", 0.0) + iv["side"] * _wave(u, 1, iv["weight_phase"] + 1.4)
+        ps["pelvis"] = ps.get("pelvis", 0.0) + iv["pelvis_turn"] * _wave(u, B, 0.9)
+        ps["shoulders"] = ps.get("shoulders", 0.0) + iv["shoulder_roll"] * _wave(u, 1, iv["breath_phase"] + 0.8)
+        tr = ps.get("trunk", (0.0, 0.0))
+        # leaning against the weight shift and against the breath's curl keeps the head over the feet
+        # (measured: 1 deg of trunk carries the head 0.9 cm, 1 deg of curl 0.53 cm)
+        ps["trunk"] = (tr[0] - iv["head_hold"] * ws - iv["breath"] * iv["breath_hold"] * br, tr[1])
+        ps["curl"] = ps.get("curl", 0.0) + iv["breath"] * br
+        ps["chin"] = ps.get("chin", 0.0) - iv["breath"] * 0.6 * br + iv["head_hold"] * 0.5 * ws
+        hb = iv["heel"] * (0.5 + 0.5 * math.cos(2 * math.pi * B * u))
+        ps["lead_heel"] = ps.get("lead_heel", 0.0) + hb
+        ps["rear_heel"] = ps.get("rear_heel", 0.0) + hb
+        f = iv["float"]
+        # the fists settle a little further than the body on each bounce, a few frames after it
+        # (inertia), drift in and out on their own once per loop and rise with the breath
+        dl = 2 * math.pi * B * iv["lag"] / float(n_idle)
+        sink = math.cos(2 * math.pi * B * u - dl) - math.cos(-dl)
+        for key, o1, k in (("lead_hand", 0.4, 1.0), ("rear_hand", 1.3, 0.8)):
+            h = ps[key]
+            ps[key] = (h[0], h[1] + f * 0.7 * _wave(u, 1, o1), h[2] + f * k * sink + f * 0.5 * br)
+        if lag_t is not None and _head_track:
+            # the fists keep their place against where the head WAS `lag` frames ago
+            n_ = len(_head_track)
+            d_ = (_head_track[(int(lag_t) - iv["lag"]) % n_] - _head_track[int(lag_t) % n_]) \
+                - (_head_track[(-iv["lag"]) % n_] - _head_track[0])
+            ps["lead_hand_shift"] = tuple(float(v) for v in d_)
+            ps["rear_hand_shift"] = tuple(float(v) for v in d_)
+        return ps
+    _head_track = []
     def idle_P(t, mod=None):
         """mod(ps, u): extra changes to the stance channels for this frame
         (the walk uses it to move the guard with the steps, D-100)."""
@@ -4026,6 +4082,10 @@ def build(rig_obj, moves, fid, height, clip_dir):
         mix = {k: mean[k] + (r[k] - mean[k]) * amp for k in r}
         P = shape(mix)
         if fitted:                                   # limbs solved on the fighter's own skeleton (D-075)
+            iv = st.get("idle_v2")
+            if iv and mod is None:
+                return fit_stance(rig, shape_stance(mix, dict(st, pose=_idle_v2(dict(st["pose"]), u, iv, lag_t=t)), H),
+                                  dict(st, pose=_idle_v2(dict(st["pose"]), u, iv, lag_t=t)), st["_lead"], u)
             life = st.get("life")
             if life:
                 # The guard is alive (D-090): with every breath the chest turns a
@@ -4074,8 +4134,11 @@ def build(rig_obj, moves, fid, height, clip_dir):
                 return fit_stance(rig, P, dict(st, pose=ps), st["_lead"], u)
             return fit_stance(rig, P, st, st["_lead"], u)
         return idle_motion(P, st, H, u)
+    if st.get("idle_v2"):
+        for t_ in range(n_idle):
+            _head_track.append(np.asarray(idle_P(t_)["Head"], float).copy())
     idle_poses = []
-    fade = 14
+    fade = 14 if not st.get("idle_v2") else 8      # D-167: the v2 waves close on themselves; the captured residue still needs it
     for t in range(n_idle + 1):
         p = pose_of(idle_P(t), gclip)
         if t > n_idle - fade:
