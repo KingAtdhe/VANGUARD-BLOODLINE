@@ -3731,3 +3731,21 @@ Fix: `import_rigged.py` HEAD_RIGID - skin-coloured vertices within 17 cm of the 
 8.5 cm under it, follow the Head bone alone, blending back over 3 cm (133 vertices); the neck below
 still bends. Chin raised 8 deg at the impact so the mouth clears the high collar. Faces checked on the
 spin kick (f1, f18, f23, f27) and on the heavy punch, uppercut and ultimate. Tests 223/223.
+
+## D-164 (2026-11-30): spin back kick - straighter, more natural drive (owner: "better motion, straight, more natural")
+
+What was wrong (measured): the knee stopped at 166 deg at the impact (the leg read as bent); from
+the knee-down chamber the heel started at knee height (0.71 m) and climbed 0.5 m, so the drive was an
+upward arc; the heel slowed down into the target (12 cm a frame early, 2 cm on the impact frame - a
+push, not a strike); and its path bowed 6.7 cm off a straight line.
+Changes (`mocap_actions.py` FORWARD_HEAVY):
+- Chamber: heel folded up to the glutes (ankle at hip height, 17 cm behind the hip), knee still down.
+- Impact: hip-to-ankle 0.850 m and reach 0.9995 - knee 176 deg (owner's range 165-178).
+- Hips drive into the target over the last frames (HIPS D 0.52, accelerating), so the heel keeps its
+  speed to the impact (5.7-6.6 cm a frame over f21-f23) instead of braking.
+- `HEEL_FIX` / `HEEL_FIX_X` (measured with body_top.gd, heelfix.py iterations): per-frame ankle
+  corrections so the HEEL runs a straight line f13-f23 (within 0.1 cm, f20 1.5 cm) and stays on a
+  line parallel to the fight line (within 0.4 cm sideways). Head yaw 355/356, chin -10 (aim 30 deg).
+Kept: chamber standing foot (heel <= 0.9 cm, ball <= 0.4 cm, legs >= 10.3 cm), heel 1.18 m, lean 31,
+recovery hand-over 3.5 deg / 0.5 cm, rear arm moving (elbow <= 144), every bone <= 14.8 deg/frame,
+centre of mass 0.1 cm from the standing foot. Tests 223/223.

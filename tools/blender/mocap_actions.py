@@ -3100,12 +3100,12 @@ def kairo_keys(moves, base, g, S):
         SHO = {"A": sh0, "A1": sh0 - 2.0, "B1": 75.0, "B2": 122.0, "C1": 168.0, "C2": 215.0, "D": 258.0, "D2": 262.0, "E1": 290.0,
                "E2": 330.0, "E3": 354.0, "L": 368.0, "F1": 392.0, "Z": sh0 + 360.0}
         ht0 = base.get("head_turn", 0.25) * sh0
-        HEADA = {"A": ht0, "A1": 24.0, "B1": 110.0, "B2": 180.0, "C1": 250.0, "C2": 300.0, "D": 351.0, "D2": 352.0, "E1": 352.0,
+        HEADA = {"A": ht0, "A1": 24.0, "B1": 110.0, "B2": 180.0, "C1": 250.0, "C2": 300.0, "D": 355.0, "D2": 356.0, "E1": 357.0,
                  "E2": 366.0, "E3": 368.0, "L": 368.0, "F1": 364.0, "Z": 360.0 + ht0}
         # hips forward (stance units): over the standing (lead) foot through the spin and the kick
         # D-161: the pelvis goes over the standing foot as he pivots (the foot now pivots on its real ball
         # and no longer slides under him, so the body has to come to it)
-        HIPS = {"A": 0.0, "A1": 0.08, "B1": 0.20, "B2": 0.28, "C1": 0.34, "C2": 0.38, "D": 0.43, "D2": 0.43, "E1": 0.37,
+        HIPS = {"A": 0.0, "A1": 0.08, "B1": 0.20, "B2": 0.28, "C1": 0.34, "C2": 0.37, "D": 0.52, "D2": 0.52, "E1": 0.42,
                 "E2": 0.26, "E3": 0.15, "L": 0.08, "F1": 0.02, "Z": 0.0}
         HIPX = {"A": 0.0, "A1": 0.06, "B1": 0.10, "B2": 0.11, "C1": 0.11, "C2": 0.10, "D": 0.09, "D2": 0.09, "E1": 0.06,
                 "E2": 0.03, "E3": 0.01, "L": 0.0, "Z": 0.0}
@@ -3208,7 +3208,7 @@ def kairo_keys(moves, base, g, S):
         # measured right hip joint (model x, forward, height) with the pelvis as keyed here (D-161)
         HIPJ = {5: (0.016, 0.011, 0.843), 6: (0.048, 0.062, 0.843), 7: (0.066, 0.090, 0.843), 8: (0.091, 0.112, 0.840),
                 9: (0.117, 0.139, 0.837), 10: (0.142, 0.172, 0.834), 11: (0.162, 0.202, 0.833), 12: (0.178, 0.238, 0.832),
-                13: (0.191, 0.277, 0.832), 23: (0.179, 0.442, 0.844)}
+                13: (0.191, 0.277, 0.832), 23: (0.179, 0.534, 0.844)}
         LX = 0.265                                        # the kicking hip's line (x) from the chamber to the impact
         def back_of(k_):                                  # the back of the pelvis in model (x, forward) at key k_
             p_ = math.radians(curve(k_, pel_tr))
@@ -3224,10 +3224,13 @@ def kairo_keys(moves, base, g, S):
             bb_ = 0.20 + 0.02 * r_                         # behind the hip from the start: the thigh hangs, knee down
             pb_ = (h_[0] + b_[0] * bb_, h_[1] + b_[1] * bb_, h_[2] - 0.60 + 0.48 * r_)
             on_ = min(1.0, max(0.0, (f_ - 8) / 4.0))          # from f9 the heel comes onto the fight line
-            ln_ = (LX, h_[1] + 0.20, h_[2] - 0.12)
+            ln_ = (LX, h_[1] + 0.17, h_[2] - 0.02)
             LINE.append((f_ - 1, tuple(pb_[i] + (ln_[i] - pb_[i]) * on_ for i in range(3))))
         h12 = HIPJ[12]
-        L_CH = (LX, h12[1] + 0.20, h12[2] - 0.12)                             # chamber f12: heel at the glutes
+        # D-164 (owner: "better motion, straight, more natural"): the heel folded right up to the
+        # glutes (ankle at hip height, 17 cm behind the hip joint), so the drive to the target is a
+        # near-level line instead of a climb from knee height
+        L_CH = (LX, h12[1] + 0.17, h12[2] - 0.02)                             # chamber f12: heel at the glutes
         h23 = HIPJ[23]
         # D-162 (owner: "the heel lands at head height"): the heel at 1.20 m - between the target's sternum
         # (1.26 on the bone: Chest + 10 cm) and the bottom of its ribs, the hitbox centre (1.2) - with the
@@ -3235,14 +3238,18 @@ def kairo_keys(moves, base, g, S):
         # the trunk leans less, not because the knee bends. Held through the hold (it crept up to 1.31).
         IMP_Z = 1.20
         LVL = 1.0                                          # D-162: share of the shoulder tilt taken out at the impact
-        L_IMP = (LX, h23[1] + math.sqrt(0.845 ** 2 - (IMP_Z - h23[2]) ** 2), IMP_Z)
+        L_IMP = (LX, h23[1] + math.sqrt(0.850 ** 2 - (IMP_Z - h23[2]) ** 2), IMP_Z)   # D-164: 0.850 = leg nearly locked (knee ~174)
         L_IMP2 = (LX, L_IMP[1] + 0.01, IMP_Z + 0.005)
         LINE.append((11, L_CH))
         # the heel's progress along the straight line, f12 -> f23, spaced so thigh and knee turn evenly
         # (planned on the measured hip path: a uniform spacing put 46 deg of thigh into one frame)
-        U_ = (0.0, 0.1098, 0.2051, 0.3023, 0.4018, 0.5021, 0.6014, 0.6974, 0.7878, 0.87, 0.9416, 1.0)
+        U_ = (0.0, 0.1196, 0.2097, 0.3068, 0.4105, 0.518, 0.6252, 0.7278, 0.8213, 0.901, 0.9622, 1.0)
         for n_, u_ in enumerate(U_[1:], start=1):
-            LINE.append((11 + n_, tuple(L_CH[i] + (L_IMP[i] - L_CH[i]) * u_ for i in range(3))))
+            fx_ = HEEL_FIX.get(12 + n_, (0.0, 0.0))                       # D-164: measured heel-vs-line correction
+            fa_ = HEEL_FIX_X.get(12 + n_, 0.0)
+            if 12 + n_ in HEEL_SKIP:
+                continue                                                  # passed through by the spline (D-164)
+            LINE.append((11 + n_, tuple(L_CH[i] + (L_IMP[i] - L_CH[i]) * u_ + (fa_, fx_[0], fx_[1])[i] for i in range(3))))
         # the hold: the three active frames (f23-f25) on the impact point, then the fold begins
         # D-162: the knee starts to fold on the line as the hold ends, so the hand-over to the retraction
         # keys does not straighten-then-snap (raw: knee 166 to 117 in one frame; the limiter spread it
@@ -3262,9 +3269,9 @@ def kairo_keys(moves, base, g, S):
             "_feet_abs": (PF["A1"], land - 1),
             "pelvis": track(PELV), "shoulders": track(SHO), "head_turn": head_turn,
             # the head turns on a straight neck (no drop into the shoulders): neck less craned at the impact
-            "chin": [(0, chin0), (PF["C1"], chin0 + 0.0, "io"), (PF["D"], chin0 - 13.0), (PF["D2"], chin0 - 13.0), (PF["E2"], chin0 + 2.0, "io"), (T - 1, chin0, "io")],
+            "chin": [(0, chin0), (PF["C1"], chin0 + 0.0, "io"), (PF["D"], chin0 - 10.0), (PF["D2"], chin0 - 10.0), (PF["E2"], chin0 + 2.0, "io"), (T - 1, chin0, "io")],
             "neck": [(0, neck0), (PF["C1"], neck0 - 4.0), (PF["D"], neck0 - 30.0), (PF["D2"], neck0 - 30.0), (PF["E2"], neck0 - 2.0, "io"), (T - 1, neck0, "io")],
-            "hips": [(PF[k], (hips0 + HIPS[k], 0), EASE[k]) if k in EASE else (PF[k], (hips0 + HIPS[k], 0)) for k in PF if k in HIPS],
+            "hips": [(PF[k], (hips0 + HIPS[k], 0), "in" if k == "D" else EASE[k]) if k in EASE else (PF[k], (hips0 + HIPS[k], 0)) for k in PF if k in HIPS],
             "hips_x": track(HIPX), "pelvis_h": [(0, ph0), (1, PLV, "out")] + [e for e in track(PH) if e[0] >= PF["A1"]], "trunk": track(TRUNK), "curl": track(CURL),
             "level_shoulders": [(0, 0.0), (PF["C2"] - 2, 0.0), (PF["D"], LVL, "io"), (PF["D2"], LVL), (PF["E1"], 0.0, "io")],
             "lead_toe": toe_tr, "lead_heel": track(LHEEL), "lead_foot": lead_mark,
@@ -3279,7 +3286,7 @@ def kairo_keys(moves, base, g, S):
             "rear_line": LINE, "rear_line_w": LINE_W, "rear_line_hint": LINE_HINT, "rear_line_vec": LINE_VEC,
             "rear_knee_body": KNEE_BODY,
             "rear_line_toe": [(0, 0.0), (PF["A1"] + 1, 0.0), (PF["B1"], 1.0, "io"), (PF["E1"], 1.0), (PF["E2"], 0.0, "io")],
-            "rear_reach": 0.993,                                           # ~12 deg of knee bend at full extension (165-178 deg)
+            "rear_reach": 0.9995,                                           # ~12 deg of knee bend at full extension (165-178 deg)
             "rear_heel": [(0, base.get("rear_heel", 0.012)), (PF["A1"], 0.03, "io"), (land, 0.012), (T - 1, base.get("rear_heel", 0.012))],
             "rear_toe": [(0, base["rear_toe"]), (PF["A1"], base["rear_toe"]), (land - 1, curve(land, rtoe_tr))] + [e for e in rtoe_tr if e[0] >= land],
             "lead_hand": track(LHAND), "rear_hand": track(RHAND),
@@ -3802,7 +3809,10 @@ LH_SPIN = 0.125
 RH_LAND = 0.07
 LAND_DRIFT = {}
 RLAND_DRIFT = {40: (-0.037, -0.027), 41: (-0.031, -0.026), 42: (-0.025, -0.025), 43: (-0.019, -0.022), 44: (-0.013, -0.02), 45: (-0.008, -0.015), 46: (-0.004, -0.011), 47: (-0.001, -0.007), 48: (0.001, -0.005), 49: (0.003, -0.004)}
-RB_SX, RB_SY = 1.0, -1.0          # D-159: the rear foot's ankle-to-ball offset in its mark axes (measured)
+RB_SX, RB_SY = 1.0, -1.0
+HEEL_SKIP = (20,)
+HEEL_FIX_X = {14: 0.0208, 15: 0.0288, 16: 0.02, 17: 0.0108, 18: 0.0108, 19: 0.0196, 20: 0.066, 21: 0.0824, 22: 0.0364, 13: 0.0896}   # D-164: frame -> sideways (model x) correction, the heel on a line parallel to the fight line
+HEEL_FIX = {14: (0.0101, -0.024), 15: (0.0049, -0.0106), 16: (0.0009, -0.0009), 17: (-0.0002, 0.0036), 18: (0.0025, -0.002), 19: (0.0155, -0.0335), 20: (0.069, -0.166), 21: (0.0722, -0.1701), 22: (0.0297, -0.0704)}   # D-164: frame -> (forward, height) added to the kicking ankle so the HEEL runs a straight line          # D-159: the rear foot's ankle-to-ball offset in its mark axes (measured)
 SPIN_DRIFT = {2: (-0.0, 0.003), 3: (0.0, 0.003), 4: (0.001, 0.002), 5: (-0.003, 0.003), 6: (-0.012, 0.004), 7: (-0.016, 0.004), 8: (-0.022, 0.004), 9: (-0.034, 0.001), 10: (-0.052, -0.008), 11: (-0.061, -0.017), 12: (-0.066, -0.028), 13: (-0.072, -0.041), 14: (-0.073, -0.044), 15: (-0.074, -0.048), 16: (-0.074, -0.052), 17: (-0.074, -0.056), 18: (-0.074, -0.06), 19: (-0.077, -0.062), 20: (-0.074, -0.066), 21: (-0.073, -0.069), 22: (-0.071, -0.072), 23: (-0.069, -0.075), 24: (-0.068, -0.077), 25: (-0.067, -0.08), 26: (-0.066, -0.082), 27: (-0.064, -0.083), 28: (-0.057, -0.09), 29: (-0.049, -0.095), 30: (-0.038, -0.097), 31: (-0.029, -0.101), 32: (-0.02, -0.101), 33: (-0.009, -0.102), 34: (-0.0, -0.098), 35: (0.009, -0.092), 36: (0.018, -0.085), 37: (0.019, -0.075), 38: (0.03, -0.064), 39: (0.032, -0.052), 40: (0.033, -0.039), 41: (0.031, -0.034), 42: (0.029, -0.025), 43: (0.024, -0.017), 44: (0.02, -0.014), 45: (0.014, -0.006), 46: (0.008, -0.001), 47: (0.004, 0.002), 48: (0.0, 0.004), 49: (-0.001, 0.004)}
 # frames are output frames - 1 (keys): the kicking (right) leg is smoothed only while it is off
 # the floor (keys 2..34: lift-off to landing, both ends exact), the contact pose is kept
