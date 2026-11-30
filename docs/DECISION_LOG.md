@@ -3765,3 +3765,32 @@ shapes are unchanged and only the timing is faster (spin and thrust x1.37, recov
 Cost: up to 20 deg/frame on the hips and kicking leg during the spin and thrust (the D-160 limit of 15
 was for the slower kick), 17.6 in the recovery. Everything else passes: standing heel <= 0.9 cm, ball
 <= 0.4 cm, legs >= 10.5 cm, knee 176, heel 1.19 m, hand-over 3.5 deg / 0.5 cm. Tests 223/223.
+
+## D-166 (2026-11-30): spin back kick polish - chamber, foot at impact, landing foot (owner: three items, everything else kept)
+
+Root causes:
+1. Chamber: the rise keys put the ankle up to 0.6 m straight under the hip with the knee hint pointing
+   down, so the shin hung while the knee rose; the heel only tucked once the line blend began (key 9).
+   Now a polar schedule (`RISE`: distance from the hip and angle behind it per key) folds the heel toward
+   the glutes as the knee rises and hands over to the line chamber behind him. Knee per output frame
+   124, 121, 111, 92, 73, 54, 38, 32 (under 60 by f6, peak fold 32 at f8).
+2. Foot at impact: the toe rule pulled the sole ~36 deg past square toward the shin and the boot's
+   built-in turn-out tilted it ~10 deg sideways. Now TOE_K -0.20 (away from the knee) and TOE_TWIST
+   -25 deg about the shin: toes 6 deg from straight down (sideways -0.07), sole-line-to-shin 73-74 deg,
+   sole facing the target, heel 1.18 m (impact ankle IMP_Z 1.115; heel line corrections re-measured).
+3. Landing foot on the standing foot: the retraction swept from his right (+x) across to his left right
+   over the standing foot while the HIPS KEPT TURNING the other way (pelvis -226 -> -435 deg). The way
+   down is now keyed in model space on an arc that goes WITH the hips, round the standing foot 0.42-0.5 m
+   out, landing behind him on the guard spot. The "toes to the floor" rule flipped the foot half a turn
+   when the shin passed vertical (190 deg in one source frame); from the retraction the toes follow the
+   planted foot's line tipped 20 deg down (`rear_line_toe_fwd`).
+Timing: the clip keeps 17/3/20. TIMEWARP now gives the way down (end of active -> plant) 14 output frames
+for 15 source frames and the settle 6 for 9 (sped up uniformly, the leg outran the limit and the limiter's
+lag dragged it across the standing foot). A second rate limit, `RATE_LIMIT_OUT`, runs AFTER the re-timing in
+output frames: 20 deg/frame for the kicking leg, 15 for every other limited bone (owner's choice: hips and
+kicking leg up to 20).
+Proof: least boot gap from impact to idle 0.21 m (f31; centre lines minus 10 cm), feet 0.50 m apart at the
+closest point near the floor, the kicking foot lands flat (heel 0.012 / ball 0.001 m at f33), standing
+foot flat throughout (<= 0.8 cm), final pose = idle frame 1 (0.04 deg, 0.0 cm). No bone over 20 deg/frame;
+only the hips reach 20 (f7, unchanged spin); every non-leg bone <= 15. Pelvis dip in the chamber 3.1 cm
+(check limit 3.0, unchanged by this pass). Tests 223/223. New check: tools/godot/spin_polish.gd.

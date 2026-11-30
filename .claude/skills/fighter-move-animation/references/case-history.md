@@ -153,3 +153,8 @@ and in the arena camera.
   touching the head. Judge kick height against the target's sternum/shoulder bones AND look at it against
   his own body (a 44-deg lean makes chest height read as head height). Keep the line target through the
   hold; fade it while the knee is already folding, not while the leg is straight.
+- D-166 (owner, "landing foot clips the standing foot"): after a spinning kick the hips KEEP turning -
+  key the way down WITH them (an arc round the standing foot), never across against them: against the
+  turn the thigh rolled 30-40 deg/frame and any rate limiter dragged the foot onto the standing foot.
+  Rate-limit in OUTPUT frames after a re-timing, not in the source. "Toes to the floor, square to the
+  shin" flips half a turn when the shin passes vertical - hand over to the planted foot's line first.

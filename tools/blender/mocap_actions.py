@@ -838,8 +838,25 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 wt_ = min(1.0, max(0.0, float(ps[key + "_line_toe"])))
                 dn_ = np.array([0.0, 0.0, -1.0]) - d2 * float(-d2[2])
                 if np.linalg.norm(dn_) > 0.2:
-                    tl_ = _norm(_norm(dn_) - d2 * 0.08)          # D-165: 0.55 bent the ankle ~33 deg past neutral toward the shin (the "broken" foot)
+                    tl_ = _norm(_norm(dn_) - d2 * TOE_K)          # D-165/166: the sole square to the shin (0.55 bent the ankle 33 deg past it)
+                    if TOE_TWIST:
+                        # D-166: turned about the shin so the SOLE's heel->tip line points straight down
+                        # (the bone's toe axis and the sole line differ by the boot's built-in turn-out)
+                        tl_ = np.array(Matrix.Rotation(math.radians(TOE_TWIST), 3, Vector(_norm(d2)))) @ tl_
                     toe = _norm(toe * (1.0 - wt_) + tl_ * wt_)
+                if ps.get(key + "_line_toe_fwd"):
+                    # D-166: on the way down the "toes to the floor" rule turns the foot half a turn when the
+                    # shin passes vertical (190 deg in one frame, smeared into a slow roll by the limiter).
+                    # From the retraction on the toes point the way the planted foot will (the stance's
+                    # flat foot line) square to the shin - continuous while the shin hangs and swings
+                    wf_ = min(1.0, max(0.0, float(ps[key + "_line_toe_fwd"])))
+                    rd_ = rig.dir[sd + "Foot"]
+                    h_ = math.hypot(float(rd_[0]), float(rd_[1]))
+                    ff_ = _norm(np.array([math.sin(yaw) * h_, -math.cos(yaw) * h_, float(rd_[2])]))
+                    # relaxed: the planted foot's line tipped 20 deg toes-down (not forced square to the
+                    # shin - square to a forward-leaning shin turned the toes up)
+                    tf_ = _norm(ff_ + np.array([0.0, 0.0, -0.36]))
+                    toe = _norm(np.array(Vector(toe).slerp(Vector(tf_), wf_, Vector(tf_))))
             for k, n_ in zip(toe_keys, toe_len):
                 P[k] = P[sd + "Foot"] + toe * n_
             P.pop(sd + "Sole", None)
@@ -1385,12 +1402,16 @@ def ease(t, kind="inout"):
 # (the hips and any planted leg: moving them after the solve would slide a foot).
 # "windows" limits a bone to a frame range (the kicking leg only while it is in the air).
 RATE_LIMIT = {}
+# D-166: a second limit applied AFTER the re-timing (TIMEWARP), in OUTPUT frames and output degrees:
+# the source limit cannot know how much each part of the move is sped up. Frame numbers in this
+# config are SOURCE keys; key_action maps them onto the nearest output frame.
+RATE_LIMIT_OUT = {}
 # D-165: clip name -> list of source frame times, one per output frame (see key_action)
 TIMEWARP = {}
 
 
-def _rate_limit(name, n_frames, quats):
-    cfg = RATE_LIMIT.get(name)
+def _rate_limit(name, n_frames, quats, cfg=None):
+    cfg = cfg if cfg is not None else RATE_LIMIT.get(name)
     if not cfg:
         return
     mx = math.radians(cfg["max"])
@@ -1401,12 +1422,16 @@ def _rate_limit(name, n_frames, quats):
         for pre, w_ in cfg.get("windows", {}).items():
             if n.startswith(pre):
                 spans = list(w_) if isinstance(w_, list) else [w_]   # D-159: a list = several ranges (air phases)
-        for lo, hi in spans:
+        for sp_ in spans:
+            lo, hi = sp_[0], sp_[1]
+            # D-166: a span may carry its own limit (lo, hi, deg) - the retraction is re-timed less than
+            # the thrust, so it may turn faster in the source and still stay inside the output limit
+            mx_ = math.radians(sp_[2]) if len(sp_) > 2 else mx
             # D-160: "pin_only" - the contact frames are pinned for these bones only (the striking leg);
             # the arms may be smoothed through them
             po = cfg.get("pin_only")
             pin_this = po is None or any(n.startswith(p_) for p_ in po)
-            _limit_span(q, lo, hi, mx, cfg, n_frames, pin_this)
+            _limit_span(q, lo, hi, mx_, cfg, n_frames, pin_this)
 
 
 def _limit_span(q, lo, hi, mx, cfg, n_frames, pin_this=True):
@@ -1475,6 +1500,15 @@ def key_action(rig, name, poses):
                 out_.append(qa.slerp(qb, fr_))
             nq[n] = out_
         quats = nq
+        cfg_o = RATE_LIMIT_OUT.get(name)
+        if cfg_o:
+            def o_(s_):                                    # source key -> nearest output frame
+                return min(range(len(src)), key=lambda i_: abs(src[i_] - s_))
+            cfg_m = dict(cfg_o)
+            cfg_m["pin"] = tuple(o_(f_) for f_ in cfg_o.get("pin", ()))
+            cfg_m["windows"] = {k_: [(o_(w_[0]), o_(w_[1])) + tuple(w_[2:]) for w_ in v_]
+                                for k_, v_ in cfg_o.get("windows", {}).items()}
+            _rate_limit(name, len(src), quats, cfg_m)
         nh = []
         for t in src:
             i0 = min(int(math.floor(t)), len(hips_) - 1)
@@ -3248,11 +3282,16 @@ def kairo_keys(moves, base, g, S):
         # at hip height in front would need the thigh to swing ~200 deg and the knee to open 134 deg in
         # the 10 frames to the impact: ~25 deg a frame, a snap.) From there the heel drives straight out.
         LINE = []
-        for f_ in range(5, 12):                          # the rise: heel drawn up behind the hip as he turns
+        # D-166 (owner: "a marching knee lift - the shin hangs and the heel only tucks once he is
+        # turning"): the heel now folds up behind him FROM THE START, the thigh staying under the hip,
+        # so the leg is a closed spring before it turns onto the line. The ankle is placed by its
+        # distance from the hip joint and its angle from straight down toward the back of the pelvis.
+        RISE = {5: (0.62, 20.0), 6: (0.50, 36.0), 7: (0.40, 52.0), 8: (0.32, 64.0), 9: (0.28, 74.0), 10: (0.26, 82.0), 11: (0.24, 88.0)}
+        for f_ in range(5, 12):
             h_, b_ = HIPJ[f_], back_of(f_ - 1)
-            r_ = min(1.0, (f_ - 4) / 6.0)
-            bb_ = 0.20 + 0.02 * r_                         # behind the hip from the start: the thigh hangs, knee down
-            pb_ = (h_[0] + b_[0] * bb_, h_[1] + b_[1] * bb_, h_[2] - 0.60 + 0.48 * r_)
+            d_, th_ = RISE[f_]
+            th_ = math.radians(th_)
+            pb_ = (h_[0] + b_[0] * d_ * math.sin(th_), h_[1] + b_[1] * d_ * math.sin(th_), h_[2] - d_ * math.cos(th_))
             on_ = min(1.0, max(0.0, (f_ - 8) / 4.0))          # from f9 the heel comes onto the fight line
             ln_ = (LX, h_[1] + 0.17, h_[2] - 0.02)
             LINE.append((f_ - 1, tuple(pb_[i] + (ln_[i] - pb_[i]) * on_ for i in range(3))))
@@ -3266,7 +3305,7 @@ def kairo_keys(moves, base, g, S):
         # (1.26 on the bone: Chest + 10 cm) and the bottom of its ribs, the hitbox centre (1.2) - with the
         # leg as long as before (0.845 m hip to ankle: knee ~166). The leg points less steeply up because
         # the trunk leans less, not because the knee bends. Held through the hold (it crept up to 1.31).
-        IMP_Z = 1.165                                      # D-165: ankle height that puts the HEEL at ~1.20 with the neutral ankle
+        IMP_Z = 1.115                                      # D-165: ankle height that puts the HEEL at ~1.20 with the neutral ankle
         LVL = 1.0                                          # D-162: share of the shoulder tilt taken out at the impact
         L_IMP = (LX, h23[1] + math.sqrt(0.850 ** 2 - (IMP_Z - h23[2]) ** 2), IMP_Z)   # D-164: 0.850 = leg nearly locked (knee ~174)
         L_IMP2 = (LX, L_IMP[1] + 0.01, IMP_Z + 0.005)
@@ -3288,7 +3327,21 @@ def kairo_keys(moves, base, g, S):
         LINE.append((PF["D"] + 2, L_IMP2))
         for k_, u_ in ((PF["D2"], 0.10), (PF["D2"] + 1, 0.24), (PF["D2"] + 2, 0.40), (PF["D2"] + 3, 0.56), (PF["E1"], 0.70)):
             LINE.append((k_, tuple(L_IMP2[i] + (L_RET[i] - L_IMP2[i]) * u_ for i in range(3))))
-        LINE_W = [(0, 0.0), (PF["A1"], 0.0), (PF["A1"] + 2, 1.0, "io"), (PF["D"], 1.0), (PF["D2"], 1.0), (PF["E1"], 0.0, "io")]
+        # D-166 (owner: "the landing foot comes down on top of the standing foot, the boots clip"): the
+        # way down is keyed in model space too. The retracted foot stays on HIS RIGHT (+x, away from the
+        # standing foot) until it is behind the standing foot, then crosses behind it to the landing
+        # spot (the ankle where the ball sits on its idle spot), so the boots never meet. Measured
+        # standing ankle in this phase: x -0.05..0.12, forward 0.40..0.50.
+        LAND_A = (-0.236, -0.262, 0.117)                                 # right ankle at the plant (measured, f40)
+        # (the retracted ankle at E1 sits about (0.28, 1.04, 0.97): each key is at most ~0.25 m from the last)
+        LINE += [(PF["E1"] + 2, (0.05, 0.95, 0.80)),                     # the hips keep turning: the leg goes WITH them
+                 (PF["E2"], (-0.30, 0.75, 0.62)),                        # round the standing foot on an arc ~0.45 m out
+                 (PF["E2"] + 1, (-0.45, 0.52, 0.48)),
+                 (PF["E2"] + 2, (-0.50, 0.25, 0.36)),                    # level with the standing heel, 0.5 m to its side
+                 (PF["E3"], (-0.42, 0.00, 0.25)),                        # behind it, coming in to the guard spot
+                 (land - 1, (LAND_A[0] + 0.01, LAND_A[1] + 0.01, LAND_A[2] + 0.035), "io"),
+                 (land, LAND_A, "io")]
+        LINE_W = [(0, 0.0), (PF["A1"], 0.0), (PF["A1"] + 2, 1.0, "io"), (PF["D"], 1.0), (PF["L"] - 1, 1.0), (PF["L"] + 1, 0.0, "io")]
         # knee: under the hip and a little in front of the pelvis while he turns (knee_body), then down
         # toward the floor on the line's plane (away from the target and down) while the heel drives out
         KNEE_BODY = [(0, 0.0)]
@@ -3307,15 +3360,16 @@ def kairo_keys(moves, base, g, S):
             "lead_toe": toe_tr, "lead_heel": track(LHEEL), "lead_foot": lead_mark,
             "rear_foot": rear_mark, "rear_foot_abs": rear_abs,
             "rear_toe_down": 1.0, "hands_turn": sh0,
-            "rear_knee_zero_twist": [(0, 0.0), (PF["A1"], 0.0), (PF["B1"], 1.0, "io"), (PF["E2"], 1.0), (land - 2, 0.0, "io")],
+            "rear_knee_zero_twist": [(0, 0.0), (PF["A1"], 0.0), (PF["B1"], 1.0, "io"), (PF["E1"] + 1, 1.0), (land - 1, 0.0, "io")],   # D-166: handed over over 8 keys (3 rolled the thigh 40 deg/frame)
             "rear_free_roll": 1.0, "rear_toe_knee": 1.0,
             "rear_flat_w": [(0, 0.0), (PF["E2"], 0.0), (land - 1, 1.0, "io")],
-            "rear_hinge": [(0, 0.0), (PF["E2"], 0.0), (land - 2, 1.0, "io")],
+            "rear_hinge": [(0, 0.0), (PF["E1"] + 1, 0.0), (land - 1, 1.0, "io")],
             "rear_knee_front": [(0, 0.0), (PF["A1"], 0.0), (PF["B1"], 1.0, "io"), (PF["C1"], 1.0), (PF["C2"], 0.0, "io")],
             "rear_abs_turn": ABST, "abs_turn_ref": pel0,
             "rear_line": LINE, "rear_line_w": LINE_W, "rear_line_hint": LINE_HINT, "rear_line_vec": LINE_VEC,
             "rear_knee_body": KNEE_BODY,
-            "rear_line_toe": [(0, 0.0), (PF["A1"] + 1, 0.0), (PF["B1"], 1.0, "io"), (PF["E1"], 1.0), (PF["E2"], 0.0, "io")],
+            "rear_line_toe": [(0, 0.0), (PF["A1"] + 1, 0.0), (PF["B1"], 1.0, "io"), (PF["E1"], 1.0), (PF["E2"] + 1, 1.0), (PF["L"], 0.0, "io")],
+            "rear_line_toe_fwd": [(0, 0.0), (PF["E1"], 0.0), (PF["E1"] + 2, 1.0, "io"), (PF["L"] - 1, 1.0), (PF["L"], 0.0, "io")],
             "rear_reach": 0.9995,                                           # ~12 deg of knee bend at full extension (165-178 deg)
             "rear_heel": [(0, base.get("rear_heel", 0.012)), (PF["A1"], 0.03, "io"), (land, 0.012), (T - 1, base.get("rear_heel", 0.012))],
             "rear_toe": [(0, base["rear_toe"]), (PF["A1"], base["rear_toe"]), (land - 1, curve(land, rtoe_tr))] + [e for e in rtoe_tr if e[0] >= land],
@@ -3841,8 +3895,10 @@ LAND_DRIFT = {}
 RLAND_DRIFT = {40: (-0.037, -0.027), 41: (-0.031, -0.026), 42: (-0.025, -0.025), 43: (-0.019, -0.022), 44: (-0.013, -0.02), 45: (-0.008, -0.015), 46: (-0.004, -0.011), 47: (-0.001, -0.007), 48: (0.001, -0.005), 49: (0.003, -0.004)}
 RB_SX, RB_SY = 1.0, -1.0
 HEEL_SKIP = ()
-HEEL_FIX_X = {14: -0.0144, 15: 0.014, 16: 0.0076, 17: 0.006, 18: 0.0108, 19: 0.0232, 20: 0.118, 21: 0.0788, 22: 0.0296, 13: 0.0916}   # D-164: frame -> sideways (model x) correction, the heel on a line parallel to the fight line
-HEEL_FIX = {14: (0.0058, -0.0127), 15: (0.0024, -0.0038), 16: (-0.0023, 0.0077), 17: (-0.004, 0.014), 18: (-0.0013, 0.0087), 19: (0.0128, -0.0261), 20: (0.1005, -0.2539), 21: (0.0674, -0.1569), 22: (0.0243, -0.0561)}   # D-164: frame -> (forward, height) added to the kicking ankle so the HEEL runs a straight line          # D-159: the rear foot's ankle-to-ball offset in its mark axes (measured)
+TOE_TWIST = -25.0  # D-166: degrees about the shin (sign by measurement)
+TOE_K = -0.20     # D-166: bone-toe pull along the shin (- = away from the knee); sole ~square to the shin at -0.45
+HEEL_FIX_X = {14: -0.0692, 15: -0.032, 16: -0.0228, 17: -0.006, 18: 0.01, 19: 0.032, 20: 0.1316, 21: 0.084, 22: 0.0304, 13: 0.036}   # D-164: frame -> sideways (model x) correction, the heel on a line parallel to the fight line
+HEEL_FIX = {14: (0.0017, -0.0001), 15: (-0.0014, 0.0075), 16: (-0.0072, 0.0222), 17: (-0.0076, 0.0248), 18: (-0.004, 0.0168), 19: (0.0128, -0.026), 20: (0.1015, -0.2572), 21: (0.0677, -0.1578), 22: (0.0248, -0.0577)}   # D-164: frame -> (forward, height) added to the kicking ankle so the HEEL runs a straight line          # D-159: the rear foot's ankle-to-ball offset in its mark axes (measured)
 SPIN_DRIFT = {2: (-0.0, 0.003), 3: (0.0, 0.003), 4: (0.001, 0.002), 5: (-0.003, 0.003), 6: (-0.012, 0.004), 7: (-0.016, 0.004), 8: (-0.022, 0.004), 9: (-0.034, 0.001), 10: (-0.052, -0.008), 11: (-0.061, -0.017), 12: (-0.066, -0.028), 13: (-0.072, -0.041), 14: (-0.073, -0.044), 15: (-0.074, -0.048), 16: (-0.074, -0.052), 17: (-0.074, -0.056), 18: (-0.074, -0.06), 19: (-0.077, -0.062), 20: (-0.074, -0.066), 21: (-0.073, -0.069), 22: (-0.071, -0.072), 23: (-0.069, -0.075), 24: (-0.068, -0.077), 25: (-0.067, -0.08), 26: (-0.066, -0.082), 27: (-0.064, -0.083), 28: (-0.057, -0.09), 29: (-0.049, -0.095), 30: (-0.038, -0.097), 31: (-0.029, -0.101), 32: (-0.02, -0.101), 33: (-0.009, -0.102), 34: (-0.0, -0.098), 35: (0.009, -0.092), 36: (0.018, -0.085), 37: (0.019, -0.075), 38: (0.03, -0.064), 39: (0.032, -0.052), 40: (0.033, -0.039), 41: (0.031, -0.034), 42: (0.029, -0.025), 43: (0.024, -0.017), 44: (0.02, -0.014), 45: (0.014, -0.006), 46: (0.008, -0.001), 47: (0.004, 0.002), 48: (0.0, 0.004), 49: (-0.001, 0.004)}
 # frames are output frames - 1 (keys): the kicking (right) leg is smoothed only while it is off
 # the floor (keys 2..34: lift-off to landing, both ends exact), the contact pose is kept
@@ -3850,7 +3906,14 @@ RATE_LIMIT["KAIRO_KICK_SPIN_01"] = {"max": 14.0, "pin": (22, 23, 24), "pin_only"
                                     "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot"),
                                     # D-160: the kicking leg only while it is in the air (keys 2..39; it is planted on
                                     # its guard mark from key 39, which stays pinned); the standing leg never
-                                    "windows": {"RightUpperLeg": (2, 39), "RightLowerLeg": (2, 39), "RightFoot": (2, 39)}}
+                                    # D-166: the way down may turn 16 deg/source frame (the recovery is sped up only x1.19)
+                                    "windows": {"RightUpperLeg": [(2, 26), (26, 39, 16.0)], "RightLowerLeg": [(2, 26), (26, 39, 16.0)], "RightFoot": [(2, 26), (26, 39, 16.0)]}}
+# D-166: the output limit (owner: hips and kicking leg up to 20 deg/frame, everything else 15; no pops).
+# The hips and the standing leg are left to the solver (their measured peaks are inside the limit).
+RATE_LIMIT_OUT["KAIRO_KICK_SPIN_01"] = {"max": 15.0, "pin": (22, 23, 24), "pin_only": ("RightUpperLeg", "RightLowerLeg", "RightFoot"),
+                                        "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "LeftToeBase"),
+                                        "windows": {"RightUpperLeg": [(2, 39, 20.0)], "RightLowerLeg": [(2, 39, 20.0)],
+                                                    "RightFoot": [(2, 39, 20.0)], "RightToeBase": [(2, 39, 20.0)]}}
 
 # frames after the contact -> how far the body is carried on (+) or thrown back (-); see `_impact`
 IMPACT_WAVE = {1: 1.0, 2: 0.6, 3: -0.35, 4: -0.6, 5: -0.3, 6: 0.1}
@@ -5277,6 +5340,8 @@ def build(rig_obj, moves, fid, height, clip_dir):
                 S_, Ac_, R_ = int(rm["startup"]), int(rm["active"]), int(rm["recovery"])
                 n_out = S_ + Ac_ - 1 + R_                     # poses in a keyed move (keyed_move: total)
                 a0s, a1s, Ts = 22.0, 24.0, 48.0
+                lands = 39.0                                  # the plant key (PF["L"]) in the source
+                RET_OUT = max(1, min(int(R_) - 3, round((R_) * 0.70)))   # output frames from end of active to the plant
                 o0, o1 = S_ - 1, S_ + Ac_ - 2
                 tw = []
                 for o in range(n_out):
@@ -5284,8 +5349,12 @@ def build(rig_obj, moves, fid, height, clip_dir):
                         tw.append(o * a0s / max(1, o0))
                     elif o <= o1:
                         tw.append(a0s + (o - o0) * (a1s - a0s) / max(1, o1 - o0))
+                    elif o <= o1 + RET_OUT:
+                        # D-166: the way down keeps (almost) its built speed - sped up it outran the limit and
+                        # the leg lagged its path onto the standing foot; the settle after the plant is quicker
+                        tw.append(a1s + (o - o1) * (lands - a1s) / RET_OUT)
                     else:
-                        tw.append(a1s + (o - o1) * (Ts - a1s) / max(1, n_out - 1 - o1))
+                        tw.append(lands + (o - o1 - RET_OUT) * (Ts - lands) / max(1, n_out - 1 - o1 - RET_OUT))
                 TIMEWARP[F + rm["animation"][rm["animation"].find("_"):]] = tw
                 print("[timewarp] %s 49 -> %d frames (impact frame %d)" % (F + rm["animation"][rm["animation"].find("_"):], n_out, o0 + 1))
         for mv_key, tracks in kairo_keys(moves_src, base_ps, dict(g_hand, feet=g_foot), S_fit).items():
