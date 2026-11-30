@@ -3720,3 +3720,14 @@ standing foot (heel <= 0.9 cm, ball <= 0.4 cm, legs >= 10.0 cm) and recovery han
 
 Still weak: from the rear three-quarter a shallow line remains where the glute meets the thigh at full
 extension (no corrective shape key yet); the right toe tip dips 1.05 cm into the floor at f3 (lift-off).
+
+## D-163 (2026-11-30): spin kick - deformed face at the impact (owner: "why is his head deformed now")
+
+Cause: the chin, jaw and lower face skin were weighted partly to Neck (up to 49 %) and, since D-160's
+collar fix, to Chest (up to 56 %). D-162 turned the head ~95 deg on the chest at the impact, so the
+lower face stayed with the chest and smeared sideways into the collar (nose and mouth pulled out of
+shape; also slightly visible at rest from the side).
+Fix: `import_rigged.py` HEAD_RIGID - skin-coloured vertices within 17 cm of the head joint, down to
+8.5 cm under it, follow the Head bone alone, blending back over 3 cm (133 vertices); the neck below
+still bends. Chin raised 8 deg at the impact so the mouth clears the high collar. Faces checked on the
+spin kick (f1, f18, f23, f27) and on the heavy punch, uppercut and ultimate. Tests 223/223.

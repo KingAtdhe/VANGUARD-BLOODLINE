@@ -431,6 +431,57 @@ def glute_ride(co_, W, idx, B, spec):
 
 COLLAR_TO_CHEST = {"kairo": {"radius": 0.11, "low": 0.6, "high": 0.25}}
 
+# D-163 (owner: "why is his head deformed now"): the chin and jaw skin carried Neck and (after the
+# collar fix) up to 56 % Chest weight; with the head turned ~95 deg on the chest at the spin kick's
+# impact the lower face stayed with the chest and smeared sideways into the collar. Skin-coloured
+# vertices of the face down to `chin` m under the head joint follow the head alone; a `fade` m band
+# under that blends back to the existing weights (the visible neck still bends).
+HEAD_RIGID = {"kairo": {"radius": 0.17, "chin": 0.085, "fade": 0.03}}
+
+
+def vertex_base_colour(body, n):
+    """Mean base-colour texel per vertex (None if no colour map)."""
+    me = body.data
+    img = None
+    for nd in me.materials[0].node_tree.nodes:
+        if nd.type == "TEX_IMAGE" and nd.image is not None:
+            for l in nd.outputs[0].links:
+                if l.to_socket.name == "Base Color":
+                    img = nd.image
+    if img is None or me.uv_layers.active is None:
+        return None
+    w_, h_ = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h_, w_, img.channels)
+    col = np.zeros((n, 3))
+    cnt = np.zeros(n)
+    uv = me.uv_layers.active.data
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            u, v = uv[li].uv
+            vi = me.loops[li].vertex_index
+            col[vi] += px[min(h_ - 1, int((v % 1.0) * h_)), min(w_ - 1, int((u % 1.0) * w_)), :3]
+            cnt[vi] += 1
+    return col / np.maximum(cnt, 1)[:, None]
+
+
+def head_rigid(body, co_, W, idx, B, spec):
+    col = vertex_base_colour(body, len(co_))
+    hd = idx.get("Head")
+    if col is None or hd is None:
+        print("[rigged] head rigid: skipped")
+        return W
+    hj = np.array(B["Head"][0], float)
+    skin = (col[:, 0] > 0.35) & (col[:, 0] > col[:, 2] + 0.10) & (col[:, 1] > col[:, 2]) & (col[:, 0] > col[:, 1])
+    d = np.linalg.norm(co_ - hj, axis=1)
+    below = hj[2] - co_[:, 2]                                 # + = under the head joint
+    t = np.clip((spec["chin"] + spec["fade"] - below) / spec["fade"], 0.0, 1.0)   # 1 down to the chin, 0 past the fade
+    sel = skin & (d < spec["radius"]) & (t > 0.0) & (W[:, hd] < 0.999)
+    for i in np.where(sel)[0]:
+        W[i, :] *= (1.0 - t[i])
+        W[i, hd] += t[i]
+    print(f"[rigged] head rigid: {int(sel.sum())} face/jaw skin vertices onto the head")
+    return W
+
 
 def joint_blend(body, co_, W, idx, B, spec):
     """Spread the hand-over between two bones round a joint (JOINT_BLEND)."""
@@ -784,6 +835,8 @@ def main():
             W[sel, idx["Neck"]] -= mv_
             W[sel, idx["Chest"]] += mv_
             print(f"[rigged] collar: {int(sel.sum())} vertices, {float(mv_.mean()) if sel.any() else 0.0:.2f} mean neck weight moved to the chest")
+        if fid in HEAD_RIGID:
+            W = head_rigid(body, co_, W, idx, B, HEAD_RIGID[fid])
         orphan = W.sum(1) <= 1e-6
         W[orphan, idx["Hips"]] = 1.0
         # top 4, drop dust, normalise

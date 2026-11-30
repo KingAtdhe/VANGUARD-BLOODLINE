@@ -3262,7 +3262,7 @@ def kairo_keys(moves, base, g, S):
             "_feet_abs": (PF["A1"], land - 1),
             "pelvis": track(PELV), "shoulders": track(SHO), "head_turn": head_turn,
             # the head turns on a straight neck (no drop into the shoulders): neck less craned at the impact
-            "chin": [(0, chin0), (PF["C1"], chin0 + 0.0, "io"), (PF["D"], chin0 - 5.0), (PF["D2"], chin0 - 5.0), (PF["E2"], chin0 + 2.0, "io"), (T - 1, chin0, "io")],
+            "chin": [(0, chin0), (PF["C1"], chin0 + 0.0, "io"), (PF["D"], chin0 - 13.0), (PF["D2"], chin0 - 13.0), (PF["E2"], chin0 + 2.0, "io"), (T - 1, chin0, "io")],
             "neck": [(0, neck0), (PF["C1"], neck0 - 4.0), (PF["D"], neck0 - 30.0), (PF["D2"], neck0 - 30.0), (PF["E2"], neck0 - 2.0, "io"), (T - 1, neck0, "io")],
             "hips": [(PF[k], (hips0 + HIPS[k], 0), EASE[k]) if k in EASE else (PF[k], (hips0 + HIPS[k], 0)) for k in PF if k in HIPS],
             "hips_x": track(HIPX), "pelvis_h": [(0, ph0), (1, PLV, "out")] + [e for e in track(PH) if e[0] >= PF["A1"]], "trunk": track(TRUNK), "curl": track(CURL),
