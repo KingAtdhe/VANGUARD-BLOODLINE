@@ -838,7 +838,7 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 wt_ = min(1.0, max(0.0, float(ps[key + "_line_toe"])))
                 dn_ = np.array([0.0, 0.0, -1.0]) - d2 * float(-d2[2])
                 if np.linalg.norm(dn_) > 0.2:
-                    tl_ = _norm(_norm(dn_) - d2 * 0.55)
+                    tl_ = _norm(_norm(dn_) - d2 * 0.08)          # D-165: 0.55 bent the ankle ~33 deg past neutral toward the shin (the "broken" foot)
                     toe = _norm(toe * (1.0 - wt_) + tl_ * wt_)
             for k, n_ in zip(toe_keys, toe_len):
                 P[k] = P[sd + "Foot"] + toe * n_
@@ -1385,6 +1385,8 @@ def ease(t, kind="inout"):
 # (the hips and any planted leg: moving them after the solve would slide a foot).
 # "windows" limits a bone to a frame range (the kicking leg only while it is in the air).
 RATE_LIMIT = {}
+# D-165: clip name -> list of source frame times, one per output frame (see key_action)
+TIMEWARP = {}
 
 
 def _rate_limit(name, n_frames, quats):
@@ -1453,6 +1455,34 @@ def key_action(rig, name, poses):
             basis = rest[n][:3, :3].T @ rest[p][:3, :3] @ Wp.T @ W
             quats.setdefault(n, []).append(Matrix(basis.tolist()).to_quaternion())
     _rate_limit(name, len(poses), quats)
+    hips_ = [pose.hips for pose in poses]
+    if name in TIMEWARP:
+        # D-165: the move re-timed AFTER it is built and smoothed (owner: "he needs to do it faster"):
+        # every output frame samples the finished motion at a source time - quaternions slerped,
+        # the hips' translation interpolated - so the shapes (straight heel line, planted foot,
+        # chamber) stay exactly as built and only the timing changes.
+        src = TIMEWARP[name]
+        nq = {}
+        for n, q in quats.items():
+            out_ = []
+            for t in src:
+                i0 = min(int(math.floor(t)), len(q) - 1)
+                i1 = min(i0 + 1, len(q) - 1)
+                fr_ = t - i0
+                qa, qb = q[i0], q[i1].copy()
+                if qa.dot(qb) < 0.0:
+                    qb.negate()
+                out_.append(qa.slerp(qb, fr_))
+            nq[n] = out_
+        quats = nq
+        nh = []
+        for t in src:
+            i0 = min(int(math.floor(t)), len(hips_) - 1)
+            i1 = min(i0 + 1, len(hips_) - 1)
+            fr_ = t - i0
+            nh.append(np.asarray(hips_[i0]) * (1.0 - fr_) + np.asarray(hips_[i1]) * fr_)
+        hips_ = nh
+        poses = [poses[min(int(round(t)), len(poses) - 1)] for t in src]
     for f, pose in enumerate(poses):
         for n in rig.names:
             pb = obj.pose.bones[n]
@@ -1464,7 +1494,7 @@ def key_action(rig, name, poses):
                 pb.rotation_quaternion = quats[n][f]
                 if n == "Hips":
                     # translation of the head in the bone's rest frame
-                    pb.location = Vector((rest[n][:3, :3].T @ (pose.hips - rest[n][:3, 3])).tolist())
+                    pb.location = Vector((rest[n][:3, :3].T @ (hips_[f] - rest[n][:3, 3])).tolist())
                 pb.keyframe_insert("rotation_quaternion", frame=f)
             if n in ("Root", "Hips"):
                 pb.keyframe_insert("location", frame=f)
@@ -3236,7 +3266,7 @@ def kairo_keys(moves, base, g, S):
         # (1.26 on the bone: Chest + 10 cm) and the bottom of its ribs, the hitbox centre (1.2) - with the
         # leg as long as before (0.845 m hip to ankle: knee ~166). The leg points less steeply up because
         # the trunk leans less, not because the knee bends. Held through the hold (it crept up to 1.31).
-        IMP_Z = 1.20
+        IMP_Z = 1.165                                      # D-165: ankle height that puts the HEEL at ~1.20 with the neutral ankle
         LVL = 1.0                                          # D-162: share of the shoulder tilt taken out at the impact
         L_IMP = (LX, h23[1] + math.sqrt(0.850 ** 2 - (IMP_Z - h23[2]) ** 2), IMP_Z)   # D-164: 0.850 = leg nearly locked (knee ~174)
         L_IMP2 = (LX, L_IMP[1] + 0.01, IMP_Z + 0.005)
@@ -3810,9 +3840,9 @@ RH_LAND = 0.07
 LAND_DRIFT = {}
 RLAND_DRIFT = {40: (-0.037, -0.027), 41: (-0.031, -0.026), 42: (-0.025, -0.025), 43: (-0.019, -0.022), 44: (-0.013, -0.02), 45: (-0.008, -0.015), 46: (-0.004, -0.011), 47: (-0.001, -0.007), 48: (0.001, -0.005), 49: (0.003, -0.004)}
 RB_SX, RB_SY = 1.0, -1.0
-HEEL_SKIP = (20,)
-HEEL_FIX_X = {14: 0.0208, 15: 0.0288, 16: 0.02, 17: 0.0108, 18: 0.0108, 19: 0.0196, 20: 0.066, 21: 0.0824, 22: 0.0364, 13: 0.0896}   # D-164: frame -> sideways (model x) correction, the heel on a line parallel to the fight line
-HEEL_FIX = {14: (0.0101, -0.024), 15: (0.0049, -0.0106), 16: (0.0009, -0.0009), 17: (-0.0002, 0.0036), 18: (0.0025, -0.002), 19: (0.0155, -0.0335), 20: (0.069, -0.166), 21: (0.0722, -0.1701), 22: (0.0297, -0.0704)}   # D-164: frame -> (forward, height) added to the kicking ankle so the HEEL runs a straight line          # D-159: the rear foot's ankle-to-ball offset in its mark axes (measured)
+HEEL_SKIP = ()
+HEEL_FIX_X = {14: -0.0144, 15: 0.014, 16: 0.0076, 17: 0.006, 18: 0.0108, 19: 0.0232, 20: 0.118, 21: 0.0788, 22: 0.0296, 13: 0.0916}   # D-164: frame -> sideways (model x) correction, the heel on a line parallel to the fight line
+HEEL_FIX = {14: (0.0058, -0.0127), 15: (0.0024, -0.0038), 16: (-0.0023, 0.0077), 17: (-0.004, 0.014), 18: (-0.0013, 0.0087), 19: (0.0128, -0.0261), 20: (0.1005, -0.2539), 21: (0.0674, -0.1569), 22: (0.0243, -0.0561)}   # D-164: frame -> (forward, height) added to the kicking ankle so the HEEL runs a straight line          # D-159: the rear foot's ankle-to-ball offset in its mark axes (measured)
 SPIN_DRIFT = {2: (-0.0, 0.003), 3: (0.0, 0.003), 4: (0.001, 0.002), 5: (-0.003, 0.003), 6: (-0.012, 0.004), 7: (-0.016, 0.004), 8: (-0.022, 0.004), 9: (-0.034, 0.001), 10: (-0.052, -0.008), 11: (-0.061, -0.017), 12: (-0.066, -0.028), 13: (-0.072, -0.041), 14: (-0.073, -0.044), 15: (-0.074, -0.048), 16: (-0.074, -0.052), 17: (-0.074, -0.056), 18: (-0.074, -0.06), 19: (-0.077, -0.062), 20: (-0.074, -0.066), 21: (-0.073, -0.069), 22: (-0.071, -0.072), 23: (-0.069, -0.075), 24: (-0.068, -0.077), 25: (-0.067, -0.08), 26: (-0.066, -0.082), 27: (-0.064, -0.083), 28: (-0.057, -0.09), 29: (-0.049, -0.095), 30: (-0.038, -0.097), 31: (-0.029, -0.101), 32: (-0.02, -0.101), 33: (-0.009, -0.102), 34: (-0.0, -0.098), 35: (0.009, -0.092), 36: (0.018, -0.085), 37: (0.019, -0.075), 38: (0.03, -0.064), 39: (0.032, -0.052), 40: (0.033, -0.039), 41: (0.031, -0.034), 42: (0.029, -0.025), 43: (0.024, -0.017), 44: (0.02, -0.014), 45: (0.014, -0.006), 46: (0.008, -0.001), 47: (0.004, 0.002), 48: (0.0, 0.004), 49: (-0.001, 0.004)}
 # frames are output frames - 1 (keys): the kicking (right) leg is smoothed only while it is off
 # the floor (keys 2..34: lift-off to landing, both ends exact), the contact pose is kept
@@ -5235,8 +5265,31 @@ def build(rig_obj, moves, fid, height, clip_dir):
     # ---- Kairo: every attack built pose to pose on his stance blueprint
     # (D-084), replacing the research captures above. See kairo_keys().
     if fid == "kairo" and fitted:
-        for mv_key, tracks in kairo_keys(moves, base_ps, dict(g_hand, feet=g_foot), S_fit).items():
-            mv = moves[mv_key]
+        # D-165: the spinning back kick is BUILT on its D-164 timing (23/3/24: every key, the straight heel
+        # line and the planted pivot were measured on that timeline) and then re-timed to the move's
+        # real frame data by TIMEWARP in key_action
+        SRC_FH = {"startup": 23, "active": 3, "recovery": 24}
+        moves_src = dict(moves)
+        if "FORWARD_HEAVY" in moves:
+            moves_src["FORWARD_HEAVY"] = dict(moves["FORWARD_HEAVY"], **SRC_FH)
+            rm = moves["FORWARD_HEAVY"]
+            if (rm["startup"], rm["active"], rm["recovery"]) != (23, 3, 24):
+                S_, Ac_, R_ = int(rm["startup"]), int(rm["active"]), int(rm["recovery"])
+                n_out = S_ + Ac_ - 1 + R_                     # poses in a keyed move (keyed_move: total)
+                a0s, a1s, Ts = 22.0, 24.0, 48.0
+                o0, o1 = S_ - 1, S_ + Ac_ - 2
+                tw = []
+                for o in range(n_out):
+                    if o <= o0:
+                        tw.append(o * a0s / max(1, o0))
+                    elif o <= o1:
+                        tw.append(a0s + (o - o0) * (a1s - a0s) / max(1, o1 - o0))
+                    else:
+                        tw.append(a1s + (o - o1) * (Ts - a1s) / max(1, n_out - 1 - o1))
+                TIMEWARP[F + rm["animation"][rm["animation"].find("_"):]] = tw
+                print("[timewarp] %s 49 -> %d frames (impact frame %d)" % (F + rm["animation"][rm["animation"].find("_"):], n_out, o0 + 1))
+        for mv_key, tracks in kairo_keys(moves_src, base_ps, dict(g_hand, feet=g_foot), S_fit).items():
+            mv = moves_src[mv_key]
             A[F + mv["animation"][mv["animation"].find("_"):]] = keyed_move(mv, tracks)
         if os.environ.get("KAIRO_MOCAP_RIFT"):
             # D-120: Rift Break is keyed again, to the owner's axe-kick reference
@@ -5400,6 +5453,6 @@ def build(rig_obj, moves, fid, height, clip_dir):
     for name, poses in A.items():
         acts[name] = key_action(rig, name, poses)
         if rig.fingers:
-            key_fingers(rig, acts[name], hand_curls(fid, name[len(F) + 1:], len(poses)))
+            key_fingers(rig, acts[name], hand_curls(fid, name[len(F) + 1:], len(TIMEWARP.get(name, poses))))
     LAST_BUILD["rig"], LAST_BUILD["poses"] = rig, A        # for pose_check.report
     return acts

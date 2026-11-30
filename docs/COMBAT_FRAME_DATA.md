@@ -171,3 +171,8 @@ limit, pushback, and no move being plus enough to link into itself.
   height at <= 15 deg/frame needs 10 frames), now 23/3/24; the 0.38 m switch-hop travel of D-159 is
   removed (he plants the kicking foot straight into his guard). Damage, hitbox, hitstun and blockstun
   unchanged.
+
+### D-165 (2026-11-30)
+
+- Kairo's Spinning Back Kick (forward + Heavy): 23/3/24 -> 17/3/20 (owner: "he needs to do it faster").
+  Damage, hitbox, hitstun and blockstun unchanged; no travel.

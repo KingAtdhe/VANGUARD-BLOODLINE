@@ -3749,3 +3749,19 @@ Changes (`mocap_actions.py` FORWARD_HEAVY):
 Kept: chamber standing foot (heel <= 0.9 cm, ball <= 0.4 cm, legs >= 10.3 cm), heel 1.18 m, lean 31,
 recovery hand-over 3.5 deg / 0.5 cm, rear arm moving (elbow <= 144), every bone <= 14.8 deg/frame,
 centre of mass 0.1 cm from the standing foot. Tests 223/223.
+
+## D-165 (2026-11-30): spin back kick - kicking foot fixed, kick faster (owner: "his foot is broken, he needs to do it faster")
+
+Foot: the D-161 toe rule drew the toes back toward the shin by 0.55 of the shin direction; measured
+on the sole, the ankle sat ~33 deg past neutral toward the shin through the whole chamber, thrust and
+hold (sole-to-shin 28-29 deg; neutral 62) - the boot looked folded at the ankle. Now 0.08: 54-59 deg,
+still heel-first with the sole to the target. The heel moved with it, so the impact ankle is 1.165 m
+(heel 1.19) and the straight-line heel corrections were re-measured (within 0.3 cm, f20 key restored).
+Speed (balance change): startup 23 -> 17, recovery 24 -> 20 (active 3, damage, hitbox, stun unchanged;
+the kick lands 6 frames sooner and he recovers 4 frames sooner). The move is still built on its 23/3/24
+timeline - every key, the straight heel line and the planted pivot were measured on it - and then
+re-timed in `key_action` (TIMEWARP: rotations slerped, hips interpolated at the source times), so the
+shapes are unchanged and only the timing is faster (spin and thrust x1.37, recovery x1.25).
+Cost: up to 20 deg/frame on the hips and kicking leg during the spin and thrust (the D-160 limit of 15
+was for the slower kick), 17.6 in the recovery. Everything else passes: standing heel <= 0.9 cm, ball
+<= 0.4 cm, legs >= 10.5 cm, knee 176, heel 1.19 m, hand-over 3.5 deg / 0.5 cm. Tests 223/223.
