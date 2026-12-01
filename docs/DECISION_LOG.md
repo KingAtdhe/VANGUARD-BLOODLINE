@@ -3823,3 +3823,37 @@ the toes per leg (`lead_knees` / `rear_knees`), lead fist 28 cm in front of the 
 rear fist by the jaw; chest 45 deg side-on. Feet stay 0.53 m apart (the stance every move is keyed on).
 The jump landing (a deliberate squat, D-131) now settles into the stance over the 9-frame move blend.
 SPIN_DRIFT re-measured for the new lead-foot angle. New check: tools/godot/idle_check.gd.
+
+## D-168 (2026-12-01): move-quality pass 1 - audit of every Kairo clip; counter hook and leg sweep rebuilt
+
+Audit (tools/godot/move_audit.gd + every-frame sheets from 3 cameras + joint close-ups + kick_body.gd, scored
+by five independent reviewer agents against the owner's checklist; spin kick ~8.5 as the bar): all 37 clips,
+worst first: counter hook 2.0, leg sweep 3.5, rising uppercut 3.5 ... high block 7.5. Shared problems:
+forearm/wrist roll flips of 100-177 deg in one frame on most attacks, thighs pinched (0.84-0.89) and legs
+touching in most kicks, frozen holds, floating/tiptoe and skating feet.
+
+Counter hook (ATTACK_COUNTER_HOOK_01): it ended with both fists crossed above the head (an uppercut idea
+from D-147) with a 47 cm fist jump and the active frames after the reach. Now a REAR HOOK fired from inside
+the slip-counter (hit_resolver starts it on the catch frame, so frame 1 is the slip's held pose, within
+9.7-11 deg of slip f11-f13, `_blend_in=0`): the chain starts on frame 1 (legs, rear heel pivot on the ball,
+hips, chest a frame later, then the elbow - new `<key>_elbow_up` channel - and the fist), the fist sweeps flat
+at chin height to the centre line (elbow 1.31 m, wrist 1.33 m), peak f6, 95 % reach f5-f8, lead fist at the
+chin as the guard, the generic impact recoil cut to 0.35 (it pulled the head-relative fist back), ends exactly
+on idle frame 1. Reviewer: 8.5.
+Exceptions recorded: the hooking arm turns 30 deg/frame over the 5-frame snap (about 140 deg of arm turn
+between the slip's loaded fist and the contact; 15 deg/frame cannot fit the 5-frame startup); the centre of
+mass is 12.5 cm off the support on f2 only (the first frame out of the slip's sit-back).
+
+Leg sweep (KICK_SWEEP_01): the rear leg was dragged straight under the hips in two frames and held like a
+poke; the lead hand opened; the feet floated; the planted foot slid 11 cm; the boots passed through each
+other. Root causes beyond the keys: the hips were grounded on the LOWEST foot, so a low or pointed sweeping
+foot lifted or dropped the whole body 8-13 cm a frame (now `_air` - hips from pelvis_h, the lead foot on its
+mark); the standing foot turned about the ankle, not the ball (new `<key>_toe_pivot`: solve_leg keeps the ball
+still while the foot turns). Now: a 27 cm drop onto the bent lead leg (f1-f8), the rear foot lifts and slides
+out (f7-f8), the straight leg snaps round a flat arc 3-6 cm off the floor from his rear side into the ankles
+(f8-f11), hooks on past the centre line and comes straight back round the outside, sets down vertically on
+its own spot; the lead foot pivots on its ball; guard up with closed fists (HANDS kairo sweep 1.0). Frame data
+8/3/20 -> 10/3/18 (total 30 unchanged) to give the drop its own beat. Reviewer: 8.0 (not done: leg gap 0.083,
+thigh 0.89, the sweeping foot turns 30 deg at f14 and bobs on the way back). Exception: the sweeping leg up to
+30 deg/frame through its 3-frame arc.
+Only these two clips changed (move_audit on all clips before/after). Tests 223/223.

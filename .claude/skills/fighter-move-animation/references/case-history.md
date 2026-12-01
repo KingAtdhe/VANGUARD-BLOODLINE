@@ -162,3 +162,8 @@ and in the arena camera.
   RHYTHM is wrong - a single slow sine over the whole loop reads as a still pose. Give the idle a beat
   (1.2-1.6 s bounce), offset secondary waves, keep the head steadier than the hips, let the hands trail.
   Measure the idle as the game plays it (gameplay_audit.gd csv) before assuming the clip is not used.
+- D-168 (owner's full checklist): a grounded keyed move stands on its LOWEST foot - a sweeping or kicking foot
+  near the floor (or pointed toes) takes over and bounces the body; set `_air` for such moves. A standing foot
+  that turns must pivot on its ball (`<key>_toe_pivot`). Fists placed relative to the head move with every trunk
+  recoil (`_impact`) - holds that "drift" are usually the recoil, not the hand keys. A follow-up fired from
+  inside another move starts on that move's pose (`_blend_in=0`), not the guard.
