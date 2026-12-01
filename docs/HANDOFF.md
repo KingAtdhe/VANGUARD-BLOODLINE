@@ -1,8 +1,9 @@
 # Handoff — continue from here in a new session
 
-Branch: `arena-severed-line`, last work: D-144 (2026-11-28). Read `CLAUDE.md` first (it now has a standing rule: every animation
+Branch: `arena-severed-line`, last work: D-169 (2026-12-01). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-01, D-169): move-quality pass 2 - leg sweep finished (8.5, done), rising uppercut rebuilt (3.5 -> 8.5, done), heavy punch rebuilt (4.0 -> 8.5, done); only those three clips changed (move_audit before/after). New: tools/godot/limb_trace.gd (per-frame reach and joint bend: a straight limb whose target leaves the reach snaps), `<key>_elbow_fwd` channel. Next (owner says "continue"): rising front kick (ATTACK_BODY_HOOK_01, 4.0) and ultimate (4.0). Status table: docs/MOVE_QUALITY_PASS.md.
 ## Latest (2026-12-01, D-168): move-quality pass 1 - audit of all 37 Kairo clips (worst-first table in DECISION_LOG D-168); counter hook rebuilt (8.5, done), leg sweep rebuilt (8.0, in progress). Tools: tools/godot/move_audit.gd. Next: finish the sweep, then rising uppercut + heavy punch.
 ## Latest (2026-11-30, D-167): Kairo idle rebuilt - 2.8 s loop, two 1.4 s bounces, weight shift, breathing, fists closed and trailing the body, head steadier than the hips. Check tools/godot/idle_check.gd (pose, motion, seam, every move end vs idle frame 1). See DECISION_LOG D-167.
 ## Latest (2026-11-30, D-166): spin kick polish - folded-spring chamber, toes straight down at impact, landing foot goes round the standing foot with the hips and lands flat behind it (boots >= 21 cm apart). Output-frame rate limit RATE_LIMIT_OUT; check tools/godot/spin_polish.gd. See DECISION_LOG D-166.

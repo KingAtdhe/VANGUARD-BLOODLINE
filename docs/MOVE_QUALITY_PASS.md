@@ -79,22 +79,22 @@ Reference for quality: KICK_SPIN_01 (spinning back kick) is DONE and is the qual
 - APPROVED MOVES (front kick, uppercut dip and rise, air-attack take-off, special with back arm in guard, knee-buckle knockdown, down + heavy rising front kick, high block): keep their key idea and shape; improve quality.
 
 
-## Status after pass 1 (commit dfd7a6a, APK apk-0.0.8-m7-dfd7a6a)
+## Status after pass 2 (D-169)
 
 | Move (clip) | Status | Score |
 |---|---|---|
 | Spin kick (KICK_SPIN_01), idle (IDLE_A) | DONE | ~8.5 |
-| Counter hook (ATTACK_COUNTER_HOOK_01) | DONE | 8.5 |
-| Leg sweep (KICK_SWEEP_01) | IN PROGRESS | 8.0 |
-| Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip+rise) | NOT STARTED | 3.5 |
-| Heavy punch (ATTACK_HEAVY_01) | NOT STARTED | 4.0 |
-| Rising front kick, down+heavy (ATTACK_BODY_HOOK_01, approved) | NOT STARTED | 4.0 |
-| Ultimate (ULTIMATE_ORIGIN_BREAK) | NOT STARTED | 4.0 |
+| Counter hook (ATTACK_COUNTER_HOOK_01) | DONE (pass 1) | 8.5 |
+| Leg sweep (KICK_SWEEP_01) | DONE (pass 2) | 8.5 |
+| Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip+rise) | DONE (pass 2) | 8.5 |
+| Heavy punch (ATTACK_HEAVY_01) | DONE (pass 2) | 8.5 |
+| Rising front kick, down+heavy (ATTACK_BODY_HOOK_01, approved) | NOT STARTED (next) | 4.0 |
+| Ultimate (ULTIMATE_ORIGIN_BREAK) | NOT STARTED (next) | 4.0 |
 | Knee throw (THROW_KNEE_01) | NOT STARTED | 4.5 |
 | Surge activation (SURGE_ACTIVATE) | NOT STARTED | 4.5 |
 | Dash forward (DASH_FORWARD) | NOT STARTED | 4.5 |
 | Launched (LAUNCHED) | NOT STARTED | 4.5 |
-| Cross (ATTACK_STRING_CROSS_01) | NOT STARTED | 5.0 |
+| Cross (ATTACK_STRING_CROSS_01; generated from the D-168 cross keys `heavy_d168`) | NOT STARTED | 5.0 |
 | Rift Break axe kick (SPECIAL_RIFT_BREAK) | NOT STARTED | 5.0 |
 | Jump attack (JUMP_ATTACK, approved take-off) | NOT STARTED | 5.0 |
 | Dash back (DASH_BACK) | NOT STARTED | 5.0 |
@@ -115,12 +115,26 @@ Reference for quality: KICK_SPIN_01 (spinning back kick) is DONE and is the qual
 | Origin Palm (SPECIAL_ORIGIN_PALM, approved) | NOT STARTED | 7.0 |
 | High block (BLOCK_HIGH, approved) | NOT STARTED | 7.5 |
 
+Open minor items on the pass-2 moves (D-169): sweep - sole -0.4 cm f12, rear foot 8.3 deg off idle on f1 (attack blend
+hides it), centre of mass 7.6 cm off at f22; uppercut - sole -0.5 cm f10, RightLowerArm 16 deg at f5, right knee 15.3 at f10;
+heavy punch - lead foot 1.0 cm one-frame step at f18-f19 in the imported model (keys are still; cause not found, not the import
+optimizer), sole -0.5 cm f15. Recorded exceptions now also cover the uppercut arm (f7-f11) and the cross arm (f9-f12),
+both <= 30 deg/frame.
+
+New tool (D-169): `godot --headless --path . --script res://tools/godot/limb_trace.gd -- KAIRO_<CLIP> <Left|Right> <leg|arm>`
+(per-frame root/end positions, reach share and joint bend - a jump of 25+ deg in one frame on a nearly straight limb means
+the target left the reach). New channel `<key>_elbow_fwd` (0..1) swings the elbow forward under the fist.
+
+## Status after pass 1 (commit dfd7a6a, APK apk-0.0.8-m7-dfd7a6a)
+
+(superseded by the table above)
+
 Audit problems per move (frame numbers) are in the pass-1 report; regenerate them with the tools
 below. The most common problems: forearm/wrist roll flips of 100-177 deg in one frame on most attacks,
 thigh pinch (thigh volume 0.84-0.89) and legs touching in kicks, frozen holds, floating / tiptoe /
 skating feet.
 
-### Leg sweep - what remains (reviewer 8.0)
+### Leg sweep - what remained after pass 1 (reviewer 8.0; finished in pass 2, D-169)
 - leg gap 0.083 m at f12-f13 (need >= 0.10): the sweeping thigh rubs the lead kneepad;
 - thigh volume 0.89 at f14-f15 (need >= 0.90);
 - RightFoot turns 30 deg in one frame at f14 (the hook turning back) - spread over f13-f15;
@@ -147,7 +161,7 @@ a (0,6,15)/(6,12,30) rate-limit window split (foot 46 deg/frame).
 - Videos: CLIP_INDEXED=1 CLIP_VIEW_YAW=<0|-90|-45> clip_frames.gd -- kairo <dir> "IDLE_A,<CLIP>,IDLE_A,..." 1080,
   then ffmpeg at 60 fps (real) and 30 fps retimed to 60 (half). Entries SUFFIX@N render only N frames.
   Drop the last frame of each full clip when concatenating (it equals the next clip's first frame).
-- Tests: `godot --headless --path . --script res://tests/run_tests.gd` (223 passing).
+- Tests: `godot --headless --path . --script res://tests/run_tests.gd` (223 passing at D-169).
 - Commit with the attribution lines, push with `git -c push.negotiate=true push`; CI builds the APK at
   release tag apk-0.0.8-m7-<sha7> (`gh api repos/KingAtdhe/VANGUARD-BLOODLINE/releases/tags/...`).
 

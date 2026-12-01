@@ -167,3 +167,11 @@ and in the arena camera.
   that turns must pivot on its ball (`<key>_toe_pivot`). Fists placed relative to the head move with every trunk
   recoil (`_impact`) - holds that "drift" are usually the recoil, not the hand keys. A follow-up fired from
   inside another move starts on that move's pose (`_blend_in=0`), not the guard.
+- D-169 (owner: "continue" - move-quality pass 2): a STRAIGHT limb whose IK target leaves the reach and comes back inside
+  it snaps: the solver holds it locked, then folds it 30-75 deg in one frame (sweep knee 7 -> 36, cross elbow 66 -> 11).
+  Key the reach so it shrinks/grows a few percent a frame (knee/elbow 10-15 deg a frame; 0.997 ~10 deg, 0.95 ~36 deg);
+  measure with tools/godot/limb_trace.gd. Hands placed from the head (`<key>_hand`) instead of model space removed every
+  100+ deg arm roll. An uppercut needs the elbow forward under the fist (`<key>_elbow_fwd`), or the fist scoops out in
+  front. A move generated from another move's keys (the One-Two from the cross) must keep its own copy when the source is
+  rebuilt. A speed limiter sitting at its cap for 4+ frames reads as robotic to the reviewer: give the raw keys the
+  speed profile, use the limiter only as a guard.

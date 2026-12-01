@@ -3857,3 +3857,66 @@ its own spot; the lead foot pivots on its ball; guard up with closed fists (HAND
 thigh 0.89, the sweeping foot turns 30 deg at f14 and bobs on the way back). Exception: the sweeping leg up to
 30 deg/frame through its 3-frame arc.
 Only these two clips changed (move_audit on all clips before/after). Tests 223/223.
+
+## D-169 (2026-12-01): move-quality pass 2 - leg sweep finished; rising uppercut and heavy punch rebuilt (owner: "continue")
+
+Before changing anything: rebuild of the committed keys reproduced the clips (only sub-0.1 deg float noise on DEFEAT /
+KNOCKDOWN), tests 223/223, and move_audit + kick_body reproduced the handover's sweep numbers (leg gap 0.083 m f13, thigh
+0.89 f14-f15, RightFoot 30 deg/frame f14, planted slide 1.1 cm f9, lowest sole -0.5 cm).
+
+Leg sweep (KICK_SWEEP_01), reviewer 8.0 -> 8.5 (DONE).
+Root causes: (1) leg gap - the hook carried the foot 10 cm past the centre line, so the straight sweeping thigh passed the
+bent lead knee; (2) thigh 0.89 and the 30 deg foot turn at f14 - the foot was pulled straight back from the hook, so the
+leg went from straight (knee 7 deg) to 36 deg in ONE frame: a straight leg's target that leaves the reach and comes back
+inside it makes the solver hold the leg locked and then fold it at once (reach 1.00 -> 0.95 = 30 deg of knee); (3) the
+bobbing foot - the 14 deg/frame return limit lagged that fold and the catch-up lifted and dropped the foot; the knee
+hinge was handed back over 5 frames, rolling the shin under the foot 29 deg/frame. Fix: the hook stops at the centre line
+(x -0.07 / -0.045); the leg goes back out round the arc it came in on with the hip-to-ankle reach shrinking a few percent
+a frame (0.997 -> 0.80; keys computed from the measured hip, new tool tools/godot/limb_trace.gd), so the knee folds
+10-15 deg a frame; one falling arc home, set down vertically; hinge handed back over 8 frames; pelvis turns back without a
+step (no standing-leg bone over 15). Return limit 15 (was 14) from key 12.
+Proof: leg gap 0.103 m (need >= 0.10), thigh 0.91-1.00, sweeping heel 6.3/5.7/4.9/7.4/7.5/7.4/8.4/8.4/6.9/5.6/4.5/2.1/0.9 cm
+over f11-f23 (one arc), planted slide 0.9 cm, every bone <= 15 deg/frame except the sweeping leg in its strike f7-f11
+(recorded exception), end = idle frame 1 (0.0 deg). Open (minor): sole -0.4 cm at f12 (lead toe tip as the heel pivots);
+rear foot 8.3 deg off idle frame 1 on f1 (pre-existing; covered by the game's 0.04 s attack blend; a stance-solver start was
+tried and made a 26 deg pop at the hand-over); centre of mass 7.6 cm off the support at f22 (foot not yet down).
+Tried and reverted: a lower return arc with a slide-out rear foot (planted slide 8.8 cm, sole -2.7 cm).
+
+Rising uppercut (ATTACK_RISING_UPPERCUT_01, owner-approved dip and rise + small hop), 3.5 -> 8.5 (DONE, review 6).
+How a real fighter does it: a short knee dip loads the legs (rear fist drops to the chest, chest folds a little, hips open);
+the legs drive up, the rear heel lifts and turns on the ball, the hips turn a frame before the chest, the fist rises close
+in front of the chin to above the head with the elbow under it and the palm toward the face; the lead hand guards the face;
+the drive becomes a small hop; flat landing, knees absorb, back to guard.
+Root causes: arm rolls 70-146 deg/frame - wrists keyed in model space from the hip to over the head past the shoulder, and
+the lead hand pulled to the ribs (the elbow hint flipped sides); a 36 cm squat (head -44 / +47 cm in 3 frames); chest 92 deg
+(45 past the hips), lean back 25; the fist scooped forward because the elbow hint always pointed down-and-back (new opt-in
+channel `<key>_elbow_fwd` swings the elbow forward under the fist; no other move uses it); landing off balance.
+Now: hands placed from the head; dip 11.6 cm eased in and out (the owner asked twice for a visible dip, D-137/D-138); legs
+drive over f8-f13 (knees <= 16 deg/frame); hips lead the chest by a frame, chest 51 / hips 47; fist 10-90 % of the rise in
+4 frames (f7-f11), wrist 0.24-0.26 m forward through the rise, elbow 55-65 at the top, 1-2 cm overshoot then hold f12-f15;
+airborne f11-f17 so the game's f12-f17 travel is in the air, lands flat on f18, 6 cm knee compression; lead fist at the
+cheek. The striking arm turns <= 30 deg/frame on f7-f11 (exception); every other bone <= 15 except f5 RightLowerArm 16 and
+the right knee 15.3 at f10. Open (minor): sole -0.5 cm at f10 (take-off toe).
+Frame data unchanged (9/5/24).
+
+Heavy punch (ATTACK_HEAVY_01, a rear cross), 4.0 -> 8.5 (DONE, review 4).
+How a real fighter does it: load (small sink, rear hip and shoulder cock back), rear heel lifts and turns on the ball, hips
+drive and the weight goes onto the bent lead leg, chest a frame later, fist straight out from the jaw, arm locks, chin
+behind the shoulder, lead fist at the chin; back on the same line.
+Root causes: arm rolls 67-155 deg/frame (model-space wrists; lead hand at a chin point the elbow hint flipped around); hips
+33 deg and chest 38-45 deg in one frame after seven frames turning away; the lead foot stepped 14 cm and slid 3.5 cm (the
+move has no travel); the chest stayed 30 deg behind the hips in the recovery; the elbow snapped from 66 to 11 deg in one
+frame because the target left the reach (same mechanism as the sweep's knee).
+Now: hands from the head; load f2-f8 (4.2 cm), heel f7, pelvis f8, chest f9, arm f9-f12 with the elbow opening 27/27/24/27;
+at contact (f12) the pelvis is 93 % and the chest 71 % turned; chest overshoot -44 then settle; hold f12-f17; fist height
+1.37-1.41 m out and back on the same line; palm down; chin tucked; lead glove off the face; no step; planted slide 0.5-1.0 cm;
+centre of mass <= 3.3 cm off the support. The punching arm turns <= 30 deg/frame on f9-f12 (exception); other bones <= 15.
+Open: the lead foot steps back 1.0 cm for one frame at f18-f19 in the imported model although the build keys the ankle at one
+spot on every frame (not the import optimizer: switching it off for this clip changed nothing); sole -0.5 cm at f15.
+The One-Two's second hit (ATTACK_STRING_CROSS_01) is generated from the old cross keys: those are kept unchanged as
+`heavy_d168`, so the One-Two did not change.
+
+Only these three clips changed: move_audit on all 37 clips before and after (per-value csv comparison) - every other clip
+identical (DEFEAT/KNOCKDOWN differ by <= 0.1 deg of float noise, as in the no-change rebuild). Tests 223/223.
+Reviewer process: a separate agent that made no changes scored every-frame sheets from 3 cameras (side, opponent, 3/4), joint
+close-ups next to the rest pose and the measured numbers against the owner's checklist after each round.
