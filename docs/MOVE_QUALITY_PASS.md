@@ -85,8 +85,8 @@ Reference for quality: KICK_SPIN_01 (spinning back kick) is DONE and is the qual
 |---|---|---|
 | Spin kick (KICK_SPIN_01), idle (IDLE_A) | DONE | ~8.5 |
 | Counter hook (ATTACK_COUNTER_HOOK_01) | DONE (pass 1) | 8.5 |
-| Leg sweep (KICK_SWEEP_01) - standing low roundhouse since D-170 (owner) | DONE (D-170) | 8.5 |
-| Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip+rise, fist higher D-170) | DONE (D-170) | 8.5 |
+| Leg sweep (KICK_SWEEP_01) - standing low roundhouse, straight leg at the hit (owner, D-170/171) | IN PROGRESS (D-171) | 8.2 |
+| Rising uppercut (ATTACK_RISING_UPPERCUT_01, dip+rise; forward-then-up, bigger jump, eyes up D-171) | IN PROGRESS (D-171) | 8.3 |
 | Heavy punch (ATTACK_HEAVY_01) | DONE (pass 2) | 8.5 |
 | Rising front kick, down+heavy (ATTACK_BODY_HOOK_01, approved) | NOT STARTED (next) | 4.0 |
 | Ultimate (ULTIMATE_ORIGIN_BREAK) | NOT STARTED (next) | 4.0 |

@@ -3953,3 +3953,41 @@ Rising uppercut (ATTACK_RISING_UPPERCUT_01):
 - Dip, drive and hop unchanged. Reviewer: 8.3 -> 8.5 (DONE). The striking arm stays inside the recorded 30 deg/frame exception (f7-f11).
 
 Only these two clips changed (move_audit on all 37 clips against 6f583a7). Not verified on a phone.
+
+## D-171 (2026-12-01): owner corrections 2 - straight leg kick; uppercut forward-then-up, bigger jump, eyes up
+
+Owner (after the D-170 video):
+- "Kick sweep fix: leg isn't fully straightened."
+- "Rising uppercut fix: the uppercut motion is wrong; it needs to extend more forward, then up. Also improve the
+  jumping, and the head needs to follow / look up."
+
+How we read her D-170 note: "leg on the side, not straight" meant the leg comes round from the side, not straight
+forward. It does not mean the knee stays bent at the hit.
+
+Leg sweep (KICK_SWEEP_01), still the standing low roundhouse from D-170:
+- The knee chambers round from his rear side (bent 67/63 deg at f7-f8) and is half open at f9 (34 deg).
+- It locks fully straight through the active frames: knee 4 deg on f10-f12, the foot targeted beyond reach.
+- It rebounds round the arc, re-folding over f13-f17.
+- Leg gap 0.101 m. No crouch: the pelvis is down 4.6 cm at most.
+- Reviewer: 8.2, not DONE.
+- Left over:
+  - The hip swing is capped at 30 deg/frame, so the foot still covers about 50 cm a frame over f8-f9, and its
+    highest point is at f9.
+  - The rebound and the return turn up to 18 deg/frame over f13-f15 and f19-f21.
+  - The centre of mass is 7-8 cm off the support at f7-f8.
+
+Rising uppercut (ATTACK_RISING_UPPERCUT_01):
+- The fist now drives out toward the opponent's chin first (f6-f10, 0.32 -> 0.46 m forward at chin height).
+- It then rises in front of him to 1.97 m (f14), a little to his rear side so the face stays visible.
+- A bigger jump: pelvis +0.17 (was +0.13). The feet rise more than the hips, so the knees tuck at the top (rear
+  heel 0.34 m, lead heel 0.28 m), with the feet flatter.
+- The head follows the fist: the face tilts up about 40 deg in total at f12-f15 (chin and neck) and is level
+  again by f21.
+- The lead guard drifts out as he lands.
+- Reviewer: 8.3, not DONE. Made after that review, not re-reviewed: 6 deg more head lift and the lead-hand drift.
+- Left over:
+  - The striking arm turns more than 15 deg/frame on 7 frames (f5-f12; at most 30). The recorded exception
+    allows 5.
+  - The rear knee tuck turns 20 deg/frame on f10.
+
+Only these two clips changed (move_audit on all 37 clips against e4e4ffd). Tests 223/223. Not verified on a phone.

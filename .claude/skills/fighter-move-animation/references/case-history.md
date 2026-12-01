@@ -183,3 +183,8 @@ and in the arena camera.
   crouch to flatten it. On one leg the hips must be over the standing foot BEFORE the other foot leaves (Kairo: model
   -x is the lead side for hips_x). "Higher" for an uppercut meant the fist clearly over the head with the arm near
   straight - and it must stay a little in front, not pulled back over the head.
+- D-171 (owner: "leg isn't fully straightened"; "the uppercut needs to extend more forward then up; improve the
+  jumping; the head needs to follow / look up"): her "not straight" in D-170 meant the PATH (from the side), not the
+  knee - a kick she asks to be "straight" locks at the hit. Ask, or read both notes together. An uppercut for her
+  drives OUT at the chin first, then up. A "jump" reads only when the knees tuck (feet rise more than the hips) and
+  the feet flatten; a chin lift that starts from a tucked guard reads only past ~30 deg, and only from the side.
