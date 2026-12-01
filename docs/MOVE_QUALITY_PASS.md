@@ -85,8 +85,8 @@ Reference for quality: KICK_SPIN_01 (spinning back kick) is DONE and is the qual
 |---|---|---|
 | Spin kick (KICK_SPIN_01), idle (IDLE_A) | DONE | ~8.5 |
 | Counter hook (ATTACK_COUNTER_HOOK_01) | DONE (pass 1) | 8.5 |
-| Leg sweep (KICK_SWEEP_01) | DONE (pass 2) | 8.5 |
-| Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip+rise) | DONE (pass 2) | 8.5 |
+| Leg sweep (KICK_SWEEP_01) - standing low roundhouse since D-170 (owner) | DONE (D-170) | 8.5 |
+| Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip+rise, fist higher D-170) | DONE (D-170) | 8.5 |
 | Heavy punch (ATTACK_HEAVY_01) | DONE (pass 2) | 8.5 |
 | Rising front kick, down+heavy (ATTACK_BODY_HOOK_01, approved) | NOT STARTED (next) | 4.0 |
 | Ultimate (ULTIMATE_ORIGIN_BREAK) | NOT STARTED (next) | 4.0 |
@@ -147,6 +147,8 @@ a (0,6,15)/(6,12,30) rate-limit window split (foot 46 deg/frame).
 - The striking limb may turn up to 30 deg/frame during its own 3-5 frame strike (counter-hook arm,
   sweeping leg) - 15 deg/frame cannot fit the snap rule.
 - Counter hook: centre of mass 12.5 cm off the support on f2 only (leaving the slip's sit-back).
+- Leg sweep (D-170): the way home up to 18 deg/frame over f19-f21 (at 15 the landing foot slid 2 cm); the lead foot
+  drifts 1.5 cm at f8 as it turns out (a flat-foot pivot); centre of mass 6-7 cm off on f7-f8 (first single-support frames).
 
 ## Tools
 - Build: `bash .claude/skills/fighter-move-animation/scripts/build_fighter.sh kairo` (~50 s, check the

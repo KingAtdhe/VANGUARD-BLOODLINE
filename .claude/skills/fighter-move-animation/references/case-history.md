@@ -175,3 +175,11 @@ and in the arena camera.
   front. A move generated from another move's keys (the One-Two from the cross) must keep its own copy when the source is
   rebuilt. A speed limiter sitting at its cap for 4+ frames reads as robotic to the reviewer: give the raw keys the
   speed profile, use the limiter only as a guard.
+- D-170 (owner: "the kick sweep should be a proper leg kick with the leg on the side, not straight; he should not
+  crouch"; "the uppercut needs to lift his hand higher"): "sweep" to her is a standing kickboxing leg kick (rear-leg
+  low roundhouse to the calf), not a floor sweep. From the game's side camera a long, nearly locked leg reads as a
+  push/stamp kick: keep the knee bent 40-60 deg through contact and point it at the target's knee (`<key>_line_hint`),
+  chamber it round from the rear side. A calf-height shin at standing height is steep (55-60 deg) - accept it; don't
+  crouch to flatten it. On one leg the hips must be over the standing foot BEFORE the other foot leaves (Kairo: model
+  -x is the lead side for hips_x). "Higher" for an uppercut meant the fist clearly over the head with the arm near
+  straight - and it must stay a little in front, not pulled back over the head.

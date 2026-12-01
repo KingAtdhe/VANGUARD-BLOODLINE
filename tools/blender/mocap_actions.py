@@ -1454,6 +1454,15 @@ def _rate_limit(name, n_frames, quats, cfg=None):
             po = cfg.get("pin_only")
             pin_this = po is None or any(n.startswith(p_) for p_ in po)
             _limit_span(q, lo, hi, mx_, cfg, n_frames, pin_this)
+        # D-170: "smooth" - after the limit, a few passes of a 1-2-1 average over a span turn the limiter's
+        # "constant speed at the cap, then a dead stop" into an ease
+        for pre, sm_ in cfg.get("smooth", {}).items():
+            if n.startswith(pre):
+                for lo, hi, passes in sm_:
+                    for _ in range(passes):
+                        prev = [q[f].copy() for f in range(n_frames)]
+                        for f in range(max(1, lo + 1), min(n_frames - 1, hi)):
+                            q[f] = prev[f].slerp(prev[f - 1].slerp(prev[f + 1], 0.5), 0.5)
 
 
 def _limit_span(q, lo, hi, mx, cfg, n_frames, pin_this=True):
@@ -3619,14 +3628,16 @@ def kairo_keys(moves, base, g, S):
         # the head with a one-frame overshoot, settles, then comes down the same line in front of the face
         "rear_hand": [(0, rh0u), (1, (rh0u[0] + 0.002, rh0u[1], rh0u[2] - 0.012)), (2, (rh0u[0] + 0.004, rh0u[1] + 0.003, rh0u[2] - 0.045)), (3, (rh0u[0] + 0.004, rh0u[1] + 0.006, rh0u[2] - 0.085)),
                       (4, (rh0u[0] + 0.002, rh0u[1] + 0.008, rh0u[2] - 0.125)), (5, (0.09, 0.037, -0.235)), (6, (0.073, 0.095, -0.195)),
-                      (7, (0.065, 0.10, -0.13)), (8, (0.06, 0.13, -0.025)), (9, (0.058, 0.16, 0.06)), (10, (0.06, 0.195, 0.11)),   # top: the fist over the head
-                      (11, (0.062, 0.222, 0.138)), (12, (0.065, 0.226, 0.125)), (14, (0.065, 0.225, 0.115)),                    # 2.5 cm overshoot, settles; elbow bent ~70
-                      (16, (0.066, 0.215, 0.085), "in"), (18, (0.069, 0.18, 0.01)), (21, (0.073, 0.14, -0.035)), (25, (0.081, 0.085, -0.085)), (28, (0.087, 0.05, -0.097)),   # the forearm turns back slowly through
+                      # D-170 (owner: "he needs to lift his hand higher"): the fist drives on up to well above his head,
+                      # the arm nearly straight overhead (it stopped level with his hair, elbow bent ~70)
+                      (7, (0.065, 0.10, -0.12)), (8, (0.06, 0.13, 0.0)), (9, (0.058, 0.16, 0.12)), (10, (0.06, 0.18, 0.24)),
+                      (11, (0.062, 0.20, 0.35)), (12, (0.065, 0.22, 0.41)), (14, (0.065, 0.22, 0.39)),   # (driving up and through, not back over his head)                         # overshoot, settles high
+                      (16, (0.066, 0.21, 0.30), "in"), (18, (0.069, 0.19, 0.12)), (21, (0.073, 0.14, -0.035)), (25, (0.081, 0.085, -0.085)), (28, (0.087, 0.05, -0.097)),   # the forearm turns back slowly through
                       (31, (rh0u[0], rh0u[1] + 0.008, rh0u[2] - 0.006), "out"), (34, rh0u, "io")],                                           # the level (where the roll is fastest)
         "rear_elbow": [(0, 0.3), (5, 0.25, "io"), (8, 0.25), (14, 0.25), (20, 0.3, "io")],
         "rear_elbow_fwd": [(0, 0.0), (3, 0.3), (5, 0.7, "io"), (8, 0.8), (11, 0.6), (15, 0.5), (21, 0.2, "io"), (28, 0.0, "io")],
         # the lead hand comes in to guard the face as the uppercut goes up, and back out to the guard
-        "lead_hand": [(0, lh0u), (5, (lh0u[0] - 0.01, lh0u[1] - 0.02, lh0u[2] - 0.03), "io"), (9, (0.11, 0.205, -0.12)), (12, (0.10, 0.20, -0.135)), (13, (0.108, 0.207, -0.128)), (14, (0.115, 0.214, -0.12)),
+        "lead_hand": [(0, lh0u), (5, (lh0u[0] - 0.01, lh0u[1] - 0.02, lh0u[2] - 0.03), "io"), (9, (0.11, 0.205, -0.12)), (12, (0.10, 0.19, -0.14)), (13, (0.095, 0.175, -0.145)), (14, (0.105, 0.19, -0.13)),
                       (15, (0.12, 0.22, -0.115)), (18, (0.12, 0.232, -0.125)), (24, (0.14, 0.30, -0.12), "io"), (32, lh0u, "io")],   # guard at the cheek, never still
         "lead_elbow": [(0, base.get("lead_elbow", 0.25)), (9, 0.2), (24, 0.25, "io")],
     })
@@ -3655,53 +3666,57 @@ def kairo_keys(moves, base, g, S):
     deep = ph0 - 0.28                                  # D-168 v3: a 27 cm drop (37 cm bent the standing knee 20 deg/frame)
     LT_SW = 30.0                                       # the lead foot pivots on its ball as the hips turn over (degrees)
     rh0s, lh0s = base["rear_hand"], base["lead_hand"]
-    out["DOWN_KICK"] = dict(_recover=1.0, _hold=0, _lag=LAG, _impact=0.3, _spring=False, _settle=4,
-                            _air=(2, T - 3),     # the hips from pelvis_h, not "lowest foot on the floor": the lead foot stands on its mark
-                            **{
+    # D-170 (owner, 1 Dec: "the kick sweep should be a proper leg kick with the leg on the side, not straight;
+    # the character should not crouch when doing it"): a standing rear-leg low roundhouse (kickboxing leg
+    # kick) to the opponent's calf. He stays up (a 2.5 cm load, no drop): the weight goes onto the lead foot,
+    # which turns out on its ball (heel toward the target) as the hips turn over; the rear knee lifts and comes
+    # round from his rear side with the knee bent, the shin whips across on a flat arc at calf height (knee
+    # still bent ~30 deg at contact, the shin and instep land), carries through, re-chambers and is set down on
+    # its own spot. The rear arm swings down across the body as counterweight, the lead fist guards the chin,
+    # the trunk leans slightly away from the kick, eyes on the target. Frame data, hit level and hitbox are
+    # unchanged (10/3/18, low, foot at 0.24-0.26 m in the 0-0.3 m box).
+    LT_K = 55.0                                        # the lead foot turns out on its ball (degrees)
+    out["DOWN_KICK"] = dict(_recover=1.0, _hold=0, _lag=LAG, _impact=0.3, _spring=False, _settle=4, **{
         "lead_palm": base["lead_palm"], "rear_palm": base.get("rear_palm", "auto"),
-        # the drop (f2-f7): down onto the bent lead leg, weight forward over the lead foot
-        "hips": [(0, (hips0, 0)), (2, (hips0 + 0.04, 0)), (4, (hips0 + 0.09, 0)), (6, (hips0 + 0.11, 0), "io"), (a0, (hips0 + 0.12, 0)), (a1 + 10, (hips0 + 0.08, 0)),
-                 (a1 + 14, (hips0, 0), "io")],
-        "hips_x": [(0, 0.0), (3, 0.04), (6, 0.05, "io"), (a1 + 10, 0.04), (a1 + 14, 0.0, "io")],
-        "pelvis_h": [(0, ph0), (1, ph0 - 0.02), (2, ph0 - 0.05), (3, ph0 - 0.09), (4, ph0 - 0.135), (5, ph0 - 0.18), (6, ph0 - 0.22), (7, ph0 - 0.255), (8, deep),
-                     (a0, deep - 0.005), (a1, deep - 0.015), (a1 + 2, deep - 0.012), (a1 + 4, deep), (a1 + 10, ph0 - 0.12, "io"), (a1 + 14, ph0 + 0.008, "io"), (T - 3, ph0)],
-        # hips turn over the sweeping leg (f8-f11), the chest a frame behind
-        "pelvis": [(0, pel0), (4, pel(8), "io"), (6, pel(7)), (7, pel(1)), (8, pel(-10)), (a0, pel(-22)), (a0 + 1, pel(-34)), (a1, pel(-43)), (a1 + 1, pel(-47.5)), (a1 + 2, pel(-48)), (a1 + 4, pel(-41), "io"),
-                   (a1 + 8, pel(-12)), (a1 + 13, pel(2), "io"), (T - 3, pel0)],
-        "shoulders": [(0, sh0), (5, sho(10), "io"), (8, sho(3)), (a0, sho(-10)), (a0 + 1, sho(-22)), (a1, sho(-33)), (a1 + 1, sho(-40)), (a1 + 2, sho(-39)), (a1 + 7, sho(-8), "io"), (a1 + 13, sh0, "io")],
-        "trunk": [(0, tr0), (7, lean(20, 6), "io"), (a0, lean(24, 8)), (a1 + 4, lean(22, 6)), (a1 + 10, lean(8, 2), "io"), (T - 3, tr0)],
-        # eyes up on the target from the low position
-        "chin": [(0, chin0), (7, chin0 - 12, "io"), (a1 + 6, chin0 - 12), (T - 3, chin0, "io")],
-        "neck": [(0, neck0), (7, neck0 - 4, "io"), (a1 + 6, neck0 - 4), (T - 3, neck0, "io")],
-        # the standing lead foot pivots on its ball as the hips turn over
-        "lead_heel": [(0, 0.0), (7, 0.0), (a0, 0.02), (a1, 0.03), (a1 + 6, 0.0, "io")],
-        "lead_toe_pivot": base["lead_toe"],      # the lead foot turns on its ball (stays put on the floor)
-        "lead_toe": [(0, base["lead_toe"]), (6, base["lead_toe"]), (8, base["lead_toe"] + LT_SW * 0.3), (a1, base["lead_toe"] + LT_SW * 0.9), (a1 + 2, base["lead_toe"] + LT_SW), (a1 + 4, base["lead_toe"] + LT_SW), (a1 + 11, base["lead_toe"], "io")],
-        "rear_hinge": [(0, 0.0), (4, 1.0), (a1 + 3, 1.0), (a1 + 11, 0.0, "io")],   # D-169: handed back over 8 frames (over 5 the shin rolled under the foot 29 deg/frame)
-        "_feet_abs": (0, T - 1),
-        # the swinging foot: square to the shin, and flat on the stance line near the floor (no handover snap)
-        "rear_toe_knee": 1.0, "rear_flat_w": [(0, 1.0), (6, 1.0), (8, 0.3, "io"), (a0, 0.5), (a1 + 1, 0.5), (a1 + 7, 1.0, "io")],   # the sole sweeps low along the floor
-        "lead_knees": [(0, base.get("lead_knees", base.get("knees", 0.25))), (6, 0.40, "io"), (a0, 0.47), (a1 + 3, 0.47), (a1 + 9, 0.40), (T - 3, base.get("lead_knees", base.get("knees", 0.25)), "io")],
-        # (the swinging ankle stays ABOVE the standing ankle and the foot is not pointed: with the hips set
-        # from pelvis_h the standing foot stays on its mark)
-        # the drop (f1-f6) is its own beat; the rear foot lifts and slides out once the weight is over the
-        # lead foot (f6-f8); the arc snaps from its rear-side extreme to the ankles in 3 frames (f8-f11),
-        # carries through the centre line and is drawn back at once (no parked leg)
-        "rear_foot_abs": [(0, FR + (0.0,)), (5, FR + (0.0,)), (6, (FR[0] - 0.04, FR[1] - 0.03, FR[2] + 0.08, 0.05), "io"),
-                          (7, (-0.50, -0.12, FR[2] + 0.04, 0.1)), (8, (-0.68, 0.22, FR[2] + 0.035, 0.1)), (a0, (-0.42, 0.72, FR[2] + 0.02, 0.1)),
-                          (a0 + 1, (-0.13, 0.88, FR[2] + 0.015, 0.1)), (a1, (-0.07, 0.89, FR[2] + 0.015, 0.1)),     # into the centre line
-                          (a1 + 1, (-0.045, 0.85, FR[2] + 0.025, 0.1)),                                                # hooked on in and round (clear of the lead knee)
-                          (a1 + 2, (-0.203, 0.80, FR[2] + 0.05, 0.1)), (a1 + 3, (-0.375, 0.72, FR[2] + 0.065, 0.1)), (a1 + 4, (-0.507, 0.60, FR[2] + 0.065, 0.1)),   # back out round the arc it came in on;
-                          (a1 + 5, (-0.57, 0.487, FR[2] + 0.07, 0.1)), (a1 + 6, (-0.568, 0.353, FR[2] + 0.075, 0.1)), (a1 + 7, (-0.541, 0.20, FR[2] + 0.075, 0.1)),   # D-169: the reach shrinks a few % a frame
-                          (a1 + 8, (-0.44, 0.06, FR[2] + 0.065, 0.05)),   # (0.997 -> 0.80) so the knee folds 10-15 deg a frame, not 30 at once; one falling arc home
-                          (a1 + 9, (-0.30, -0.07, FR[2] + 0.045, 0.0)), (a1 + 10, (FR[0] - 0.03, FR[1] + 0.03, FR[2] + 0.035, 0.0)), (a1 + 11, (FR[0], FR[1], FR[2] + 0.012, 0.0)),
-                          (a1 + 12, FR + (0.0,), "io")],
-        # guard up the whole way, riding with the head; the fists drift a little with the drop and the turn
-        "lead_hand": [(0, lh0s), (6, (lh0s[0] - 0.02, lh0s[1] - 0.04, lh0s[2] + 0.02), "io"), (a0, (lh0s[0] - 0.04, lh0s[1] - 0.05, lh0s[2] + 0.03)),
-                      (a1 + 4, (lh0s[0] - 0.03, lh0s[1] - 0.04, lh0s[2] + 0.02)), (T - 3, lh0s, "io")],
-        # (in front of the face at the jaw, not on it: the forward lean brought the head onto the fist)
-        "rear_hand": [(0, rh0s), (6, (rh0s[0] + 0.04, rh0s[1] + 0.07, rh0s[2] - 0.08), "io"), (a0, (rh0s[0] + 0.04, rh0s[1] + 0.08, rh0s[2] - 0.07)),
-                      (a1 + 6, (rh0s[0] + 0.04, rh0s[1] + 0.07, rh0s[2] - 0.08)), (T - 3, rh0s, "io")],
+        # the weight goes over the lead foot before the rear foot leaves the floor (balance on one leg)
+        "hips": [(0, (hips0, 0)), (2, (hips0 + 0.08, 0), "io"), (4, (hips0 + 0.20, 0)), (5, (hips0 + 0.25, 0)), (6, (hips0 + 0.29, 0)), (7, (hips0 + 0.29, 0)), (a0, (hips0 + 0.27, 0)), (a1, (hips0 + 0.26, 0)),
+                 (a1 + 8, (hips0 + 0.17, 0)), (a1 + 11, (hips0 + 0.09, 0)), (T - 3, (hips0, 0), "io")],   # over the lead foot until the kicking foot is down
+        "hips_x": [(0, 0.0), (2, -0.03, "io"), (4, -0.04), (7, -0.02), (a0, -0.06), (a1, -0.07), (a1 + 10, -0.05), (T - 3, 0.0, "io")],   # over the lead foot (model -x)
+        # standing: a small load, no crouch
+        "pelvis_h": [(0, ph0), (3, ph0 - 0.03, "io"), (6, ph0 - 0.02), (a0, ph0 - 0.035), (a1, ph0 - 0.04), (a1 + 4, ph0 - 0.035), (a1 + 10, ph0 - 0.01),
+                     (T - 3, ph0, "io")],
+        # the hips turn over the kick (<= 12 units a frame), the chest a frame behind and less far
+        "pelvis": [(0, pel0), (2, pel(4), "io"), (4, pel(-2)), (5, pel(-11)), (6, pel(-22)), (7, pel(-33)), (8, pel(-44)), (a0, pel(-54)), (a0 + 1, pel(-61)), (a1, pel(-66)),
+                   (a1 + 1, pel(-66)), (a1 + 4, pel(-42)), (a1 + 9, pel(-14)), (T - 3, pel0, "io")],
+        "shoulders": [(0, sh0), (3, sho(7), "io"), (6, sho(4)), (7, sho(-5)), (8, sho(-15)), (a0, sho(-26)), (a0 + 1, sho(-34)), (a1, sho(-37)),
+                      (a1 + 3, sho(-30)), (a1 + 9, sho(-8)), (T - 3, sh0, "io")],
+        # leaning a little away from the kick
+        "trunk": [(0, tr0), (5, lean(-2, 3), "io"), (a0, lean(-6, 10)), (a1, lean(-6, 11)), (a1 + 6, lean(-3, 4)), (T - 3, tr0, "io")],   # leans to the side away from the kick
+        "chin": [(0, chin0), (6, chin0 + 2, "io"), (a0, chin0 + 4), (a1 + 4, chin0 + 4), (T - 3, chin0, "io")],
+        # the standing lead foot turns out on its ball as the hips turn over
+        "lead_toe_pivot": base["lead_toe"],
+        "lead_toe": [(0, base["lead_toe"]), (5, base["lead_toe"]), (7, base["lead_toe"] + LT_K * 0.35), (8, base["lead_toe"] + LT_K * 0.65), (a0, base["lead_toe"] + LT_K * 0.9),
+                     (a1, base["lead_toe"] + LT_K), (a1 + 4, base["lead_toe"] + LT_K), (a1 + 13, base["lead_toe"], "io")],
+        "lead_heel": [(0, 0.0), (6, 0.0), (a0, 0.01), (a1 + 4, 0.01), (a1 + 11, 0.0, "io")],
+        "rear_hinge": [(0, 0.0), (4, 1.0), (a1 + 7, 1.0), (a1 + 11, 0.0, "io")],
+        # the knee leads the kick round: it points at the target and across (the shin trails it flat), so the
+        # leg reads bent and on its side from the game camera (model axes: x, away from the target, up)
+        "rear_line_hint": [(0, 0.0), (4, 0.0), (7, 0.8, "io"), (a1 + 2, 0.8), (a1 + 6, 0.0, "io")], "rear_line_vec": (0.35, -0.9, 0.05),   # the knee points at the target's knee
+        "_feet_abs": (0, a1 + 11),
+        # the kicking foot square to the shin in the air, handed over to the stance's flat foot near the floor (no flip)
+        "rear_toe_knee": 1.0, "rear_flat_w": [(0, 1.0), (4, 1.0), (6, 0.25, "io"), (a1 + 6, 0.25), (a1 + 9, 1.0, "io")],
+        # the kicking foot: heel peels off, the knee lifts and comes round from his rear side, the shin whips
+        # across at calf height (knee bent), carries through, re-chambers and is set down on its spot
+        "rear_foot_abs": [(0, FR + (0.0,)), (4, FR + (0.0,)), (5, (FR[0], FR[1], FR[2] + 0.02, 0.15), "io"), (6, (FR[0] - 0.07, FR[1] + 0.01, FR[2] + 0.14, 0.3)),     # the ball stays down until the weight is over the lead foot
+                          (7, (-0.42, 0.14, 0.38, 0.6)), (8, (-0.48, 0.42, 0.37, 0.7)),     # the knee chambers up and round from his rear side
+                          (a0, (-0.26, 0.68, 0.24, 0.7)), (a0 + 1, (-0.12, 0.72, 0.23, 0.7)), (a1, (-0.03, 0.70, 0.24, 0.7)),     # contact f10-f12: shin across the calf, knee still bent
+                          (a1 + 1, (-0.08, 0.67, 0.24, 0.6)), (a1 + 3, (-0.32, 0.56, 0.24, 0.5)), (a1 + 6, (-0.40, 0.24, 0.20, 0.3)),   # one falling arc home   # rebounds back round the arc it came in on (clear of the lead foot)
+                          (a1 + 7, (-0.30, 0.08, 0.20, 0.2)), (a1 + 8, (FR[0] - 0.05, FR[1] + 0.025, FR[2] + 0.055, 0.05)), (a1 + 9, (FR[0], FR[1], FR[2] + 0.015, 0.0)), (a1 + 10, FR + (0.0,), "in")],   # over its spot, then down
+        # the lead fist tight to the chin; the rear arm swings down across the body as counterweight
+        "lead_hand": [(0, lh0s), (6, (lh0s[0] - 0.01, lh0s[1] - 0.04, lh0s[2] + 0.01), "io"), (a0, (lh0s[0] - 0.01, lh0s[1] - 0.06, lh0s[2])),
+                      (a1 + 4, (lh0s[0] - 0.01, lh0s[1] - 0.055, lh0s[2] - 0.005)), (T - 3, lh0s, "io")],   # a guard in front of the chin, clear of the nose
+        "rear_hand": [(0, rh0s), (6, (rh0s[0] + 0.02, rh0s[1] + 0.02, rh0s[2] - 0.08), "io"), (a0, (rh0s[0] + 0.10, rh0s[1] + 0.06, rh0s[2] - 0.30)),
+                      (a1 + 1, (rh0s[0] + 0.12, rh0s[1] + 0.05, rh0s[2] - 0.32)), (a1 + 7, (rh0s[0] + 0.04, rh0s[1] + 0.03, rh0s[2] - 0.10)), (T - 3, rh0s, "io")],
     })
 
     # Knee Throw (light + kick): both hands seize the collar, he pulls the
@@ -4066,15 +4081,19 @@ RATE_LIMIT["KAIRO_ATTACK_COUNTER_HOOK_01"] = {"max": 15.0, "pin": (5, 6, 7), "pi
                                               "windows": {"RightUpperArm": [(0, 7, 30.0), (7, 22, 15.0)], "RightLowerArm": [(0, 7, 30.0), (7, 22, 15.0)], "RightHand": [(0, 7, 30.0), (7, 22, 15.0)]}}
 # D-168: the leg sweep - the sweeping leg may turn up to 30 deg/frame through its 3-frame arc (its contact
 # frames f10-f12 pinned), the guard arms and the trunk 15; the standing leg is left to the solver (planted)
-RATE_LIMIT["KAIRO_KICK_SWEEP_01"] = {"max": 15.0, "pin": (9, 10, 11, 22, 23, 24, 25, 26, 27, 28), "pin_only": ("RightUpperLeg", "RightLowerLeg", "RightFoot"),
+RATE_LIMIT["KAIRO_KICK_SWEEP_01"] = {"max": 15.0, "pin": (9, 10), "pin_only": ("RightUpperLeg", "RightLowerLeg", "RightFoot"),
                                      "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot"),
-                                     "windows": {"RightUpperLeg": [(0, 12, 30.0), (12, 29, 15.0)], "RightLowerLeg": [(0, 12, 30.0), (12, 29, 15.0)], "RightFoot": [(0, 12, 30.0), (12, 29, 15.0)]}}
+                                     # D-170: the kicking leg up to 30 deg/frame from the lift to the end of the contact
+                                     "windows": {"RightUpperLeg": [(0, 4, 15.0), (4, 12, 30.0), (12, 22, 18.0), (22, 29, 15.0)], "RightLowerLeg": [(0, 4, 15.0), (4, 12, 30.0), (12, 22, 18.0), (22, 29, 15.0)],
+                                                 "RightFoot": [(0, 4, 15.0), (4, 12, 30.0), (12, 22, 18.0), (22, 29, 15.0)]}}   # (the way home up to 18: at 15 the lag slid the landing foot 2 cm)
 # D-169: the rising uppercut - the striking arm may turn up to 30 deg/frame through its 4-frame rise (keys 5-11,
 # the top pinned), every other bone 15; the legs and hips are left to the solver (planted / hop)
 RATE_LIMIT["KAIRO_ATTACK_RISING_UPPERCUT_01"] = {"max": 15.0, "pin": (10, 11), "pin_only": ("RightUpperArm", "RightLowerArm", "RightHand"),
                                                  "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"),
                                                  "windows": {"RightUpperArm": [(0, 3, 15.0), (3, 11, 30.0), (11, 36, 15.0)], "RightLowerArm": [(0, 3, 15.0), (3, 11, 30.0), (11, 36, 15.0)],
-                                                             "RightHand": [(0, 3, 15.0), (3, 11, 30.0), (11, 36, 15.0)]}}
+                                                             "RightHand": [(0, 3, 15.0), (3, 11, 30.0), (11, 36, 15.0)]},
+                                                 # D-170: the arm's way down eases instead of running at the 15 deg cap
+                                                 "smooth": {"RightUpperArm": [(15, 34, 5)], "RightLowerArm": [(15, 34, 5)], "RightHand": [(15, 34, 5)]}}
 # D-169: the heavy punch (rear cross) - the punching arm may turn up to 30 deg/frame through its 4-frame snap (keys
 # 7-12, contact pinned), every other bone 15; legs and hips to the solver (planted)
 RATE_LIMIT["KAIRO_ATTACK_HEAVY_01"] = {"max": 15.0, "pin": (11, 12), "pin_only": ("RightUpperArm", "RightLowerArm", "RightHand"),

@@ -3920,3 +3920,36 @@ Only these three clips changed: move_audit on all 37 clips before and after (per
 identical (DEFEAT/KNOCKDOWN differ by <= 0.1 deg of float noise, as in the no-change rebuild). Tests 223/223.
 Reviewer process: a separate agent that made no changes scored every-frame sheets from 3 cameras (side, opponent, 3/4), joint
 close-ups next to the rest pose and the measured numbers against the owner's checklist after each round.
+
+## D-170 (2026-12-01): owner corrections - the leg sweep becomes a standing low kick; the uppercut fist goes higher
+
+Owner (after the pass-2 video): "The kick sweep should be a proper leg kick with the leg on side, not straight;
+also the character should not crouch when doing it. For the uppercut he needs to lift his hand higher."
+
+Leg sweep (KICK_SWEEP_01, down + kick): was a 27-29 cm drop onto the lead leg with a straight rear leg swept
+along the floor. Now a standing rear-leg low roundhouse (kickboxing leg kick) to the calf:
+- No crouch: the pelvis goes down 4.6 cm at most and the standing leg stays straight.
+- The weight goes over the lead foot before the rear foot lifts (hips +0.29 forward, -0.07 to the lead side in
+  model x). The rear ball stays down until f6. The hips turn from f2 (pel -66), the chest a frame behind.
+- The knee chambers round from his rear side (bent 63-78 deg, f7-f8). The new `rear_line_hint` makes the knee
+  point at the target's knee. The shin comes across the calf with the knee still bent 41-62 deg (f10-f13),
+  foot at calf height inside the unchanged low hitbox.
+- The leg rebounds back round the arc and is set down on its spot in one falling arc.
+- The trunk leans sideways away from the kick. The rear arm swings down as counterweight; the lead fist stays
+  in front of the chin, clear of the nose.
+- Centre of mass 0-3.3 cm off the lead foot through the hit (f10-f18), 6-7 cm on the first single-support
+  frames (f7-f8). Leg gap 0.104 m, thigh 0.95-1.01.
+- Frame data, hit level, hitbox, knockdown and the move name are unchanged; all 223 tests pass.
+- Reviewer (separate agent): 7.6 -> 7.5 -> 8.2 -> 8.5 (DONE).
+- Exceptions recorded: the kicking leg up to 30 deg/frame over f7-f10 (its strike); the way home up to
+  18 deg/frame over f19-f21 (at 15 the lag slid the landing foot 2 cm); the lead foot drifts 1.5 cm at f8 as it
+  turns out (a flat-foot pivot).
+
+Rising uppercut (ATTACK_RISING_UPPERCUT_01):
+- The fist now rises to 1.95 m (was 1.83 m): the arm drives up nearly straight, overhead and slightly in front
+  (fist about 0.20 m forward at the top, not pulled back over his head).
+- The way down eases out. A new generic RATE_LIMIT "smooth" option (1-2-1 averaging passes after the limit)
+  replaces ten frames at the 15 deg cap.
+- Dip, drive and hop unchanged. Reviewer: 8.3 -> 8.5 (DONE). The striking arm stays inside the recorded 30 deg/frame exception (f7-f11).
+
+Only these two clips changed (move_audit on all 37 clips against 6f583a7). Not verified on a phone.
