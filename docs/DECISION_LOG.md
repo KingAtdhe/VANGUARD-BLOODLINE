@@ -3857,3 +3857,70 @@ its own spot; the lead foot pivots on its ball; guard up with closed fists (HAND
 thigh 0.89, the sweeping foot turns 30 deg at f14 and bobs on the way back). Exception: the sweeping leg up to
 30 deg/frame through its 3-frame arc.
 Only these two clips changed (move_audit on all clips before/after). Tests 223/223.
+
+## D-169 (2026-12-01): move-quality pass 2 - leg sweep finished; rising uppercut and heavy punch rebuilt
+
+Owner: "continue" (pass 2 of the brief in docs/MOVE_QUALITY_PASS.md: finish the leg sweep, then the next worst
+moves, rising uppercut 3.5 and heavy punch 4.0, one at a time, each scored by a separate reviewer agent).
+Rebuilt glb checked against the committed one first (move_audit all clips: identical within 0.1 deg noise);
+reviewer numbers for the sweep reproduced (gap 0.083, thigh 0.89, RightFoot 30 at f14, slide 1.1 cm).
+
+Leg sweep (KICK_SWEEP_01) - reviewer 8.0 -> 8.4 -> 8.5 (DONE). Root causes and fixes:
+- Thigh rubbing the lead kneepad (gap 0.083 m): the hook carried the foot across the centre line (x +0.10)
+  in front of the bent lead knee. It now carries on forward (x -0.05..-0.08); gap 0.107 m.
+- Thigh pinch 0.89 and RightFoot/UpperLeg 30 deg in one frame on the way back: the knee folded from 4 to 32
+  deg in one frame where the keyed foot came inside the leg's reach, and the hinge plane switched from the
+  pelvis axis to the bent-leg plane (a thigh roll). The hip-to-ankle distance now shrinks evenly (knee
+  ~10 deg/frame) and `rear_hinge_pelvis` (keyed on from the straight-leg arc, a seamless switch) holds one
+  hinge plane; thigh 0.92, nothing over 15 deg after the strike except the shin starting to fold on f13 (20).
+- The foot bobbing home: the path was unevenly spaced (4 slow frames then 3 fast) so the 14 deg/frame limit
+  cut the swing low under the hip. Evenly spaced keys (~13 cm/frame), limit 15; heel now one descent.
+- Centre of mass 9.5 cm off at f14: the hips stay over the lead foot until the sweeping foot is down (5.6 cm max).
+- Stand-up stalled for 2 frames (an "io" key at f22): one continuous rise; the foot slows over 3 frames onto
+  its spot. Lead heel pivot capped at 3 cm (slide 1.1 -> 1.0 cm).
+Left (reviewer, minor): lowest sole -0.4 cm at f12 (pivoting lead toe), shin 20 deg at f13.
+
+Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip and rise) - 3.5 -> 7.0 -> 7.8 -> 8.2 -> 8.3 -> 8.4 -> 8.5 (DONE).
+How a fighter does it: load into the knees with the rear fist low by the chest, the lead fist at the chin;
+drive up from the floor (legs first), hips turn, chest a frame later, the fist rises close to the body with
+the elbow bent and the palm toward his face, through the opponent's chin and on above his own head; rise
+onto the balls of the feet, a small hop (owner), land flat and take it in the knees.
+Root causes: (1) the guard arm flew over the head in the dip - abs hand targets with the chest folded 20 deg;
+the lead hand is now placed from the head; (2) forearms rolled 140+ deg/frame - with the elbow pole straight
+down and the fist above the shoulder the IK bend plane is undefined: new `<key>_elbow_fwd` channel (the
+elbow points forward-down; generic, default 0); (3) chest turned his back (shoulders -85): -46 now; (4) 8
+frames airborne and a second "skip" after landing: the game moves him 25 cm over f12-f17 and the travel
+planner stepped both feet after the landing; the hop (`_air` f11-f16) now carries the travel, and the
+planner keeps a keyed hop it falls inside (`max`, not replace - generic; no other clip changed);
+(5) f1 8.3 deg off the idle: the move keyed rear_elbow 0.05 against the idle's 0.3 (1.4 deg now);
+(6) the way home ran at the 15 deg cap then stopped dead (the forearm roll asked 20-29 deg/frame):
+new RATE_LIMIT "smooth" option (1-2-1 passes after the limit) - eases out.
+Now: dip 20 cm f1-f6, pelvis fastest f8, fist fastest f9; fist 1.08 m (f6) -> 1.75 m peak f12 (10-90% f8-f11),
+settle f13-f14; feet leave the floor f11, land flat f17, knees take 5.8 cm over f16-f22; striking arm
+<= 28 deg/frame f7-f11 (exception), everything else <= 15; ends 0.0 deg from idle.
+Exceptions recorded (reviewer; owner may object): the lead foot slides 1.3 cm on the landing frame (f17) and
+the rear foot creeps 1.7 cm over f17-f23 - the landing is on the last frame of the game's 25 cm travel; not
+measured in the running game. The fist drifts 4 cm forward at the start of the way home (the price of the eased return).
+
+Heavy punch (ATTACK_HEAVY_01, rear straight) - 4.0 -> 6.5 -> 7.5 -> 8.0 -> 8.1 -> 8.2 (NOT DONE).
+How a fighter does it: sink and coil back (hips and rear shoulder away, weight on the rear leg), then the
+rear heel lifts and pivots on the ball, hips turn, chest a frame later, the fist goes straight down the line
+from the chin and locks, the lead fist stays at the chin, chin down; back on the same line into the guard.
+Root causes: the lead (guard) hand was fixed in model space while the chest turned 78 deg, so the lead arm
+rolled 104-155 deg/frame; the chest went past square; the fist crawled out over 9 frames; a lead-foot step
+slid 3.5 cm and lifted both feet; the recovery arms turned 32-43 deg/frame; the lead foot floated 1.7 cm
+because the body was grounded on the rear toe tip (heel lifted 11 cm).
+Now: 8-frame load with a 4.4 cm dip and weight back, rear foot pivots on its ball (heel 7.5 cm), chest to
+square (-45), lead fist beside the chin (0.16-0.25 m forward all through), fist 0.30/0.49/0.65/0.73 m on
+f10-f13 (contact f12 at 89 %, peak f13) and held >= 95 % f13-f15, eased return (smooth), slide 0.2 cm,
+no foot off the floor, start 1.4 deg / end 0.0 deg from idle. The One-Two Cross keeps the old Heavy Punch
+keys (`heavy_cross_src`) so it does not change in this pass.
+Not done (reviewer 8.2): the strike still eases in (fist travel 6/7/11/19/16 cm over f8-f12, snap 8 frames by
+the audit's 10-90 % measure) - with contact fixed on f12 by the tests (12/3/19) the punching arm cannot cover
+the guard-to-lock turn faster inside the 30 deg/frame exception. Options for the owner: one more startup
+frame (12 -> 13, a balance change), or a 40 deg/frame exception for 2 frames. Also: gloves brush at f10, a
+1.3 cm dip as the arm starts home (f17-f18, the locked arm follows the shoulder), lead foot 0.5 cm above its
+idle height.
+
+Only the three target clips changed (move_audit on all 37 clips before/after: every other clip identical
+within 0.1 deg; One-Two Cross identical). Frame data unchanged. Tests 223/223. Not verified on a phone.

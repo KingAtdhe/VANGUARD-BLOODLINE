@@ -167,3 +167,14 @@ and in the arena camera.
   that turns must pivot on its ball (`<key>_toe_pivot`). Fists placed relative to the head move with every trunk
   recoil (`_impact`) - holds that "drift" are usually the recoil, not the hand keys. A follow-up fired from
   inside another move starts on that move's pose (`_blend_in=0`), not the guard.
+- D-169 (owner's checklist, pass 2): a knee that "pops" bent on the way back is the keyed foot coming inside the
+  leg's reach in one frame - space the hip-to-ankle distance evenly (about 10 deg of knee a frame). A leg whose
+  hinge switches from the pelvis axis to the bent-leg plane rolls the thigh 30 deg: hold one plane
+  (`<key>_hinge_pelvis`, keyed on where the leg is straight). A rate-limited limb on unevenly spaced keys cuts
+  low (the foot bobs): space the keys, don't lower the limit. Arms raised above the shoulder with the elbow pole
+  straight down flip (undefined bend plane): `<key>_elbow_fwd`. A hand placed in model space while the chest
+  turns 70+ deg rolls the arm 100+ deg - place guards from the head. A rate limiter alone gives "constant speed
+  then a dead stop": add the "smooth" passes. A move the game carries forward must spend the travel in the air
+  (or in a step) - the planner's after-landing skip reads as a second hop. Moves that start and end on the idle
+  must key the idle's own elbow pole (0.05 vs 0.3 was the 8 deg start pop). A locked straight punch's speed is
+  bounded by the arm's turn (guard -> lock ~140 deg): with a fixed contact frame and a 30 deg/frame cap it eases in.

@@ -79,15 +79,15 @@ Reference for quality: KICK_SPIN_01 (spinning back kick) is DONE and is the qual
 - APPROVED MOVES (front kick, uppercut dip and rise, air-attack take-off, special with back arm in guard, knee-buckle knockdown, down + heavy rising front kick, high block): keep their key idea and shape; improve quality.
 
 
-## Status after pass 1 (commit dfd7a6a, APK apk-0.0.8-m7-dfd7a6a)
+## Status after pass 2 (D-169)
 
 | Move (clip) | Status | Score |
 |---|---|---|
 | Spin kick (KICK_SPIN_01), idle (IDLE_A) | DONE | ~8.5 |
-| Counter hook (ATTACK_COUNTER_HOOK_01) | DONE | 8.5 |
-| Leg sweep (KICK_SWEEP_01) | IN PROGRESS | 8.0 |
-| Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip+rise) | NOT STARTED | 3.5 |
-| Heavy punch (ATTACK_HEAVY_01) | NOT STARTED | 4.0 |
+| Counter hook (ATTACK_COUNTER_HOOK_01) | DONE (pass 1) | 8.5 |
+| Leg sweep (KICK_SWEEP_01) | DONE (pass 2) | 8.5 |
+| Rising uppercut (ATTACK_RISING_UPPERCUT_01, approved dip+rise) | DONE (pass 2) | 8.5 |
+| Heavy punch (ATTACK_HEAVY_01) | IN PROGRESS (owner decision needed) | 8.2 |
 | Rising front kick, down+heavy (ATTACK_BODY_HOOK_01, approved) | NOT STARTED | 4.0 |
 | Ultimate (ULTIMATE_ORIGIN_BREAK) | NOT STARTED | 4.0 |
 | Knee throw (THROW_KNEE_01) | NOT STARTED | 4.5 |
@@ -115,24 +115,34 @@ Reference for quality: KICK_SPIN_01 (spinning back kick) is DONE and is the qual
 | Origin Palm (SPECIAL_ORIGIN_PALM, approved) | NOT STARTED | 7.0 |
 | High block (BLOCK_HIGH, approved) | NOT STARTED | 7.5 |
 
+Pass 1 (commit dfd7a6a): counter hook 2.0 -> 8.5, leg sweep 3.5 -> 8.0. Pass 2 (D-169): leg sweep 8.0 -> 8.5,
+rising uppercut 3.5 -> 8.5, heavy punch 4.0 -> 8.2.
+
 Audit problems per move (frame numbers) are in the pass-1 report; regenerate them with the tools
 below. The most common problems: forearm/wrist roll flips of 100-177 deg in one frame on most attacks,
 thigh pinch (thigh volume 0.84-0.89) and legs touching in kicks, frozen holds, floating / tiptoe /
 skating feet.
 
-### Leg sweep - what remains (reviewer 8.0)
-- leg gap 0.083 m at f12-f13 (need >= 0.10): the sweeping thigh rubs the lead kneepad;
-- thigh volume 0.89 at f14-f15 (need >= 0.90);
-- RightFoot turns 30 deg in one frame at f14 (the hook turning back) - spread over f13-f15;
-- the sweeping foot bobs on the way home (heel 9.2/9.9/3.1/5.7/2.9 cm over f15-f19) - one smooth arc;
-- minor: planted slide 1.1 cm (f9), lowest sole point -0.5 cm.
-Tried and reverted (made it worse): lead_knees 0.54-0.58 at the active frames (thigh 0.88, slide 2.8 cm),
-a (0,6,15)/(6,12,30) rate-limit window split (foot 46 deg/frame).
+### Heavy punch - what remains (reviewer 8.2)
+- The strike eases in: fist travel 6/7/11/19/16 cm over f8-f12 (audit snap 8 frames). Contact is fixed on f12
+  by the tests (12/3/19) and the punching arm turns ~140 deg from guard to lock at <= 30 deg/frame. Owner
+  decision: +1 startup frame (balance change: tests/unit/test_attacks.gd, COMBAT_FRAME_DATA) or allow
+  40 deg/frame for 2 frames. Tried without effect: elbow forward in the load, earlier chest turn (+1 cm).
+- Gloves brush at f10; a 1.3 cm dip as the arm starts home (f17-f18: the locked arm follows the shoulder - fix
+  in the chest/shoulder or bend the elbow 3-5 deg from f17); lead foot 0.5 cm above its idle height f10-f18;
+  nose-to-sleeve gap at f12-f18 not measured (close-up near plane may be cutting the nose).
+### Leg sweep / uppercut - minor items left (both DONE at 8.5)
+- Sweep: lowest sole -0.4 cm at f12 (pivoting lead toe), shin 20 deg/frame at f13 as it starts to fold.
+- Uppercut: rear ball 1.3 cm up on f10; glove over the rear eye on f16-f17 (opponent view).
 
 ### Recorded exceptions (owner may object)
 - The striking limb may turn up to 30 deg/frame during its own 3-5 frame strike (counter-hook arm,
   sweeping leg) - 15 deg/frame cannot fit the snap rule.
 - Counter hook: centre of mass 12.5 cm off the support on f2 only (leaving the slip's sit-back).
+- Rising uppercut (D-169): the striking arm up to 28 deg/frame over f7-f11; the lead foot slides 1.3 cm on the
+  landing frame (f17) and the rear foot creeps 1.7 cm over f17-f23 (the landing is on the last frame of the
+  game's 25 cm travel; not measured in the running game); the fist drifts 4 cm forward as the eased return starts.
+- Heavy punch (D-169): the punching arm 30 deg/frame on f8, f9, f11, f12.
 
 ## Tools
 - Build: `bash .claude/skills/fighter-move-animation/scripts/build_fighter.sh kairo` (~50 s, check the
@@ -148,6 +158,9 @@ a (0,6,15)/(6,12,30) rate-limit window split (foot 46 deg/frame).
   then ffmpeg at 60 fps (real) and 30 fps retimed to 60 (half). Entries SUFFIX@N render only N frames.
   Drop the last frame of each full clip when concatenating (it equals the next clip's first frame).
 - Tests: `godot --headless --path . --script res://tests/run_tests.gd` (223 passing).
+- D-169 keying aids: `<key>_elbow_fwd` (elbow forward-down, uppercuts), `<key>_hinge_pelvis` may be keyed
+  (on where the leg is straight), RATE_LIMIT[clip]["smooth"] = {bone: [(lo, hi, passes)]} eases a limited span.
+- Rebuilding on a fresh machine gives the committed clips within 0.1 deg (checked with move_audit all).
 - Commit with the attribution lines, push with `git -c push.negotiate=true push`; CI builds the APK at
   release tag apk-0.0.8-m7-<sha7> (`gh api repos/KingAtdhe/VANGUARD-BLOODLINE/releases/tags/...`).
 
