@@ -176,3 +176,8 @@ limit, pushback, and no move being plus enough to link into itself.
 
 - Kairo's Spinning Back Kick (forward + Heavy): 23/3/24 -> 17/3/20 (owner: "he needs to do it faster").
   Damage, hitbox, hitstun and blockstun unchanged; no travel.
+
+### D-172 (2026-12-02)
+
+- Kairo's Rising Uppercut: travel removed (0.25 m over f12-f17 -> none). Both feet stay planted (owner). Frames
+  (9/5/24), invulnerability (1-9), damage and hitbox unchanged.

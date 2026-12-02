@@ -1,8 +1,9 @@
 # Handoff — continue from here in a new session
 
-Branch: `arena-severed-line`, last work: D-171 (2026-12-01). Read `CLAUDE.md` first (it now has a standing rule: every animation
+Branch: `arena-severed-line`, last work: D-172 (2026-12-02). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-02, D-172): rising uppercut rebuilt from the owner's frame-by-frame list - real rear uppercut (fist at chin/eye line 23 cm in front of the face, elbow ~95, palm to his face), chin down, legs-hips-chest-arm one frame apart, feet planted (no hop, travel removed: move_distance 0), dip 6 / snap 3 / hold 4. Reviewer 8.8, DONE. New: tools/godot/uppercut_probe.gd. See DECISION_LOG D-172.
 ## Latest (2026-12-01, D-171): owner corrections 2 - leg kick locks fully straight at the hit (still standing, from the side; 8.2), uppercut drives forward then up, bigger jump with knees tucked, head looks up after the fist (8.3). Both not yet 8.5 - see DECISION_LOG D-171 for what is left.
 ## Latest (2026-12-01, D-170): owner corrections - leg sweep is now a STANDING rear-leg low roundhouse to the calf (no crouch, knee bent, leg comes round from the side; 8.5), rising uppercut fist goes higher (1.95 m, arm straight overhead; 8.5). New: `<key>_line_hint` used on the sweep, RATE_LIMIT "smooth". See DECISION_LOG D-170.
 ## Latest (2026-12-01, D-169): move-quality pass 2 - leg sweep finished (8.5, done), rising uppercut rebuilt (3.5 -> 8.5, done), heavy punch rebuilt (4.0 -> 8.5, done); only those three clips changed (move_audit before/after). New: tools/godot/limb_trace.gd (per-frame reach and joint bend: a straight limb whose target leaves the reach snaps), `<key>_elbow_fwd` channel. Next (owner says "continue"): rising front kick (ATTACK_BODY_HOOK_01, 4.0) and ultimate (4.0). Status table: docs/MOVE_QUALITY_PASS.md.

@@ -188,3 +188,10 @@ and in the arena camera.
   knee - a kick she asks to be "straight" locks at the hit. Ask, or read both notes together. An uppercut for her
   drives OUT at the chin first, then up. A "jump" reads only when the knees tuck (feet rise more than the hips) and
   the feet flatten; a chin lift that starts from a tucked guard reads only past ~30 deg, and only from the side.
+- D-172 (owner's frame-by-frame list for the uppercut): she wants a boxer's rear uppercut, not a jump: fist at the
+  opponent's chin (about his own eye line) 20-30 cm in front of the face, elbow ~90 and BELOW the shoulder, palm to
+  his own face (key the palm - "auto" gives a vertical fist), chin down the whole time, legs -> hips -> chest -> arm
+  one frame apart, feet planted (only the rear heel up; drop the game travel, or it skates). A hand keyed out of
+  reach straightens the arm. A guard hand capped at 15 deg/frame while the chest turns 20 deg/frame gets dragged
+  across the face and snaps back - give the guard arm the same window as the chest turn. Fist centre at the eye line
+  reads as brow height from the opponent's camera; 7 cm below reads right.

@@ -3991,3 +3991,44 @@ Rising uppercut (ATTACK_RISING_UPPERCUT_01):
   - The rear knee tuck turns 20 deg/frame on f10.
 
 Only these two clips changed (move_audit on all 37 clips against e4e4ffd). Tests 223/223. Not verified on a phone.
+
+## D-172 (2026-12-02): owner's frame-by-frame list - the rising uppercut becomes a real rear uppercut
+
+Owner: keep the knee dip then the rise, the guard hand at the face, the smooth return and no pops. She listed six
+problems. Root cause of each, from the D-171 keys:
+
+1. The arm finished straight over his head (elbow 169 deg, fist 10 cm above the head top at f13). The rear fist
+   was keyed 0.30-0.43 m above the head joint, which is beyond the arm's reach, so the IK straightened the arm.
+2. The head tipped back (pitch -35 deg vs f1). D-171 keyed chin -26..-32 and neck -9 to "look up after the fist".
+3. Hips barely drove it. The pelvis key was only -18 at contact while the arm led from f5, so the arm moved from the
+   shoulder and sat at the 30 deg/frame cap for 7 frames.
+4. Leaned back at the top. The trunk was keyed lean(-2..-8) (back) at f11-f14.
+5. The front foot lifted. lead_hop / rear_hop and `_air` (keys 9-18) carried the game's 25 cm travel in a hop
+   (lead heel 0.28 m).
+6. The top was held too long: the fist stayed up f12-f17, then came down slowly.
+
+What changed (DOWN_LIGHT in `kairo_keys`, tools/blender/mocap_actions.py):
+- Dip f1-f6 (bottom f6, pelvis -10.9 cm), snap f6-f9 (3 frames), contact f9, overshoot f10, hold f10-f13,
+  eased return f14-f37 to the idle's exact frame 1 (0.0 deg).
+- Ground up, one frame apart: knees and pelvis from f7, chest's big turn f8, arm f8-f9. Knees go past the stance at
+  the top (40/47 deg vs 48/56), the head 2 cm above idle; lean 7-9 deg forward. Chest turn 48 deg from idle.
+- Rear fist: rises close to the body; at the hold it is 7 cm below his eye line (the opponent's chin), 23 cm in front
+  of his face, elbow 96-102 deg, elbow 7-10 cm below the shoulder; never above the head (>= 19 cm below the top).
+- Rear palm is keyed (no longer "auto") to face his own face at the top (palm side z -0.73); it starts and ends on
+  the idle's measured roll, so no pop.
+- Chin down the whole move (head pitch +3.7..+5.7 deg vs f1). The guard fist stays at the jaw line; its arm may turn
+  26 deg/frame over f6-f12 so the fast chest turn no longer drags it across the face.
+- Feet planted: no hop, no `_air`. Only the rear heel lifts (7 cm), pivoting on the ball. Slide 0.4 cm.
+- RATE_LIMIT: punching arm 28 deg/frame over keys 5-10 (the snap), guard arm 26 over keys 5-12, 15 elsewhere.
+
+Balance/data change: data/moves/kairo_rising_uppercut.tres `move_distance` 0.25 -> 0.0 (travel f12-f17 removed).
+With both feet planted, 25 cm of travel would make him skate. Frame data unchanged: 9/5/24, invulnerable 1-9,
+hitbox unchanged (the fist is inside it at the active frames; test_kairo_model passes).
+
+New tool: tools/godot/uppercut_probe.gd - per frame: elbow angle, elbow height vs shoulder, fist height vs eye,
+fist distance in front of the face, fist vs head top, head pitch, lead heel/ball, rear heel.
+
+Reviewer (separate agent, against her list): 6.5 -> 7.5 -> 8.2 -> 8.5 -> 8.6 -> 8.8 (DONE).
+Left over: the snap turns the rear hand 32 deg/frame on f7-f8 (palm roll and arm together); the guard steps 2 cm
+inward f9->f10. Only this clip changed (move_audit on all 37 clips against 0593387). Tests 223/223. Not verified on
+a phone.
