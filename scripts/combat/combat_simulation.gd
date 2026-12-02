@@ -23,6 +23,12 @@ var combat_log := CombatLog.new()
 var tick: int = 0
 ## Remaining global hitstop ticks. While > 0 every fighter is frozen.
 var hitstop_remaining: int = 0
+## D-173: super freeze (MoveData.superfreeze_frames). The fighter whose move
+## started it, or -1; how many of its freeze ticks are left; its full length.
+## It runs as hitstop (everyone frozen); these only tell the view what to show.
+var superfreeze_actor: int = -1
+var superfreeze_left: int = 0
+var superfreeze_total: int = 0
 var tuning: CombatTuning
 ## False in training: health never drops below 1.
 var ko_enabled: bool = true
@@ -103,6 +109,9 @@ func reset() -> void:
 		fighters.append(s)
 	_update_facing(true)
 	hitstop_remaining = 0
+	superfreeze_actor = -1
+	superfreeze_left = 0
+	superfreeze_total = 0
 	var ev := CombatEvent.new()
 	ev.tick = tick
 	ev.type = CombatEvent.Type.RESET
@@ -134,6 +143,10 @@ func step(inputs: Array[FighterInputFrame]) -> void:
 	# (this is what makes "press Light during the hit" cancels work).
 	if hitstop_remaining > 0:
 		hitstop_remaining -= 1
+		if superfreeze_left > 0:
+			superfreeze_left -= 1
+			if superfreeze_left == 0:
+				superfreeze_actor = -1
 		for i: int in 2:
 			var f: FighterState = fighters[i]
 			_register_presses(f, inputs[i])
@@ -199,7 +212,8 @@ func step(inputs: Array[FighterInputFrame]) -> void:
 		combat_log.add(clash)
 	var contacts: Array[HitboxSystem.Contact] = HitboxSystem.find_contacts(definitions, fighters, projectiles)
 	contacts = _throw_holds(contacts)
-	hitstop_remaining = HitResolver.resolve(contacts, self)
+	# max: a super freeze started this tick (step 1) is not cut short
+	hitstop_remaining = maxi(hitstop_remaining, HitResolver.resolve(contacts, self))
 	for k: int in range(projectiles.size() - 1, -1, -1):
 		if projectiles[k].spent:
 			projectiles.remove_at(k)
@@ -761,6 +775,11 @@ func _start_attack(i: int, move: MoveData, is_cancel: bool) -> void:
 	ev.move_id = move.id
 	ev.cancel_from = from_id
 	combat_log.add(ev)
+	if move.superfreeze_frames > 0:
+		superfreeze_actor = i
+		superfreeze_total = move.superfreeze_frames
+		superfreeze_left = move.superfreeze_frames
+		hitstop_remaining = maxi(hitstop_remaining, move.superfreeze_frames)
 	# Pay after logging the start, so an ultimate reads "starts … / surge ends".
 	if OriginMeter.pay(f, definitions[i], move):
 		_log_simple(CombatEvent.Type.SURGE_END, i)

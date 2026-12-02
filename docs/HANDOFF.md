@@ -1,8 +1,9 @@
 # Handoff — continue from here in a new session
 
-Branch: `arena-severed-line`, last work: D-172 (2026-12-02). Read `CLAUDE.md` first (it now has a standing rule: every animation
+Branch: `arena-severed-line`, last work: D-173 (2026-12-02). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-02, D-173): owner's full move-set brief (main brief from now on, in memory as fighting-game-brief) - batch 1 done: ultimate rebuilt as a cinematic (super freeze + power-up clip, staged camera, 5 blows, burning finisher), leg kick (roundhouse-style, bent knee), axe kick (chops straight down). Stopped for her feedback before batch 2 (uppercut, fireball, rising kick). Sheet-uppercut WIP is on branch arena-severed-line-uppercut-sheet-wip. See DECISION_LOG D-173.
 ## Latest (2026-12-02, D-172): rising uppercut rebuilt from the owner's frame-by-frame list - real rear uppercut (fist at chin/eye line 23 cm in front of the face, elbow ~95, palm to his face), chin down, legs-hips-chest-arm one frame apart, feet planted (no hop, travel removed: move_distance 0), dip 6 / snap 3 / hold 4. Reviewer 8.8, DONE. New: tools/godot/uppercut_probe.gd. See DECISION_LOG D-172.
 ## Latest (2026-12-01, D-171): owner corrections 2 - leg kick locks fully straight at the hit (still standing, from the side; 8.2), uppercut drives forward then up, bigger jump with knees tucked, head looks up after the fist (8.3). Both not yet 8.5 - see DECISION_LOG D-171 for what is left.
 ## Latest (2026-12-01, D-170): owner corrections - leg sweep is now a STANDING rear-leg low roundhouse to the calf (no crouch, knee bent, leg comes round from the side; 8.5), rising uppercut fist goes higher (1.95 m, arm straight overhead; 8.5). New: `<key>_line_hint` used on the sweep, RATE_LIMIT "smooth". See DECISION_LOG D-170.

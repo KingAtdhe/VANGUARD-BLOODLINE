@@ -19,8 +19,8 @@ const STRIKER: Dictionary = {
 ## A multi-hit move: the limb that lands each hit, checked on the first two
 ## frames of that hit's window (the limb is on its way in or out otherwise).
 const MULTI_STRIKER: Dictionary = {
-	# D-100: straight, body hook, high roundhouse, rising uppercut
-	&"kairo_origin_break": [["LeftHand", 0.06], ["LeftHand", 0.06], ["RightFoot", 0.08], ["RightHand", 0.06]],
+	# D-173: lead straight, rear straight, rear knee, lead roundhouse, rear straight finisher
+	&"kairo_origin_break": [["LeftHand", 0.06], ["RightHand", 0.06], ["RightLowerLeg", 0.0], ["LeftFoot", 0.08], ["RightHand", 0.06]],
 }
 const TOLERANCE: float = 0.06
 

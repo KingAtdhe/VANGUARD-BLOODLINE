@@ -379,21 +379,12 @@ func _present_new_events() -> void:
 				var m: MoveData = simulation.definitions[ev.actor].move_for_id(ev.move_id)
 				_effects.spawn_for(ev, _attack_dir(ev), m)
 				_fighter_views[ev.target].flash()
-				_camera_rig.add_shake((0.015 + ev.damage / 2500.0) * (1.6 if ev.counter_hit else 1.0))
+				_camera_rig.add_shake(_hit_shake(m, ev))
 				_fighter_views[ev.target].impact(ev.damage, ev.point.y, ev.counter_hit)
 				_fire_hit(m, ev)
-				if m != null and m.tags.has("ultimate"):
-					var mid: float = (simulation.fighters[0].position_x + simulation.fighters[1].position_x) * 0.5
-					_camera_rig.start_cinematic(mid, float(m.hitstop_frames) / CombatConstants.TICK_RATE)
 			CombatEvent.Type.ATTACK_START:
-				# D-141 (owner: "ultimate: wind-up pose and camera push-in"): the camera
-				# pushes in on the attacker through the wind-up, then the hits carry on
-				# with their own cinematic (below). Presentation only.
-				var um: MoveData = simulation.definitions[ev.actor].move_for_id(ev.move_id) if ev.actor in [0, 1] else null
-				if um != null and um.tags.has("ultimate"):
-					var ax: float = simulation.fighters[ev.actor].position_x
-					var ox: float = simulation.fighters[1 - ev.actor].position_x
-					_camera_rig.start_cinematic(lerpf(ax, ox, 0.3), float(um.startup_frames + 12) / CombatConstants.TICK_RATE)
+				# D-173: the ultimate's camera is staged shot by shot (_ultimate_shot)
+				pass
 			CombatEvent.Type.BLOCK:
 				_effects.spawn_for(ev, _attack_dir(ev))
 				_camera_rig.add_shake(0.008)
@@ -424,6 +415,58 @@ func _attack_dir(ev: CombatEvent) -> float:
 	return signf(simulation.fighters[ev.target].position_x - simulation.fighters[ev.actor].position_x)
 
 
+## D-173 (owner's brief, rule 25): no shake on light hits, a subtle one on
+## medium and heavy hits (and the ultimate's blows), the strongest only on the
+## ultimate's finisher.
+func _hit_shake(m: MoveData, ev: CombatEvent) -> float:
+	if m != null and m.tags.has("ultimate"):
+		return CameraRig.MAX_SHAKE if ev.hitstop >= m.hitstop_frames else 0.012
+	if ev.hitstop >= 13:
+		return 0.02 * (1.4 if ev.counter_hit else 1.0)
+	if ev.hitstop >= 11:
+		return 0.012 * (1.4 if ev.counter_hit else 1.0)
+	return 0.006 if ev.counter_hit else 0.0
+
+
+## D-173 (owner's brief, M16): the ultimate as a short cinematic, presentation
+## only. Shots, by where the attacker is in the move: the power-up (the super
+## freeze) close on his front three-quarter, pushing in; blows 1-2 from low and
+## wide; the knee and the kick from the target's side so his front shows; the
+## finisher close on the impact, pushing in through its long freeze; then the
+## normal view eases back.
+func _ultimate_shot(xs: Array[float]) -> void:
+	for i: int in 2:
+		var f: FighterState = simulation.fighters[i]
+		var ult: MoveData = f.move if f.action == FighterState.Action.ATTACK and f.move != null \
+				and f.move.tags.has("ultimate") else null
+		if ult == null:
+			continue
+		var fa: float = float(f.facing)
+		var ax: float = xs[i]
+		var tx: float = xs[1 - i]
+		var mid: float = (ax + tx) * 0.5
+		var last_hit: int = ult.startup_frames + ult.active_frames - 1
+		if simulation.superfreeze_actor == i:
+			var u: float = 1.0 - float(simulation.superfreeze_left) / maxf(1.0, float(simulation.superfreeze_total))
+			var d: float = lerpf(2.3, 1.6, smoothstep(0.0, 1.0, u))
+			_camera_rig.set_shot(Vector3(ax + fa * d * 0.3, 1.2, d), Vector3(ax + fa * 0.08, 1.1, 0.0))
+		elif f.move_frame <= ult.startup_frames + ult.rehit_interval + 5:
+			_camera_rig.set_shot(Vector3(mid - fa * 0.4, 0.85, 3.3), Vector3(mid, 1.15, 0.0))
+		elif f.move_frame < last_hit - 3:
+			_camera_rig.set_shot(Vector3(tx + fa * 0.5, 1.45, 3.1), Vector3(ax + fa * 0.35, 1.05, 0.0))
+		elif f.move_frame <= last_hit + 6:
+			var push: float = 1.0 - float(simulation.hitstop_remaining) / maxf(1.0, float(ult.hitstop_frames)) \
+					if f.move_frame == last_hit and simulation.hitstop_remaining > 0 else 1.0
+			if f.move_frame < last_hit:
+				push = 0.0
+			var d2: float = lerpf(2.4, 1.7, smoothstep(0.0, 1.0, push))
+			_camera_rig.set_shot(Vector3(mid - fa * 0.35, 1.3, d2), Vector3(mid + fa * 0.1, 1.2, 0.0))
+		else:
+			continue
+		return
+	_camera_rig.clear_shot()
+
+
 ## A hit by a fire move (D-101): fire bursts from the contact point and the
 ## target catches fire — long for the ultimate (tag ignite, refreshed by every
 ## hit), briefly for the fireball (ignite_short). Presentation only: burning
@@ -431,9 +474,12 @@ func _attack_dir(ev: CombatEvent) -> float:
 func _fire_hit(m: MoveData, ev: CombatEvent) -> void:
 	if m == null or not (m.tags.has("ignite") or m.tags.has("ignite_short")):
 		return
-	_effects.spawn_fire_burst(Vector3(ev.point.x, ev.point.y, 0.35), 0.9 if m.tags.has("ignite") else 0.7)
+	var finisher: bool = m.tags.has("ignite") and ev.hitstop >= m.hitstop_frames
+	_effects.spawn_fire_burst(Vector3(ev.point.x, ev.point.y, 0.35), 1.2 if finisher else (0.8 if m.tags.has("ignite") else 0.7))
 	if ev.target == 0 or ev.target == 1:
-		_fighter_views[ev.target].ignite(3.5 if m.tags.has("ignite") else 1.3)
+		# D-173: each blow of the ultimate flares on the target; the finisher sets it
+		# burning for about two seconds while it lies knocked down, then it dies out
+		_fighter_views[ev.target].ignite(2.0 if finisher else (0.45 if m.tags.has("ignite") else 1.3))
 
 
 ## Lets the arena answer the fight (dust, crowd, glow). Presentation only.
@@ -458,6 +504,10 @@ func _render(delta: float) -> void:
 	var frozen: bool = simulation.hitstop_remaining > 0
 	var xs: Array[float] = []
 	for i: int in 2:
+		_fighter_views[i].superfreeze_time = -1.0
+		if simulation.superfreeze_actor == i:
+			_fighter_views[i].superfreeze_time = (simulation.superfreeze_total - simulation.superfreeze_left + alpha) \
+					/ CombatConstants.TICK_RATE
 		_fighter_views[i].sync(_previous[i], simulation.fighters[i], alpha, frozen, delta)
 		xs.append(lerpf(_previous[i].position_x, simulation.fighters[i].position_x, alpha))
 	_effects.sync_projectiles(simulation.projectiles, 0.0 if frozen else alpha)
@@ -467,6 +517,7 @@ func _render(delta: float) -> void:
 			_effects.spawn_ground_slam(landed.x, landed.z, v.landing_strength())
 			_camera_rig.add_shake(0.03 * v.landing_strength())
 	_hitbox_view.show_boxes(simulation, xs)
+	_ultimate_shot(xs)
 	_camera_rig.follow(xs[0], xs[1], delta, maxf(_fighter_views[0].position.y, _fighter_views[1].position.y))
 	_hud.refresh(simulation, director, delta)
 	_touch.set_action_enabled(InputActions.ULTIMATE, _ultimate_available(0))

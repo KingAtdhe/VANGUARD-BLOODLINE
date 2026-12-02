@@ -52,6 +52,13 @@ var _shake_time: float = 0.0
 var _cine_left: float = 0.0
 var _cine_total: float = 0.0
 var _cine_x: float = 0.0
+## D-173: staged shots (the ultimate). The scene sets one every render frame
+## while a shot is wanted; a new shot cuts in at once, the end eases back to the
+## normal side view.
+var _shot_active: bool = false
+var _shot_eye: Vector3 = Vector3.ZERO
+var _shot_target: Vector3 = Vector3.ZERO
+var _shot_w: float = 0.0
 ## Reduced-motion/accessibility: disables cinematic moves (M7 settings).
 @export var cinematics_enabled: bool = true
 
@@ -88,7 +95,35 @@ func follow(p1_x: float, p2_x: float, delta: float, lift: float = 0.0) -> void:
 
 	position = Vector3(_center_x, height + lift_follow * lift, _distance + lift_pullback(_distance, lift))
 	_apply_cinematic(delta)
+	_apply_shot(delta)
 	_apply_shake(delta)
+
+
+## D-173: look from [param eye] at [param target] this frame (world space).
+func set_shot(eye: Vector3, target: Vector3) -> void:
+	_shot_active = cinematics_enabled
+	_shot_eye = eye
+	_shot_target = target
+
+
+func clear_shot() -> void:
+	_shot_active = false
+
+
+func in_shot() -> bool:
+	return _shot_w > 0.0
+
+
+func _apply_shot(delta: float) -> void:
+	_shot_w = 1.0 if _shot_active else move_toward(_shot_w, 0.0, delta * 2.2)
+	if _shot_w <= 0.0:
+		basis = Basis.IDENTITY
+		camera.rotation_degrees = Vector3(pitch_degrees, 0.0, 0.0)
+		return
+	var w: float = smoothstep(0.0, 1.0, _shot_w)
+	var shot := Transform3D(Basis.IDENTITY, _shot_eye).looking_at(_shot_target, Vector3.UP)
+	transform = Transform3D(Basis.IDENTITY, position).interpolate_with(shot, w)
+	camera.rotation_degrees = Vector3(lerpf(pitch_degrees, 0.0, w), 0.0, 0.0)
 
 
 ## Short dramatic push-in toward [param focus_x] for [param seconds]. The

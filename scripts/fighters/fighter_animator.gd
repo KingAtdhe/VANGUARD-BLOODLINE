@@ -66,6 +66,12 @@ func set_override(anim_name: StringName) -> void:
 	_override = anim_name
 
 
+## D-173: shows [param anim_name] at [param t] seconds (the ultimate's power-up
+## during the super freeze), whatever the fighter's state.
+func show_clip(anim_name: StringName, t: float) -> void:
+	_show(anim_name, BLEND_ATTACK, t, false)
+
+
 ## Called once per render frame. [param alpha] = tick interpolation.
 func update(s: FighterState, alpha: float, frozen: bool, delta: float) -> void:
 	var dt: float = 0.0 if frozen else delta

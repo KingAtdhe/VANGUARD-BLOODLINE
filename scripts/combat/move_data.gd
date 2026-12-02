@@ -65,6 +65,15 @@ enum HitLevel { HIGH, MID, LOW, THROW, PROJECTILE }
 @export var move_start_frame: int = 1
 @export var move_end_frame: int = 1
 
+@export_group("Super freeze")
+## D-173: ticks the whole fight freezes when this move starts (the ultimate's
+## power-up, as in Street Fighter's super freeze). Like hitstop: nobody moves and
+## presses are buffered; the move then continues from its frame 1. The attacker's
+## view plays [member superfreeze_animation] through the freeze. 0 = none.
+@export var superfreeze_frames: int = 0
+## Clip shown on the attacker during the super freeze (presentation only).
+@export var superfreeze_animation: StringName = &""
+
 @export_group("Origin meter")
 @export var meter_gain_on_hit: int = 0
 @export var meter_gain_on_block: int = 0

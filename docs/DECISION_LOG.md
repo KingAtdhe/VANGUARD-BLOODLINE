@@ -4032,3 +4032,33 @@ Reviewer (separate agent, against her list): 6.5 -> 7.5 -> 8.2 -> 8.5 -> 8.6 -> 
 Left over: the snap turns the rear hand 32 deg/frame on f7-f8 (palm roll and arm together); the guard steps 2 cm
 inward f9->f10. Only this clip changed (move_audit on all 37 clips against 0593387). Tests 223/223. Not verified on
 a phone.
+
+## D-173 (2026-12-02): owner's full move-set brief, batch 1 - ultimate rebuilt as a cinematic, leg kick, axe kick
+
+The owner's "Kairo - full move set, skills + engine fix brief" is now the main brief for fighting-game work
+(batches 1-7). Her reference video's timestamps map to the all-moves side video: her "axe kick" is the Rift Break
+(forward + special), "two-hand push" is the Fireball, "jumping punch" is the Knee Throw, "body hit reaction" is the
+Rift Guard, "high block" is the Counter Strike and "head hit reaction" is the Origin Surge activation.
+
+Batch 1:
+- Leg kick (KICK_SWEEP_01, M7): standing roundhouse-style. Support foot pivots on its ball until the toes point away
+  (120 deg), hips turned before the knee snaps, knee ~30 deg bent at contact (was locked straight, D-171), torso
+  leans away, shoulders counter-turn, rear arm swings down and back. Hitstop 7 -> 11.
+- Axe kick (SPECIAL_RIFT_BREAK, M8): the leg rises fairly straight on a circular arc past the head, the heel chops
+  straight down through the active frames and the knee folds back at once (it was held out level like a front kick).
+  Hitbox (0.8, 1.1) 0.8x0.7 -> (0.8, 1.05) 0.8x1.3 so it covers the heel's whole downward path. Hitstop 10 -> 11
+  (13 changed the AI difficulty test's outcome).
+- Ultimate (ULTIMATE_ORIGIN_BREAK, M16): five blows - lead straight, rear straight, rear knee, lead roundhouse,
+  lunging rear straight finisher (held). No arm behind the head, chest never past square. Frame data 7/31/18 ->
+  7/33/24, rehit every 8 (was 10), damage per hit 92 -> 74 (total kept), travel frames 1-37 -> 1-16, hitbox
+  (0.9, 1.3) 1.0x0.8 -> (1.0, 1.3) 1.2x0.8 so the finisher connects after four pushbacks.
+- Engine: super freeze (MoveData.superfreeze_frames / superfreeze_animation; the simulation freezes as in hitstop,
+  the attacker's view plays KAIRO_ULTIMATE_POWERUP, a new 45-frame clip: horse stance, fists to the hips, fists and
+  feet ignite, back to the guard). Ultimate camera staged shot by shot (CameraRig.set_shot): power-up close and
+  pushing in, blows 1-2 low and wide, knee and kick from the target's side, finisher close with a push-in through
+  its 30-frame freeze, then an ease back to the side view. Shake: none on light hits, subtle on medium/heavy, the
+  maximum only on the ultimate's finisher. Each ultimate blow flares fire on the target; the finisher sets it
+  burning for 2 s while it lies down.
+- New tool: tools/godot/fight_clip.gd (real in-game preview with scripted presses, recorded with --write-movie).
+
+Tests 223/223. Not verified on a phone.

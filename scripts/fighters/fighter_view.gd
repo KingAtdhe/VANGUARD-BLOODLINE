@@ -235,6 +235,11 @@ func has_model() -> bool:
 	return model != null
 
 
+## D-173: seconds into this fighter's super-freeze clip, or -1 (set by the
+## combat scene before [method sync]).
+var superfreeze_time: float = -1.0
+
+
 ## Places the view between two tick states. [param alpha] in 0..1.
 ## [param frozen] is true while global hitstop is running.
 func sync(previous: FighterState, current: FighterState, alpha: float,
@@ -271,7 +276,10 @@ func sync(previous: FighterState, current: FighterState, alpha: float,
 		var sc: Vector3 = _model_root.scale
 		_model_root.basis = (Basis(Vector3.BACK, tip) * yaw_basis).scaled(sc) if not is_zero_approx(tip) else yaw_basis.scaled(sc)
 		if animator != null:
-			animator.update(current, alpha, frozen, delta)
+			if superfreeze_time >= 0.0 and current.move != null and current.move.superfreeze_animation != &"":
+				animator.show_clip(current.move.superfreeze_animation, superfreeze_time)
+			else:
+				animator.update(current, alpha, frozen, delta)
 	else:
 		_update_capsule_pose(current)
 	_update_surge(current, delta)
