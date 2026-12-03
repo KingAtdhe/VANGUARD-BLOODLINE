@@ -365,7 +365,7 @@ func _update_flash(delta: float) -> void:
 # --- fire (D-101) ---------------------------------------------------------------
 
 ## Sets the body burning for [param seconds] (a later, longer ignite extends it).
-func ignite(seconds: float) -> void:
+func ignite(seconds: float, scale: float = 1.0) -> void:
 	if skeleton == null:
 		return
 	if _burn_fire.is_empty():
@@ -375,6 +375,7 @@ func ignite(seconds: float) -> void:
 				_burn_fire.append(src)
 	_burn_left = maxf(_burn_left, seconds)
 	for src: Node3D in _burn_fire:
+		src.scale = Vector3.ONE * scale          # D-173g: the power-up's whole-body fire burns bigger
 		FireFX.set_burning(src, true)
 
 
@@ -425,6 +426,8 @@ func _near_face(bone: String) -> bool:
 ## D-173f: the limb fire flares up on an impact (timed with the hit pause).
 func flare_fire(amount: float = 1.0) -> void:
 	for src: Node3D in _limb_fire.values():
+		FireFX.flare(src, amount)
+	for src: Node3D in _burn_fire:
 		FireFX.flare(src, amount)
 
 

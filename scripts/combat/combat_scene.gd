@@ -452,6 +452,8 @@ func _hit_shake(m: MoveData, ev: CombatEvent) -> float:
 ## finisher close on the impact, pushing in through its long freeze; then the
 ## normal view eases back.
 func _ultimate_shot(xs: Array[float]) -> void:
+	for v: FighterView in _fighter_views:
+		v.visible = true
 	for i: int in 2:
 		var f: FighterState = simulation.fighters[i]
 		var ult: MoveData = f.move if f.action == FighterState.Action.ATTACK and f.move != null \
@@ -467,8 +469,11 @@ func _ultimate_shot(xs: Array[float]) -> void:
 			_powerup_bursts(i)
 			var u: float = 1.0 - float(simulation.superfreeze_left) / maxf(1.0, float(simulation.superfreeze_total))
 			# D-173c (owner: "the close-up cuts off his head"): head to waist, pushing in
-			var d: float = lerpf(2.9, 2.3, smoothstep(0.0, 1.0, u))
-			_camera_rig.set_shot(Vector3(ax + fa * d * 0.3, 1.32, d), Vector3(ax + fa * 0.08, 1.28, 0.0))
+			# D-173g: from in front of him (the opponent is hidden for this shot, as a cut lets us), so the arms
+			# flung open span the screen; pushing in as the fire takes him
+			var d: float = lerpf(3.6, 2.8, smoothstep(0.0, 1.0, u))
+			_fighter_views[1 - i].visible = false
+			_camera_rig.set_shot(Vector3(ax + fa * d * 0.85, 1.3, d * 0.55), Vector3(ax, 1.18, 0.0))
 		elif f.move_frame <= ult.startup_frames + ult.rehit_interval + 5:
 			_camera_rig.set_shot(Vector3(mid - fa * 0.4, 0.85, 3.3), Vector3(mid, 1.15, 0.0))
 		elif f.move_frame < last_hit - 3:
@@ -495,9 +500,12 @@ var _burst_freeze_tick: int = -1
 func _powerup_bursts(i: int) -> void:
 	var elapsed: int = simulation.superfreeze_total - simulation.superfreeze_left
 	var start_tick: int = simulation.tick - elapsed
-	if elapsed < 6 or _burst_freeze_tick == start_tick:
+	if elapsed < 10 or _burst_freeze_tick == start_tick:
 		return
 	_burst_freeze_tick = start_tick
+	# D-173g (owner: "his whole body turns into fire"): as the arms fly open his whole body catches fire (not the
+	# face) until he unleashes the attack
+	_fighter_views[i].ignite(float(simulation.superfreeze_left) / CombatConstants.TICK_RATE + 0.35, 1.7)
 	_fighter_views[i].flare_fire(1.4)          # D-173f: the limb fire flares up, nothing loose
 
 

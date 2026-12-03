@@ -3720,7 +3720,7 @@ def kairo_keys(moves, base, g, S):
         "pelvis_h": [(0, ph0), (3, ph0 - 0.03, "io"), (6, ph0 - 0.02), (a0, ph0 - 0.035), (a1, ph0 - 0.04), (a1 + 4, ph0 - 0.035), (a1 + 10, ph0 - 0.01),
                      (T - 3, ph0, "io")],
         # the hips turn over the kick (<= 12 units a frame), the chest a frame behind and less far
-        "pelvis": [(0, pel0), (2, pel(4), "io"), (4, pel(-2)), (5, pel(-14)), (6, pel(-30)), (7, pel(-46)), (8, pel(-58)), (a0, pel(-66)), (a0 + 1, pel(-70)), (a1, pel(-72)),
+        "pelvis": [(0, pel0), (2, pel(4), "io"), (4, pel(-2)), (5, pel(-14)), (6, pel(-30)), (7, pel(-46)), (8, pel(-62)), (a0, pel(-72)), (a0 + 1, pel(-77)), (a1, pel(-80)),
                    (a1 + 1, pel(-71)), (a1 + 4, pel(-46)), (a1 + 9, pel(-14)), (T - 3, pel0, "io")],
         "shoulders": [(0, sh0), (3, sho(7), "io"), (6, sho(6)), (7, sho(2)), (8, sho(-4)), (a0, sho(-10)), (a0 + 1, sho(-13)), (a1, sho(-14)),
                       (a1 + 3, sho(-12)), (a1 + 9, sho(-4)), (T - 3, sh0, "io")],
@@ -3752,8 +3752,8 @@ def kairo_keys(moves, base, g, S):
         # the lead fist tight to the chin; the rear arm swings down across the body as counterweight
         "lead_hand": [(0, lh0s), (6, (lh0s[0] - 0.01, lh0s[1] - 0.04, lh0s[2] + 0.01), "io"), (a0, (lh0s[0] - 0.01, lh0s[1] - 0.06, lh0s[2])),
                       (a1 + 4, (lh0s[0] - 0.01, lh0s[1] - 0.055, lh0s[2] - 0.005)), (T - 3, lh0s, "io")],   # a guard in front of the chin, clear of the nose
-        "rear_hand": [(0, rh0s), (6, (rh0s[0] + 0.02, rh0s[1] - 0.03, rh0s[2] - 0.10), "io"), (a0, (rh0s[0] + 0.06, rh0s[1] - 0.17, rh0s[2] - 0.33)),
-                      (a1 + 1, (rh0s[0] + 0.07, rh0s[1] - 0.19, rh0s[2] - 0.35)), (a1 + 7, (rh0s[0] + 0.03, rh0s[1] - 0.04, rh0s[2] - 0.12)), (T - 3, rh0s, "io")],
+        "rear_hand": [(0, rh0s), (6, (rh0s[0] + 0.02, rh0s[1] - 0.03, rh0s[2] - 0.10), "io"), (a0, (rh0s[0] + 0.06, rh0s[1] - 0.24, rh0s[2] - 0.33)),
+                      (a1 + 1, (rh0s[0] + 0.07, rh0s[1] - 0.27, rh0s[2] - 0.35)), (a1 + 7, (rh0s[0] + 0.03, rh0s[1] - 0.04, rh0s[2] - 0.12)), (T - 3, rh0s, "io")],
     })
 
     # Knee Throw (light + kick): both hands seize the collar, he pulls the
@@ -3930,7 +3930,7 @@ def kairo_keys(moves, base, g, S):
                    (a1 + 11, pel0, "out")],
         "shoulders": [(0, sh0), (m0, sho(2)), (step_k, sho(-5)), (a0 - 2, sho(-10)), (a1, sho(-18)),
                       (a1 + 11, sh0, "out")],
-        "trunk": [(0, tr0), (m0 - 1, lean(2)), (step_k, lean(5)), (a0 - 5, lean(-8)), (a0 - 3, lean(-11)), (a0 - 2, lean(-10)), (a0 - 1, lean(-6)), (a0, lean(-1)),      # the body follows the heel: it finishes its drive on the active frames
+        "trunk": [(0, tr0), (m0 - 1, lean(2)), (step_k, lean(5)), (a0 - 5, lean(-11)), (a0 - 3, lean(-16)), (a0 - 2, lean(-15)), (a0 - 1, lean(-7)), (a0, lean(1)),      # the body follows the heel: it finishes its drive on the active frames
                   (a1, lean(2)), (a1 + 1, lean(0)), (a1 + 3, lean(-2)), (a1 + 8, lean(1), "out"), (a1 + 13, tr0)],
         "hips_x": [(0, 0.0), (step_k + 3, 0.03), (a0 - 4, 0.07), (a1 + 2, 0.07), (a1 + 10, 0.0)],   # D-134: pelvis sideways over the standing foot (it sat 7 cm off it)
         "lead_foot_abs": lead_abs,
@@ -4063,22 +4063,33 @@ def kairo_keys(moves, base, g, S):
     if "ULTIMATE_POWERUP" in moves:
         Tp = moves["ULTIMATE_POWERUP"]["startup"] + moves["ULTIMATE_POWERUP"]["active"] - 1 + moves["ULTIMATE_POWERUP"]["recovery"]
         hip_l, hip_r = (0.21, 0.04, R[2] - 0.46), (-0.21, 0.04, R[2] - 0.46)
-        # D-173b (owner: "1.3 s of standing still with a red glow"): 0.6 s, a real pose - he drops fast into a deep
-        # stance with the fists pulled to the hips, chest open, and roars as the fire bursts up his arms and legs
+        wide_l, wide_r = (0.80, 0.14, R[2] + 0.18), (-0.80, 0.14, R[2] + 0.18)
+        # D-173g (owner: "he goes crazy and widens his arms, his whole body turns into fire, then he unleashes the
+        # attack"): 0.75 s. He gathers (a sharp drop, fists to the hips, k2-k7), then explodes open - arms flung
+        # wide at shoulder height, chest thrown up, head back in a roar (k10) - and shakes with the power while the
+        # fire takes his whole body (k10-k30), then snaps back into the guard to unleash (k30-k44)
+        def shake(k, a):                                    # a small violent tremble, alternating every 2 frames
+            return a if (k // 2) % 2 == 0 else -a
         out["ULTIMATE_POWERUP"] = dict(_settle=3, **{
             "lead_palm": "auto", "rear_palm": "auto",
-            "pelvis_h": [(0, ph0), (2, ph0 + 0.01), (6, low(0.15), "in"), (8, low(0.14)), (14, low(0.16)), (22, low(0.15)), (Tp - 6, low(0.05), "io"), (Tp - 1, ph0, "io")],
-            "pelvis": [(0, pel0), (6, pel(16), "in"), (Tp - 6, pel(10)), (Tp - 1, pel0, "io")],
-            "shoulders": [(0, sh0), (6, sho(20), "in"), (14, sho(24)), (Tp - 6, sho(12)), (Tp - 1, sh0, "io")],
-            "trunk": [(0, tr0), (2, lean(5)), (6, lean(-4), "in"), (10, lean(-10)), (16, lean(-12)), (22, lean(-8)), (Tp - 6, lean(2)), (Tp - 1, tr0, "io")],
-            "curl": [(0, 0.0), (6, -10.0, "in"), (14, -16.0), (22, -12.0), (Tp - 6, 0.0), (Tp - 1, 0.0)],
-            "chin": [(0, chin0), (6, chin0 + 10, "in"), (9, chin0 + 6), (13, chin0 - 6), (20, chin0 - 4), (Tp - 6, chin0 + 3), (Tp - 1, chin0, "io")],
-            "lead_hand_abs": [(0, L), (2, (L[0] + 0.04, L[1] - 0.06, L[2] - 0.10)), (6, hip_l, "in"), (14, (hip_l[0] + 0.02, hip_l[1] - 0.02, hip_l[2] + 0.03)),
-                              (22, (hip_l[0] + 0.01, hip_l[1], hip_l[2] + 0.02)), (Tp - 6, (L[0] + 0.04, L[1] - 0.04, L[2] - 0.12), "io"), (Tp - 1, L, "io")],
-            "rear_hand_abs": [(0, R), (2, (R[0] - 0.04, R[1] - 0.06, R[2] - 0.10)), (6, hip_r, "in"), (14, (hip_r[0] - 0.02, hip_r[1] - 0.02, hip_r[2] + 0.03)),
-                              (22, (hip_r[0] - 0.01, hip_r[1], hip_r[2] + 0.02)), (Tp - 6, (R[0] - 0.04, R[1] - 0.04, R[2] - 0.12), "io"), (Tp - 1, R, "io")],
-            "lead_elbow": [(0, 0.2), (6, 0.7), (Tp - 6, 0.4), (Tp - 1, 0.2)],
-            "rear_elbow": [(0, 0.1), (6, 0.7), (Tp - 6, 0.4), (Tp - 1, 0.1)],
+            "pelvis_h": [(0, ph0), (2, low(0.06)), (6, low(0.15), "in"), (8, low(0.13)), (11, low(0.08), "out"),
+                         (30, low(0.09)), (36, low(0.06), "io"), (Tp - 1, ph0, "io")],
+            "pelvis": [(0, pel0), (6, pel(12), "in"), (11, pel(4)), (30, pel(4)), (Tp - 1, pel0, "io")],
+            "shoulders": [(0, sh0), (6, sho(16), "in"), (11, sho(2))] + [(k, sho(2 + shake(k, 4))) for k in range(13, 31, 2)]
+                         + [(Tp - 1, sh0, "io")],
+            "trunk": [(0, tr0), (3, lean(6)), (6, lean(10), "in"), (10, lean(-16), "out"), (12, lean(-18))]
+                     + [(k, lean(-17 + shake(k, 2), shake(k + 1, 3))) for k in range(14, 31, 2)] + [(36, lean(4), "io"), (Tp - 1, tr0, "io")],
+            "curl": [(0, 0.0), (6, 10.0, "in"), (10, -18.0, "out"), (30, -16.0), (36, 2.0, "io"), (Tp - 1, 0.0)],
+            "chin": [(0, chin0), (6, chin0 + 12, "in"), (10, chin0 - 30, "out"), (14, chin0 - 34), (28, chin0 - 32), (34, chin0 + 4, "io"), (Tp - 1, chin0, "io")],
+            "neck": [(0, neck0), (6, neck0 + 4, "in"), (10, neck0 - 8, "out"), (28, neck0 - 8), (34, neck0, "io"), (Tp - 1, neck0)],
+            "lead_hand_abs": [(0, L), (2, (L[0] + 0.04, L[1] - 0.06, L[2] - 0.10)), (6, hip_l, "in"), (8, (hip_l[0] + 0.03, hip_l[1], hip_l[2] + 0.02)),
+                              (11, wide_l, "out")] + [(k, (wide_l[0], wide_l[1], wide_l[2] + shake(k, 0.02))) for k in range(13, 31, 2)]
+                             + [(36, (L[0] + 0.05, L[1] - 0.02, L[2] - 0.06), "io"), (Tp - 1, L, "io")],
+            "rear_hand_abs": [(0, R), (2, (R[0] - 0.04, R[1] - 0.06, R[2] - 0.10)), (6, hip_r, "in"), (8, (hip_r[0] - 0.03, hip_r[1], hip_r[2] + 0.02)),
+                              (11, wide_r, "out")] + [(k, (wide_r[0], wide_r[1], wide_r[2] - shake(k, 0.02))) for k in range(13, 31, 2)]
+                             + [(36, (R[0] - 0.05, R[1] - 0.02, R[2] - 0.06), "io"), (Tp - 1, R, "io")],
+            "lead_elbow": [(0, 0.2), (6, 0.7), (11, 0.2), (30, 0.2), (Tp - 1, 0.2)],
+            "rear_elbow": [(0, 0.1), (6, 0.7), (11, 0.2), (30, 0.2), (Tp - 1, 0.1)],
         })
 
     # One-Two Cross (D-113): the second hit of the jab string. The same cross
@@ -4160,7 +4171,7 @@ RATE_LIMIT["KAIRO_ATTACK_RISING_UPPERCUT_01"] = {"max": 15.0, "pin": (12,), "pin
 RATE_LIMIT["KAIRO_ULTIMATE_ORIGIN_BREAK"] = {"max": 30.0, "fixed": ("Hips",),
                                              "windows": {"LeftLowerArm": [(0, 62, 45.0)], "RightLowerArm": [(0, 62, 45.0)], "LeftUpperArm": [(0, 62, 40.0)],
                                                          "RightUpperArm": [(0, 62, 40.0)]}}
-RATE_LIMIT["KAIRO_ULTIMATE_POWERUP"] = {"max": 24.0, "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot")}
+RATE_LIMIT["KAIRO_ULTIMATE_POWERUP"] = {"max": 30.0, "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot")}
 # D-173d: the rising kick and the fireball - the arms at most 22 deg/frame (the palm and elbow keys flipped the
 # forearm up to 177 deg in one frame); legs and hips to the solver
 RATE_LIMIT["KAIRO_ATTACK_BODY_HOOK_01"] = {"max": 22.0, "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot")}
@@ -5710,7 +5721,7 @@ def build(rig_obj, moves, fid, height, clip_dir):
                 print("[timewarp] %s 49 -> %d frames (impact frame %d)" % (F + rm["animation"][rm["animation"].find("_"):], n_out, o0 + 1))
         if "ULTIMATE" in moves:
             # D-173: the ultimate's power-up clip (played by the game during the super freeze)
-            moves_src["ULTIMATE_POWERUP"] = dict(moves["ULTIMATE"], startup=15, active=1, recovery=21, rehit=0, move_distance=0.0,
+            moves_src["ULTIMATE_POWERUP"] = dict(moves["ULTIMATE"], startup=20, active=1, recovery=25, rehit=0, move_distance=0.0,
                                                  animation=F + "_ULTIMATE_POWERUP")
         for mv_key, tracks in kairo_keys(moves_src, base_ps, dict(g_hand, feet=g_foot), S_fit).items():
             mv = moves_src[mv_key]

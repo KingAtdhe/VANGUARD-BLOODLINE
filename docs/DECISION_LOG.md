@@ -4165,3 +4165,25 @@ Axe kick:
 - During the chop both of Kairo's fists stay pulled in to his chest.
 
 Tests 223/223 (the fire test now expects at least 6 burning limbs, because the guard fist goes out at the face).
+
+## D-173g (2026-12-03): ultimate power-up "goes crazy"; leg kick and axe kick polish
+
+Owner: "he goes crazy and widens his arms, his whole body turns into fire, then he unleashes the attack; also
+improve both the other attacks." I read "the other attacks" as the leg kick and the axe kick, the other two moves
+in batch 1.
+
+- Power-up (KAIRO_ULTIMATE_POWERUP), 45 frames; the super freeze is 46 ticks (45 changed the AI difficulty
+  test's outcome, 46 does not):
+  - He drops fast and pulls his fists to his hips.
+  - He explodes open: arms flung wide above shoulder height, chest thrown up, head back in a roar.
+  - He shakes with the power: shoulders, trunk and arms tremble every 2 frames.
+  - From the moment the arms fly open, his whole body is on fire (the same shader flames as a burning
+    opponent, never on the face) and the limb fire flares.
+  - He snaps back into the guard and unleashes the attack.
+  - The camera is wider, so the open arms fit, and pushes in.
+- Axe kick: he leans further back under the rising leg (16 deg) and drives forward with the chop.
+- Leg kick: the hips turn further over (80) and the rear arm swings further back. The shin contact she approved
+  is unchanged.
+Tests 223/223.
+- Power-up shot: taken from in front of him, so the open arms span the screen. The opponent is hidden for this
+  one shot (her brief allows repositioning during cuts). His body fire is 1.7x size during the power-up.
