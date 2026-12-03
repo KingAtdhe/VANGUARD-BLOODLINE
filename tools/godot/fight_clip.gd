@@ -15,7 +15,7 @@ extends SceneTree
 const NAMES := {"left": &"move_left", "right": &"move_right", "up": &"move_up", "down": &"move_down",
 	"light": &"attack_light", "heavy": &"attack_heavy", "kick": &"attack_kick", "special": &"special",
 	"ultimate": &"ultimate"}
-const DEFAULT_PLAN := "wait:200,near:1.05,press:down+kick:3,wait:150,near:1.6,press:fwd+special:3,wait:150,near:1.0,meter,press:ultimate:3,wait:33,press:ultimate:3,wait:260"
+const DEFAULT_PLAN := "wait:200,near:1.05,press:down+kick:3,wait:150,near:1.45,press:fwd+special:3,wait:150,near:1.0,meter,press:ultimate:3,wait:33,press:ultimate:3,wait:260"
 
 var scene: Node
 

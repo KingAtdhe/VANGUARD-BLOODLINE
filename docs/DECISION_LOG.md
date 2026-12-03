@@ -4123,3 +4123,15 @@ Tests 223/223. Not verified on a phone.
   down and back as the leg rises.
 - Arm rate limits for the rising kick and fireball (forearm flips up to 177 deg/frame).
 Tests 223/223. Not verified on a phone.
+
+## D-173e (2026-12-03): axe kick spacing, again
+
+The owner saw no change in the batch 1 v3 video. After the heel landed, Kairo still leaned over the victim
+and the victim's head came forward into him. Fixes:
+- Axe kick: the trunk stays upright after the chop (it leaned 10 forward).
+- The foot lands 17 cm less far in front.
+- Travel 0.7 -> 0.55 m.
+- Pushback 0.4 -> 0.75.
+- The crumple's hips sit back, away from the attacker, while the head is driven down.
+
+Every video sent now has its file checksum compared with the earlier deliveries. Tests 223/223.

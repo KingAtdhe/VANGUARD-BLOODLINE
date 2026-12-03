@@ -3905,9 +3905,9 @@ def kairo_keys(moves, base, g, S):
              # STRAIGHT DOWN - the foot keeps the same distance in front while the knee bends - so the leg never
              # passes level at chest height; the hit lands at head height on the way down
              (a0, (FR[0] * 0.75, 0.74, 1.62, -0.9)), (a0 + 1, (FR[0] * 0.75, 0.72, 1.40, -0.9)),
-             (a0 + 2, (FR[0] * 0.75, 0.52, 0.62, -0.5)), (a1, (FR[0] * 0.75, 0.56, FR[2] + 0.10, -0.2)),
-             (a1 + 1, (FR[0] * 0.75, 0.55, FR[2] + 0.02, 0.0)),                                           # the foot lands in front, under control
-             (a1 + 2, (FR[0] * 0.75, 0.55, FR[2], 0.0)), (a1 + 5, (FR[0] * 0.75, 0.55, FR[2], 0.0)),
+             (a0 + 2, (FR[0] * 0.75, 0.52, 0.62, -0.5)), (a1, (FR[0] * 0.75, 0.40, FR[2] + 0.10, -0.2)),
+             (a1 + 1, (FR[0] * 0.75, 0.38, FR[2] + 0.02, 0.0)),                                           # the foot lands in front, under control
+             (a1 + 2, (FR[0] * 0.75, 0.38, FR[2], 0.0)), (a1 + 5, (FR[0] * 0.75, 0.38, FR[2], 0.0)),
              (a1 + 7, (FR[0] * 0.8, 0.28, FR[2] + 0.07, 0.1), "io"), (a1 + 9, FR + (0.0,), "in")]           # then steps back into the guard
     kick_reach = [(0, 0.9995), (step_k + 2, 0.9995), (step_k + 3, 0.95), (step_k + 5, 0.975), (step_k + 8, 0.985),
                   (a0 - 4, 0.99), (a0 - 2, 0.995), (a0 + 1, 0.9995)]
@@ -3917,7 +3917,7 @@ def kairo_keys(moves, base, g, S):
         "lead_palm": "auto", "rear_palm": "auto",
         "chin": [(0, chin0), (m0 - 1, chin0 + 3), (a0 - 2, chin0 + 2), (a1, chin0 + 10), (a1 + 3, chin0 + 10), (a1 + 12, chin0)],
         "hips": [(0, (hips0, 0)), (step_k, (hips0 + 0.03, 0)), (a0 - 2, (hips0 - 0.02, 0)), (a0, (hips0 + 0.005, 0)),
-                 (a1, (hips0 + 0.06, 0)), (a1 + 3, (hips0 + 0.12, 0)), (a1 + 6, (hips0 + 0.08, 0)), (a1 + 10, (hips0 - 0.04, 0)),      # back over the feet while they are close
+                 (a1, (hips0 + 0.03, 0)), (a1 + 3, (hips0 + 0.06, 0)), (a1 + 6, (hips0 + 0.04, 0)), (a1 + 10, (hips0 - 0.04, 0)),      # back over the feet while they are close
                  (a1 + 15, (hips0, 0), "out")],
         # D-128 (the upper body was too quiet and he stayed sunk): he sinks into the step,
         # rises as the leg swings through and stands tall on the supporting leg at the
@@ -3931,7 +3931,7 @@ def kairo_keys(moves, base, g, S):
         "shoulders": [(0, sh0), (m0, sho(2)), (step_k, sho(-5)), (a0 - 2, sho(-10)), (a1, sho(-18)),
                       (a1 + 11, sh0, "out")],
         "trunk": [(0, tr0), (m0 - 1, lean(2)), (step_k, lean(5)), (a0 - 5, lean(-8)), (a0 - 3, lean(-11)), (a0 - 2, lean(-10)), (a0 - 1, lean(-6)), (a0, lean(-1)),      # the body follows the heel: it finishes its drive on the active frames
-                  (a1, lean(10)), (a1 + 1, lean(8)), (a1 + 3, lean(9)), (a1 + 8, lean(5), "out"), (a1 + 13, tr0)],
+                  (a1, lean(2)), (a1 + 1, lean(0)), (a1 + 3, lean(-2)), (a1 + 8, lean(1), "out"), (a1 + 13, tr0)],
         "hips_x": [(0, 0.0), (step_k + 3, 0.03), (a0 - 4, 0.07), (a1 + 2, 0.07), (a1 + 10, 0.0)],   # D-134: pelvis sideways over the standing foot (it sat 7 cm off it)
         "lead_foot_abs": lead_abs,
         "rear_foot_abs": kick,
@@ -4834,11 +4834,11 @@ def build(rig_obj, moves, fid, height, clip_dir):
     # knees he tips back and rolls onto his back into the same lying pose (and settle) as the knockdown, so the
     # get-up follows it unchanged.
     if fid == "kairo":
-        down_P = lean(sunk(guard_P, 0.14, -0.02), -46)
+        down_P = lean(sunk(guard_P, 0.16, 0.08), -34)
         down_P = lean(down_P, -30, about="Neck1", keys=["Head", "Head_end"])
         struck = pose_of(down_P, box)
-        sag = pose_of(lean(sunk(guard_P, 0.34, -0.04), -26), box)
-        deep = pose_of(lean(sunk(guard_P, 0.52, 0.02), -14), box)
+        sag = pose_of(lean(sunk(guard_P, 0.34, 0.10), -22), box)
+        deep = pose_of(lean(sunk(guard_P, 0.52, 0.12), -12), box)
         cr = []
         for t in range(40):
             if t <= 3:
