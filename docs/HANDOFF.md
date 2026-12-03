@@ -1,8 +1,10 @@
 # Handoff — continue from here in a new session
 
-Branch: `arena-severed-line`, last work: D-173b (2026-12-03). Read `CLAUDE.md` first (it now has a standing rule: every animation
+Branch: `arena-severed-line`, last work: D-173d (2026-12-03). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-03, D-173d): batch 2 - uppercut to her sheet with an airborne peak, fireball with charge/release/smoke and particle projectile, rising kick guard fixed. Stopped for her feedback before batch 3.
+## Latest (2026-12-03, D-173c): batch 1 v2 fixes - ultimate hits land on the body (lock_spacing), effects at the contact point (strike_points), fire rebuilt (soft atlas flames, smoke, flicker light), leg kick is a side-view roundhouse, axe kick keeps a step of space. Then batch 2.
 ## Latest (2026-12-03, D-173b): batch 1 fixed from her feedback (short fiery power-up, rim hit flash, full-body finisher shot, leg kick staggers instead of knocking down, axe kick chops straight down and crumples the victim). Her fixes are standing rules (memory: fighting-game-brief). Next: batch 2 after her OK.
 ## Latest (2026-12-02, D-173): owner's full move-set brief (main brief from now on, in memory as fighting-game-brief) - batch 1 done: ultimate rebuilt as a cinematic (super freeze + power-up clip, staged camera, 5 blows, burning finisher), leg kick (roundhouse-style, bent knee), axe kick (chops straight down). Stopped for her feedback before batch 2 (uppercut, fireball, rising kick). Sheet-uppercut WIP is on branch arena-severed-line-uppercut-sheet-wip. See DECISION_LOG D-173.
 ## Latest (2026-12-02, D-172): rising uppercut rebuilt from the owner's frame-by-frame list - real rear uppercut (fist at chin/eye line 23 cm in front of the face, elbow ~95, palm to his face), chin down, legs-hips-chest-arm one frame apart, feet planted (no hop, travel removed: move_distance 0), dip 6 / snap 3 / hold 4. Reviewer 8.8, DONE. New: tools/godot/uppercut_probe.gd. See DECISION_LOG D-172.

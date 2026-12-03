@@ -377,6 +377,7 @@ func _present_new_events() -> void:
 		match ev.type:
 			CombatEvent.Type.HIT:
 				var m: MoveData = simulation.definitions[ev.actor].move_for_id(ev.move_id)
+				_place_at_strike(ev, m)
 				_effects.spawn_for(ev, _attack_dir(ev), m)
 				_fighter_views[ev.target].flash()
 				_camera_rig.add_shake(_hit_shake(m, ev))
@@ -388,6 +389,10 @@ func _present_new_events() -> void:
 			CombatEvent.Type.BLOCK:
 				_effects.spawn_for(ev, _attack_dir(ev))
 				_camera_rig.add_shake(0.008)
+				# D-173d: a fire move bursts into flame and embers on the guard too (no ignite)
+				var bm: MoveData = simulation.definitions[ev.actor].move_for_id(ev.move_id) if ev.actor in [0, 1] else null
+				if bm != null and bm.tags.has("fire"):
+					_effects.spawn_fire_burst(Vector3(ev.point.x, ev.point.y, 0.35), 0.6)
 			CombatEvent.Type.KNOCKDOWN:
 				_fighter_views[ev.target].watch_landing(1.6, 1.0)
 			CombatEvent.Type.KO:
@@ -413,6 +418,18 @@ func _attack_dir(ev: CombatEvent) -> float:
 	if ev.actor < 0 or ev.target < 0 or ev.actor > 1 or ev.target > 1:
 		return 0.0
 	return signf(simulation.fighters[ev.target].position_x - simulation.fighters[ev.actor].position_x)
+
+
+## D-173c (owner: "put the impact flash at the actual contact point, not in
+## empty air"): a move that names its striking points draws the hit there.
+func _place_at_strike(ev: CombatEvent, m: MoveData) -> void:
+	if m == null or m.strike_points.is_empty() or ev.actor < 0 or ev.actor > 1:
+		return
+	var f: FighterState = simulation.fighters[ev.actor]
+	var k: int = clampi(m.hit_window(f.move_frame), 0, m.strike_points.size() - 1)
+	var p: Vector3 = _fighter_views[ev.actor].strike_point(m.strike_points[k])
+	if p != Vector3.INF:
+		ev.point = Vector2(p.x, p.y)
 
 
 ## D-173 (owner's brief, rule 25): no shake on light hits, a subtle one on
@@ -449,8 +466,9 @@ func _ultimate_shot(xs: Array[float]) -> void:
 		if simulation.superfreeze_actor == i:
 			_powerup_bursts(i)
 			var u: float = 1.0 - float(simulation.superfreeze_left) / maxf(1.0, float(simulation.superfreeze_total))
-			var d: float = lerpf(2.3, 1.6, smoothstep(0.0, 1.0, u))
-			_camera_rig.set_shot(Vector3(ax + fa * d * 0.3, 1.2, d), Vector3(ax + fa * 0.08, 1.1, 0.0))
+			# D-173c (owner: "the close-up cuts off his head"): head to waist, pushing in
+			var d: float = lerpf(2.9, 2.3, smoothstep(0.0, 1.0, u))
+			_camera_rig.set_shot(Vector3(ax + fa * d * 0.3, 1.32, d), Vector3(ax + fa * 0.08, 1.28, 0.0))
 		elif f.move_frame <= ult.startup_frames + ult.rehit_interval + 5:
 			_camera_rig.set_shot(Vector3(mid - fa * 0.4, 0.85, 3.3), Vector3(mid, 1.15, 0.0))
 		elif f.move_frame < last_hit - 3:
@@ -482,7 +500,7 @@ func _powerup_bursts(i: int) -> void:
 	_burst_freeze_tick = start_tick
 	var pts: Array[Vector3] = _fighter_views[i].limb_points()
 	for k: int in pts.size():
-		_effects.spawn_fire_burst(pts[k], 0.55 if k % 3 == 2 else 0.4)
+		_effects.spawn_fire_burst(pts[k], 0.3)
 
 
 ## A hit by a fire move (D-101): fire bursts from the contact point and the
@@ -493,7 +511,7 @@ func _fire_hit(m: MoveData, ev: CombatEvent) -> void:
 	if m == null or not (m.tags.has("ignite") or m.tags.has("ignite_short")):
 		return
 	var finisher: bool = m.tags.has("ignite") and ev.hitstop >= m.hitstop_frames
-	_effects.spawn_fire_burst(Vector3(ev.point.x, ev.point.y, 0.35), 1.2 if finisher else (0.8 if m.tags.has("ignite") else 0.7))
+	_effects.spawn_fire_burst(Vector3(ev.point.x, ev.point.y, 0.35), 0.9 if finisher else 0.6)
 	if ev.target == 0 or ev.target == 1:
 		# D-173: each blow of the ultimate flares on the target; the finisher sets it
 		# burning for about two seconds while it lies knocked down, then it dies out

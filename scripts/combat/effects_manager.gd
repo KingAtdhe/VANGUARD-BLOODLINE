@@ -185,12 +185,20 @@ func _make_fireball(p: ProjectileState) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Fireball%d" % p.id
 	var size: Vector2 = p.move.hitbox_size
-	var ball: MeshInstance3D = FireFX.sprite(FireFX.FIREBALL, Vector2(size.x * 2.2, size.x * 2.2))
+	# D-173d (owner: no flat cards): the ball itself is fire - a tight cluster of flames riding with it (local
+	# coordinates), a brighter core inside it; the trail is left behind in the world
+	var ball := Node3D.new()
 	ball.name = "Fireball"
-	ball.position = Vector3(-p.direction * size.x * 0.45, 0.0, 0.05)   # the sprite's head is on its right
-	ball.scale = Vector3(float(p.direction), 1.0, 1.0)
 	root.add_child(ball)
-	var trail: CPUParticles3D = FireFX.flames(size.y * 1.1, 26, 0.32, size.y * 0.3, 0.6)
+	var body: CPUParticles3D = FireFX.flames(size.y * 0.9, 22, 0.22, size.y * 0.32, 0.25)
+	body.local_coords = true
+	body.direction = Vector3(-float(p.direction), 0.25, 0.0)
+	body.spread = 35.0
+	ball.add_child(body)
+	var core: CPUParticles3D = FireFX.flames(size.y * 0.55, 10, 0.16, size.y * 0.15, 0.15)
+	core.local_coords = true
+	ball.add_child(core)
+	var trail: CPUParticles3D = FireFX.flames(size.y * 0.8, 24, 0.34, size.y * 0.28, 0.4)
 	root.add_child(trail)
 	var sparks: CPUParticles3D = FireFX.embers(14, 0.5, size.y * 0.3, 1.0)
 	root.add_child(sparks)
@@ -205,13 +213,9 @@ func _make_fireball(p: ProjectileState) -> Node3D:
 
 ## Fire bursting out of a hit by a fire move: the drawn burst, a puff of
 ## flames and sparks. [param size] in metres.
+## D-173c: particles only - the drawn burst card is gone (owner: "flat sheets").
 func spawn_fire_burst(at: Vector3, size: float) -> void:
-	var b: MeshInstance3D = FireFX.sprite(FireFX.BURST, Vector2(size, size))
-	b.position = at
-	add_child(b)
-	_sparks.append({"node": b, "mat": b.material_override, "age": 0.0, "life": 0.22, "scale": Vector3.ONE,
-		"from": 0.5, "to": 1.5, "origin": at, "dir": Vector3.ZERO, "tex": true})
-	var puff: CPUParticles3D = FireFX.flames(size * 0.7, 18, 0.45, size * 0.2, 1.4)
+	var puff: CPUParticles3D = FireFX.flames(size * 0.32, 10, 0.32, size * 0.15, 0.7)
 	puff.one_shot = true
 	puff.explosiveness = 0.85
 	puff.position = at

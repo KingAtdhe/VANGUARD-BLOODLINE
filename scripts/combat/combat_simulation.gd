@@ -193,6 +193,7 @@ func step(inputs: Array[FighterInputFrame]) -> void:
 	_clamp_to_walls()
 	_resolve_pushboxes()
 	_clamp_to_walls()
+	_lock_spacing()
 
 	# 4. Facing.
 	_update_facing(false)
@@ -217,6 +218,35 @@ func step(inputs: Array[FighterInputFrame]) -> void:
 	for k: int in range(projectiles.size() - 1, -1, -1):
 		if projectiles[k].spent:
 			projectiles.remove_at(k)
+
+
+## D-173c: MoveData.lock_spacing - while a multi-hit move that has connected
+## is in its active frames and its victim is still reeling, the victim is held
+## at the distance of the coming blow (eased, 0.08 m a tick at most), so every
+## blow lands on the body. A wall in the way moves the attacker instead.
+func _lock_spacing() -> void:
+	for i: int in 2:
+		var a: FighterState = fighters[i]
+		if a.action != FighterState.Action.ATTACK or a.move == null or a.move.lock_spacing.is_empty() \
+				or not a.move_connected:
+			continue
+		var m: MoveData = a.move
+		var last: int = m.startup_frames + m.active_frames - 1
+		if a.move_frame > last:
+			continue
+		var d: FighterState = fighters[1 - i]
+		if d.action != FighterState.Action.HITSTUN:
+			continue
+		var into: int = (a.move_frame - m.startup_frames) % maxi(1, m.rehit_interval)
+		var k: int = m.hit_window(a.move_frame) + (1 if into >= 2 else 0)
+		k = clampi(k, 0, m.lock_spacing.size() - 1)
+		var target: float = a.position_x + float(a.facing) * m.lock_spacing[k]
+		var x: float = move_toward(d.position_x, target, 0.08)
+		d.pushback_remaining = 0.0
+		var cx: float = _clamped_x(1 - i, x)
+		if cx != x:
+			a.position_x -= x - cx
+		d.position_x = cx
 
 
 ## Throws that hold their victim (MoveData.throw_release_frame, D-103).
@@ -918,6 +948,11 @@ func _resolve_pushboxes() -> void:
 			return
 		if f.action == FighterState.Action.ATTACK and f.move != null and f.move.passes_through \
 				and f.move.moves_on_frame(f.move_frame):
+			return
+	# D-173c: a spacing lock places the struck fighter itself (a knee lands closer than the pushboxes allow)
+	for f: FighterState in fighters:
+		if f.action == FighterState.Action.ATTACK and f.move != null and not f.move.lock_spacing.is_empty() \
+				and f.move_connected and f.move_frame <= f.move.startup_frames + f.move.active_frames - 1:
 			return
 	# Exactly on top of each other: keep the previous left/right order.
 	var dir: float = signf(dx) if dx != 0.0 else float(a.facing)

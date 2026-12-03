@@ -4081,3 +4081,45 @@ Her fixes are standing rules from now on (kept in memory with the brief).
   (KAIRO_CRUMPLE; FighterDefinition.anim_crumple, FighterState.crumple).
 - Preview recordings are made at 1920x1080 through a temporary override.cfg (deleted after).
 Tests 223/223. Not verified on a phone.
+
+## D-173c (2026-12-03): owner's batch 1 v2 feedback - hit accuracy, fire rebuilt, leg kick, axe kick spacing
+
+- Hit accuracy: MoveData.lock_spacing (per hit window, metres centre to centre) holds a struck opponent at the
+  distance where each blow's striking point touches the body (CombatSimulation._lock_spacing, eased 0.08 m/tick,
+  pushboxes ignored while locked, a wall moves the attacker instead); pushback only after the last hit.
+  Origin Break: 1.04 / 0.89 / 0.62 / 1.05 / 1.01. Checked with tools/godot/ult_spacing.gd (top view): hits 2-5
+  within 3 cm of touching; hit 1 (before the lock) 7 cm short from a 1.6 m start. Measured reaches:
+  tools/godot/strike_reach.gd.
+- Impact effects at the contact point: MoveData.strike_points ("Bone@offset" per hit window), drawn at that
+  limb point (CombatScene._place_at_strike). Set for the ultimate, axe kick and leg kick.
+- Fire rebuilt: procedural flame atlas (tools/art/make_flame_atlas.py -> assets/vfx/fire/flame_atlas.png, 4
+  variants x 8 looping frames, soft fully transparent edges) and flame_atlas.gdshader (random variant and start
+  frame per particle, colour over life white-yellow -> orange -> deep red -> dark, premultiplied with a capped
+  brightness so overlaps stay fire-coloured), a thin smoke layer, embers, flickering glow light. Flames on fists,
+  forearms, shins and feet only (power-up bursts too, never at the face); the drawn burst card is gone; smaller
+  flames and bursts; the burning opponent uses the same look (no head flame).
+- Ultimate: power-up close-up framed head to waist; finisher pause 24 -> 18 ticks and its hold 3 -> 2 frames.
+- Axe kick: pushback 0.15 -> 0.4 so the bodies never intersect after the heel lands (the crumple still folds down).
+- Leg kick: a low roundhouse that reads from the side - shin folded behind the knee in the chamber, then swung
+  level onto the thigh with the knee slightly bent, torso leaning back 28, hips turned over, support foot pivoted.
+  Hitbox (0.8, 0.5) 0.8x0.4 (still a low; higher reached jumping fighters).
+Tests 223/223. Not verified on a phone.
+
+## D-173d (2026-12-03): full move-set brief, batch 2 - uppercut, fireball, rising kick
+
+- Rising uppercut (M11, replaces D-172; frame data kept at the game's 9/5/24 per rule 3): her 7-pose sheet's
+  shapes - a deep dip (17 cm, torso folded forward and coiled, rear fist at the hip, guard at the face), an
+  explosion up with the fist close up the body (contact f9, rising through f9-f13) to fully overhead, both feet
+  off the floor at the peak (hips +28 cm, feet up 28-31 cm, f12-f16), the guard arm driven down to the hip, chin
+  and eyes following the fist up, a short peak hold, a fall and a knee-bend landing (-11 cm). The fire on his
+  hands is gone (rule 14: fire only on the fireball, ultimate and win pose); hitstop 9 -> 13 (heavy, rule 18).
+- Fireball (M14): a lower, longer load (15 cm, coiled, held two frames), the back heel drives up (11 cm) as the
+  whole body goes forward; new tag "fire_charge": the fire gathers in the palms through the wind-up and is gone
+  from them on the release frame (f14), then the hands smoke for 14 frames. The projectile is particle fire (a
+  flame cluster riding with it, a bright core, a trail left behind, embers, light) - no card; it bursts into
+  flame on a block too.
+- Rising kick (M6): the crouch no longer holds both arms over his head (the hands were placed in model space at
+  standing height): the guard stays up through the crouch, the lead fist guards the face, the rear arm swings
+  down and back as the leg rises.
+- Arm rate limits for the rising kick and fireball (forearm flips up to 177 deg/frame).
+Tests 223/223. Not verified on a phone.

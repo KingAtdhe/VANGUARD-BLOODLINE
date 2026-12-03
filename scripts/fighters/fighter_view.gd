@@ -73,8 +73,8 @@ var _landing: Vector3 = Vector3.INF
 const HAND_BONES: Array[String] = ["LeftHand", "RightHand"]
 const FOOT_BONES: Array[String] = ["LeftFoot", "RightFoot"]
 ## Where a burning body catches: bone, flame size (m), flames at once.
-const BURN_BONES: Array = [["Hips", 0.6, 16], ["Chest", 0.66, 18], ["LeftUpperLeg", 0.44, 9], ["RightUpperLeg", 0.44, 9],
-	["LeftUpperArm", 0.4, 8], ["RightUpperArm", 0.4, 8], ["Head", 0.36, 7], ["LeftLowerLeg", 0.36, 6], ["RightLowerLeg", 0.36, 6]]
+const BURN_BONES: Array = [["Hips", 0.36, 12], ["Chest", 0.38, 12], ["LeftUpperLeg", 0.28, 7], ["RightUpperLeg", 0.28, 7],
+	["LeftUpperArm", 0.26, 6], ["RightUpperArm", 0.26, 6], ["LeftLowerLeg", 0.24, 5], ["RightLowerLeg", 0.24, 5]]
 
 
 func _ready() -> void:
@@ -378,13 +378,28 @@ func ignite(seconds: float) -> void:
 		FireFX.set_burning(src, true)
 
 
+## D-173c: world position of a striking point, "Bone" or "Bone@metres along
+## the bone past its joint" (Vector3.INF when the model has no such bone).
+func strike_point(spec: String) -> Vector3:
+	if skeleton == null:
+		return Vector3.INF
+	var parts: PackedStringArray = spec.split("@")
+	var idx: int = skeleton.find_bone(parts[0])
+	if idx < 0:
+		return Vector3.INF
+	var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(idx)
+	var off: float = float(parts[1]) if parts.size() > 1 else 0.0
+	return t * Vector3(0.0, off, 0.0)
+
+
 ## D-173b: world positions along the arms and legs (shoulder to fist, hip to
 ## foot), where the ultimate's power-up bursts into flame.
 func limb_points() -> Array[Vector3]:
 	var pts: Array[Vector3] = []
 	if skeleton == null:
 		return pts
-	for bone: String in ["LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
+	# forearms, fists, shins and feet only: nothing near the face (owner, D-173c)
+	for bone: String in ["LeftLowerArm", "LeftHand", "RightLowerArm", "RightHand",
 			"LeftLowerLeg", "LeftFoot", "RightLowerLeg", "RightFoot"]:
 		var idx: int = skeleton.find_bone(bone)
 		if idx >= 0:
@@ -396,22 +411,49 @@ func is_burning() -> bool:
 	return _burn_left > 0.0
 
 
+var _hand_smoke: Dictionary = {}
+
+
 func _update_fire(s: FighterState, delta: float) -> void:
 	if skeleton == null:
 		return
 	var hands: bool = false
 	var feet: bool = false
+	var smoking: bool = false
 	if s.action == FighterState.Action.ATTACK and s.move != null:
 		feet = s.move.tags.has("fire_limbs")
 		hands = feet or s.move.tags.has("fire_hands")
-	for bone: String in HAND_BONES + FOOT_BONES:
-		var want: bool = hands if HAND_BONES.has(bone) else feet
+		# D-173d (owner's brief M14): "fire_charge" - the fire gathers in the hands through the wind-up and
+		# leaves with the projectile on the release frame; the hands then smoke for a moment
+		if s.move.tags.has("fire_charge"):
+			hands = s.move_frame < s.move.startup_frames
+			smoking = s.move_frame >= s.move.startup_frames and s.move_frame <= s.move.startup_frames + 14
+	for bone: String in HAND_BONES:
+		if smoking and not _hand_smoke.has(bone):
+			var att_src: Node3D = _attach_fire(bone, 0.18, 4, 0.04, Vector3(0.0, 0.08, 0.0))
+			if att_src != null:
+				for c: Node in att_src.get_children():
+					if c is CPUParticles3D and c.name != "Smoke":
+						c.queue_free()
+				_hand_smoke[bone] = att_src
+		if _hand_smoke.has(bone):
+			FireFX.set_burning(_hand_smoke[bone], smoking)
+	# D-173c: fists and forearms, shins and feet (small, the light only on the fists and feet)
+	for bone: String in HAND_BONES + FOOT_BONES + ["LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"]:
+		var arm: bool = bone.ends_with("Hand") or bone.ends_with("LowerArm")
+		var want: bool = hands if arm else feet
 		if want and not _limb_fire.has(bone):
-			# the fist (a few cm past the wrist) and the foot (toward the toes)
-			_limb_fire[bone] = _attach_fire(bone, 0.4 if HAND_BONES.has(bone) else 0.44, 24, 0.05,
-					Vector3(0.0, 0.07, 0.0), 0.9)
+			var tip: bool = HAND_BONES.has(bone) or FOOT_BONES.has(bone)
+			_limb_fire[bone] = _attach_fire(bone, (0.22 if arm else 0.24) if tip else 0.16, 14 if tip else 8, 0.05,
+					Vector3(0.0, 0.07 if tip else 0.12, 0.0), 0.9 if tip else 0.0)
 		if _limb_fire.has(bone):
 			FireFX.set_burning(_limb_fire[bone], want)
+	# D-173c: the fire lights the body, flickering
+	var tnow: float = Time.get_ticks_msec() / 1000.0
+	for src: Node3D in _limb_fire.values():
+		FireFX.flicker(src, tnow)
+	for src: Node3D in _burn_fire:
+		FireFX.flicker(src, tnow)
 	if _burn_left > 0.0:
 		_burn_left -= delta
 		if _burn_left <= 0.0:

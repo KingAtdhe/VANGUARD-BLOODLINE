@@ -19,8 +19,13 @@ const FLIP_FRAMES: int = 6
 
 const FLAME_SHADER: Shader = preload("res://assets/vfx/fire/flame_particles.gdshader")
 const NOISE: Texture2D = preload("res://assets/vfx/fire/noise.png")
+## D-173c: soft procedural flame atlas (4 variants x 8 frames) and its shader
+const ATLAS: Texture2D = preload("res://assets/vfx/fire/flame_atlas.png")
+const ATLAS_SHADER: Shader = preload("res://assets/vfx/fire/flame_atlas.gdshader")
 
 static var _flame_mat: ShaderMaterial = null
+static var _atlas_mat: ShaderMaterial = null
+static var _smoke_mat: ShaderMaterial = null
 static var _ember_mat: StandardMaterial3D = null
 
 
@@ -55,6 +60,23 @@ static func flame_material() -> ShaderMaterial:
 	return _flame_mat
 
 
+## D-173c: the atlas flame look (soft edges, colour over life, capped brightness).
+static func atlas_material(smoke_layer: bool = false) -> ShaderMaterial:
+	if smoke_layer:
+		if _smoke_mat == null:
+			_smoke_mat = ShaderMaterial.new()
+			_smoke_mat.shader = ATLAS_SHADER
+			_smoke_mat.set_shader_parameter("atlas", ATLAS)
+			_smoke_mat.set_shader_parameter("smoke", 1.0)
+			_smoke_mat.set_shader_parameter("fps", 8.0)
+		return _smoke_mat
+	if _atlas_mat == null:
+		_atlas_mat = ShaderMaterial.new()
+		_atlas_mat.shader = ATLAS_SHADER
+		_atlas_mat.set_shader_parameter("atlas", ATLAS)
+	return _atlas_mat
+
+
 static func ember_material() -> StandardMaterial3D:
 	if _ember_mat == null:
 		_ember_mat = additive(EMBER, true, 1)
@@ -71,7 +93,7 @@ static func flames(size: float, amount: int, lifetime: float = 0.42, radius: flo
 	var q := QuadMesh.new()
 	q.size = Vector2(size * 0.8, size)
 	q.center_offset = Vector3(0.0, size * 0.32, 0.0)   # the sprite's flame sits at its bottom: grow up from the point
-	q.material = flame_material()
+	q.material = atlas_material()
 	p.mesh = q
 	p.amount = amount
 	p.lifetime = lifetime
@@ -86,28 +108,29 @@ static func flames(size: float, amount: int, lifetime: float = 0.42, radius: flo
 	p.spread = 22.0
 	p.initial_velocity_min = rise * 0.35
 	p.initial_velocity_max = rise * 0.8
-	p.gravity = Vector3(0.0, rise * 1.6, 0.0)        # hot air: flames speed up as they rise
+	p.gravity = Vector3(0.0, rise * 0.9, 0.0)        # hot air: flames speed up as they rise
 	p.damping_min = 0.5
 	p.damping_max = 1.5
-	p.angle_min = -18.0
-	p.angle_max = 18.0
-	p.scale_amount_min = 0.65
-	p.scale_amount_max = 1.15
+	p.angle_min = -25.0
+	p.angle_max = 25.0
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.25
 	var sc := Curve.new()
 	sc.add_point(Vector2(0.0, 0.35))
 	sc.add_point(Vector2(0.25, 1.0))
 	sc.add_point(Vector2(0.7, 0.75))
 	sc.add_point(Vector2(1.0, 0.15))
 	p.scale_amount_curve = sc
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	g.set_color(1, Color(0.35, 0.0, 0.0, 0.0))
-	g.add_point(0.55, Color(1.0, 0.75, 0.7, 0.85))
-	p.color_ramp = g
-	p.anim_speed_min = 1.0                            # one pass through the six frames per life (~14 fps)
-	p.anim_speed_max = 1.6
-	p.anim_offset_min = 0.0
-	p.anim_offset_max = 1.0
+	return p
+
+
+## D-173c: a thin dark smoke layer rising over a fire. Starts switched off.
+static func smoke(size: float, amount: int, radius: float = 0.05) -> CPUParticles3D:
+	var p: CPUParticles3D = flames(size * 1.3, amount, 0.9, radius, 0.7)
+	p.name = "Smoke"
+	(p.mesh as QuadMesh).material = atlas_material(true)
+	(p.mesh as QuadMesh).center_offset = Vector3(0.0, size * 0.9, 0.0)   # above the flames
+	p.gravity = Vector3(0.0, 0.5, 0.0)
 	return p
 
 
@@ -152,6 +175,7 @@ static func fire_source(size: float, amount: int, radius: float = 0.05, glow: fl
 	# two layers: a bright, tight core and larger, slower outer flames
 	n.add_child(flames(size * 0.5, maxi(3, amount / 3), 0.28, radius * 0.6, 1.4))
 	n.add_child(flames(size, amount, 0.48, radius))
+	n.add_child(smoke(size, maxi(2, amount / 4), radius))
 	n.add_child(embers(maxi(4, amount / 2), 0.7, radius))
 	if glow > 0.0:
 		var l := OmniLight3D.new()
@@ -163,6 +187,17 @@ static func fire_source(size: float, amount: int, radius: float = 0.05, glow: fl
 		l.visible = false
 		n.add_child(l)
 	return n
+
+
+## D-173c: the glow of a burning source flickers (call every frame).
+static func flicker(source: Node, t: float) -> void:
+	if source == null:
+		return
+	var l: OmniLight3D = source.get_node_or_null("Glow")
+	if l != null and l.visible:
+		var base: float = l.get_meta("base", l.light_energy)
+		l.set_meta("base", base)
+		l.light_energy = base * (0.75 + 0.15 * sin(t * 23.0 + base) + 0.1 * sin(t * 41.0))
 
 
 static func set_burning(source: Node, on: bool) -> void:

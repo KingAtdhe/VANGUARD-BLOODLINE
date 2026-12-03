@@ -74,6 +74,17 @@ enum HitLevel { HIGH, MID, LOW, THROW, PROJECTILE }
 ## Clip shown on the attacker during the super freeze (presentation only).
 @export var superfreeze_animation: StringName = &""
 
+@export_group("Spacing lock")
+## D-173c (owner: "the knee, the kick and the finisher hit from too far away"):
+## per hit window of a multi-hit move, the distance (metres, centre to centre)
+## the struck opponent is held at once the move has connected, so each blow's
+## contact point lands on the body. Empty = no lock. The opponent is eased to
+## it between blows; the normal pushback comes after the last hit.
+@export var lock_spacing: PackedFloat32Array = PackedFloat32Array()
+## D-173c: the striking point of each hit window, "Bone" or "Bone@metres past
+## the joint along the bone" - the impact effect is drawn there (presentation).
+@export var strike_points: PackedStringArray = PackedStringArray()
+
 @export_group("Origin meter")
 @export var meter_gain_on_hit: int = 0
 @export var meter_gain_on_block: int = 0
