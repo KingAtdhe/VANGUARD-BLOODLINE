@@ -423,6 +423,21 @@ func _near_face(bone: String) -> bool:
 	return b.distance_to(head + Vector3(0.0, 0.05, 0.0)) < 0.38
 
 
+## D-173h: the power-up aura on or off (it fades in and out).
+var _aura_src: Node3D = null
+
+
+func set_aura(on: bool, behind: float = 0.0) -> void:
+	if _aura_src == null:
+		if not on:
+			return
+		_aura_src = FireFX.aura()
+		add_child(_aura_src)
+	if on:
+		_aura_src.position = Vector3(behind, 0.0, -0.3)   # the column burns around and behind him
+	FireFX.set_burning(_aura_src, on)
+
+
 ## D-173f: the limb fire flares up on an impact (timed with the hit pause).
 func flare_fire(amount: float = 1.0) -> void:
 	for src: Node3D in _limb_fire.values():
@@ -462,6 +477,8 @@ func _update_fire(s: FighterState, delta: float) -> void:
 		FireFX.flicker(src, tnow, delta)
 	for src: Node3D in _burn_fire:
 		FireFX.flicker(src, tnow, delta)
+	if _aura_src != null:
+		FireFX.flicker(_aura_src, tnow, delta)
 	if _burn_left > 0.0:
 		_burn_left -= delta
 		if _burn_left <= 0.0:

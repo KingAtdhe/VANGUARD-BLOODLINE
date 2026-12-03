@@ -4063,33 +4063,43 @@ def kairo_keys(moves, base, g, S):
     if "ULTIMATE_POWERUP" in moves:
         Tp = moves["ULTIMATE_POWERUP"]["startup"] + moves["ULTIMATE_POWERUP"]["active"] - 1 + moves["ULTIMATE_POWERUP"]["recovery"]
         hip_l, hip_r = (0.21, 0.04, R[2] - 0.46), (-0.21, 0.04, R[2] - 0.46)
-        wide_l, wide_r = (0.80, 0.14, R[2] + 0.18), (-0.80, 0.14, R[2] + 0.18)
-        # D-173g (owner: "he goes crazy and widens his arms, his whole body turns into fire, then he unleashes the
-        # attack"): 0.75 s. He gathers (a sharp drop, fists to the hips, k2-k7), then explodes open - arms flung
-        # wide at shoulder height, chest thrown up, head back in a roar (k10) - and shakes with the power while the
-        # fire takes his whole body (k10-k30), then snaps back into the guard to unleash (k30-k44)
+        # D-173h (owner's picture: "do it exactly like this pose, also copy the fire"): a wide, deep power stance -
+        # the feet step out wide and side by side, knees bent and pushed out, fists clenched beside the hips with
+        # the elbows bent out, shoulders hunched, chest a little forward, head down glaring at the opponent, the
+        # whole body shaking - while a column of fire rises around him (FighterView.set_aura); then he snaps back
+        # into the guard and unleashes the attack
+        pw_l, pw_r = (0.46, 0.10, R[2] - 0.58), (-0.46, 0.10, R[2] - 0.58)
+        wf_l = (FL[0] + 0.36, FL[1] * 0.15, FL[2])
+        wf_r = (FR[0] - 0.30, FR[1] * 0.15, FR[2])
+
         def shake(k, a):                                    # a small violent tremble, alternating every 2 frames
             return a if (k // 2) % 2 == 0 else -a
         out["ULTIMATE_POWERUP"] = dict(_settle=3, **{
             "lead_palm": "auto", "rear_palm": "auto",
-            "pelvis_h": [(0, ph0), (2, low(0.06)), (6, low(0.15), "in"), (8, low(0.13)), (11, low(0.08), "out"),
-                         (30, low(0.09)), (36, low(0.06), "io"), (Tp - 1, ph0, "io")],
-            "pelvis": [(0, pel0), (6, pel(12), "in"), (11, pel(4)), (30, pel(4)), (Tp - 1, pel0, "io")],
-            "shoulders": [(0, sh0), (6, sho(16), "in"), (11, sho(2))] + [(k, sho(2 + shake(k, 4))) for k in range(13, 31, 2)]
-                         + [(Tp - 1, sh0, "io")],
-            "trunk": [(0, tr0), (3, lean(6)), (6, lean(10), "in"), (10, lean(-16), "out"), (12, lean(-18))]
-                     + [(k, lean(-17 + shake(k, 2), shake(k + 1, 3))) for k in range(14, 31, 2)] + [(36, lean(4), "io"), (Tp - 1, tr0, "io")],
-            "curl": [(0, 0.0), (6, 10.0, "in"), (10, -18.0, "out"), (30, -16.0), (36, 2.0, "io"), (Tp - 1, 0.0)],
-            "chin": [(0, chin0), (6, chin0 + 12, "in"), (10, chin0 - 30, "out"), (14, chin0 - 34), (28, chin0 - 32), (34, chin0 + 4, "io"), (Tp - 1, chin0, "io")],
-            "neck": [(0, neck0), (6, neck0 + 4, "in"), (10, neck0 - 8, "out"), (28, neck0 - 8), (34, neck0, "io"), (Tp - 1, neck0)],
-            "lead_hand_abs": [(0, L), (2, (L[0] + 0.04, L[1] - 0.06, L[2] - 0.10)), (6, hip_l, "in"), (8, (hip_l[0] + 0.03, hip_l[1], hip_l[2] + 0.02)),
-                              (11, wide_l, "out")] + [(k, (wide_l[0], wide_l[1], wide_l[2] + shake(k, 0.02))) for k in range(13, 31, 2)]
-                             + [(36, (L[0] + 0.05, L[1] - 0.02, L[2] - 0.06), "io"), (Tp - 1, L, "io")],
-            "rear_hand_abs": [(0, R), (2, (R[0] - 0.04, R[1] - 0.06, R[2] - 0.10)), (6, hip_r, "in"), (8, (hip_r[0] - 0.03, hip_r[1], hip_r[2] + 0.02)),
-                              (11, wide_r, "out")] + [(k, (wide_r[0], wide_r[1], wide_r[2] - shake(k, 0.02))) for k in range(13, 31, 2)]
-                             + [(36, (R[0] - 0.05, R[1] - 0.02, R[2] - 0.06), "io"), (Tp - 1, R, "io")],
-            "lead_elbow": [(0, 0.2), (6, 0.7), (11, 0.2), (30, 0.2), (Tp - 1, 0.2)],
-            "rear_elbow": [(0, 0.1), (6, 0.7), (11, 0.2), (30, 0.2), (Tp - 1, 0.1)],
+            "_feet_abs": (0, Tp - 1),
+            "lead_foot_abs": [(0, FL + (0.0,)), (2, (FL[0] + 0.12, FL[1] * 0.6, FL[2] + 0.07, 0.1), "io"), (5, wf_l + (0.0,), "in"), (34, wf_l + (0.0,)),
+                              (37, (FL[0] + 0.14, FL[1] * 0.6, FL[2] + 0.06, 0.1), "io"), (40, FL + (0.0,), "in"), (Tp - 1, FL + (0.0,))],
+            "rear_foot_abs": [(0, FR + (0.0,)), (3, (FR[0] - 0.10, FR[1] * 0.6, FR[2] + 0.07, 0.1), "io"), (6, wf_r + (0.0,), "in"), (35, wf_r + (0.0,)),
+                              (38, (FR[0] - 0.12, FR[1] * 0.6, FR[2] + 0.06, 0.1), "io"), (41, FR + (0.0,), "in"), (Tp - 1, FR + (0.0,))],
+            "lead_toe": [(0, base["lead_toe"]), (5, base["lead_toe"] + 25), (34, base["lead_toe"] + 25), (40, base["lead_toe"])],
+            "rear_toe": [(0, base["rear_toe"]), (6, base["rear_toe"] - 20), (35, base["rear_toe"] - 20), (41, base["rear_toe"])],
+            "pelvis_h": [(0, ph0), (3, low(0.05)), (8, low(0.19), "in"), (10, low(0.18))] + [(k, low(0.185 + shake(k, 0.004))) for k in range(12, 33, 2)]
+                        + [(36, low(0.10), "io"), (Tp - 1, ph0, "io")],
+            "pelvis": [(0, pel0), (8, pel(-20), "in"), (33, pel(-20)), (Tp - 1, pel0, "io")],     # square to the camera
+            "shoulders": [(0, sh0), (8, sho(-24), "in")] + [(k, sho(-24 + shake(k, 3))) for k in range(10, 33, 2)] + [(Tp - 1, sh0, "io")],
+            "trunk": [(0, tr0), (8, lean(10), "in")] + [(k, lean(10 + shake(k, 1.5), shake(k + 1, 2))) for k in range(10, 33, 2)]
+                     + [(37, lean(4), "io"), (Tp - 1, tr0, "io")],
+            "curl": [(0, 0.0), (8, 8.0, "in"), (33, 8.0), (38, 2.0, "io"), (Tp - 1, 0.0)],
+            "chin": [(0, chin0), (8, chin0 + 12, "in"), (33, chin0 + 12), (38, chin0 + 4, "io"), (Tp - 1, chin0, "io")],
+            "neck": [(0, neck0), (8, neck0 + 5, "in"), (33, neck0 + 5), (Tp - 1, neck0, "io")],
+            "lead_hand_abs": [(0, L), (3, (L[0] + 0.08, L[1] - 0.06, L[2] - 0.20)), (8, pw_l, "in")]
+                             + [(k, (pw_l[0], pw_l[1], pw_l[2] + shake(k, 0.015))) for k in range(10, 33, 2)]
+                             + [(37, (L[0] + 0.05, L[1] - 0.02, L[2] - 0.10), "io"), (Tp - 1, L, "io")],
+            "rear_hand_abs": [(0, R), (3, (R[0] - 0.08, R[1] - 0.06, R[2] - 0.20)), (8, pw_r, "in")]
+                             + [(k, (pw_r[0], pw_r[1], pw_r[2] - shake(k, 0.015))) for k in range(10, 33, 2)]
+                             + [(37, (R[0] - 0.05, R[1] - 0.02, R[2] - 0.10), "io"), (Tp - 1, R, "io")],
+            "lead_elbow": [(0, 0.2), (8, 0.95), (33, 0.95), (Tp - 1, 0.2)],
+            "rear_elbow": [(0, 0.1), (8, 0.95), (33, 0.95), (Tp - 1, 0.1)],
         })
 
     # One-Two Cross (D-113): the second hit of the jab string. The same cross

@@ -4187,3 +4187,20 @@ in batch 1.
 Tests 223/223.
 - Power-up shot: taken from in front of him, so the open arms span the screen. The opponent is hidden for this
   one shot (her brief allows repositioning during cuts). His body fire is 1.7x size during the power-up.
+
+## D-173h (2026-12-04): ultimate power-up matches the owner's picture
+
+The owner sent a picture of Kairo powering up and said: "do it exactly like this pose, also try to copy the fire."
+
+- Pose: a wide, deep power stance.
+  - Feet stepped out wide, knees bent and pushed out.
+  - Fists clenched beside the hips with the elbows out; shoulders hunched, chest a little forward.
+  - Head down, glaring at the opponent; the whole body trembles.
+  - Then he snaps back into the guard and unleashes the attack.
+- Fire: a column of fire around and behind him (FireFX.aura, FighterView.set_aura).
+  - Ten tall shader flames in a redder, dimmer material, so he stays readable inside the fire.
+  - Glowing lava cracks on the floor under him (floor_cracks.gdshader).
+  - Rising embers and a strong orange light.
+  - His body fire is 1.25x size; nothing at the face.
+- The camera shot is wider and lower, so the whole stance and the fire column are in frame.
+Tests 223/223.

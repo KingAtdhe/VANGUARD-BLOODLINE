@@ -471,9 +471,9 @@ func _ultimate_shot(xs: Array[float]) -> void:
 			# D-173c (owner: "the close-up cuts off his head"): head to waist, pushing in
 			# D-173g: from in front of him (the opponent is hidden for this shot, as a cut lets us), so the arms
 			# flung open span the screen; pushing in as the fire takes him
-			var d: float = lerpf(3.6, 2.8, smoothstep(0.0, 1.0, u))
+			var d: float = lerpf(4.4, 3.7, smoothstep(0.0, 1.0, u))      # D-173h: his whole body and the fire
 			_fighter_views[1 - i].visible = false
-			_camera_rig.set_shot(Vector3(ax + fa * d * 0.85, 1.3, d * 0.55), Vector3(ax, 1.18, 0.0))
+			_camera_rig.set_shot(Vector3(ax + fa * d * 0.85, 1.05, d * 0.55), Vector3(ax, 1.05, 0.0))
 		elif f.move_frame <= ult.startup_frames + ult.rehit_interval + 5:
 			_camera_rig.set_shot(Vector3(mid - fa * 0.4, 0.85, 3.3), Vector3(mid, 1.15, 0.0))
 		elif f.move_frame < last_hit - 3:
@@ -505,7 +505,7 @@ func _powerup_bursts(i: int) -> void:
 	_burst_freeze_tick = start_tick
 	# D-173g (owner: "his whole body turns into fire"): as the arms fly open his whole body catches fire (not the
 	# face) until he unleashes the attack
-	_fighter_views[i].ignite(float(simulation.superfreeze_left) / CombatConstants.TICK_RATE + 0.35, 1.7)
+	_fighter_views[i].ignite(float(simulation.superfreeze_left) / CombatConstants.TICK_RATE + 0.1, 1.25)
 	_fighter_views[i].flare_fire(1.4)          # D-173f: the limb fire flares up, nothing loose
 
 
@@ -561,6 +561,11 @@ func _render(delta: float) -> void:
 			_camera_rig.add_shake(0.03 * v.landing_strength())
 	_hitbox_view.show_boxes(simulation, xs)
 	_ultimate_shot(xs)
+	for i: int in 2:
+		var el: int = simulation.superfreeze_total - simulation.superfreeze_left
+		# D-173h: the fire column behind him, gone just before the attack is unleashed
+		_fighter_views[i].set_aura(simulation.superfreeze_actor == i and el >= 7 and simulation.superfreeze_left > 5,
+				-float(simulation.fighters[i].facing) * 0.1)
 	_camera_rig.follow(xs[0], xs[1], delta, maxf(_fighter_views[0].position.y, _fighter_views[1].position.y))
 	_hud.refresh(simulation, director, delta)
 	_touch.set_action_enabled(InputActions.ULTIMATE, _ultimate_available(0))

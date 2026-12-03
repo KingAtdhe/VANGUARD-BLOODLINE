@@ -59,6 +59,59 @@ static func flame(height: float, width: float = -1.0) -> MeshInstance3D:
 	return mi
 
 
+## D-173h: the power-up aura (owner's picture: he stands inside a tall column of fire): tall shader flames
+## around and above the body, glowing cracks in the floor, many rising embers and a strong light. Works with
+## [method set_burning] / [method flicker] / [method flare] like a fire source. Off.
+static func aura() -> Node3D:
+	var n := Node3D.new()
+	n.name = "Aura"
+	# [x offset across the body (metres, along the fight plane depth), height, width, base height]
+	var spec := [[0.0, 2.5, 1.5, 0.15], [-0.32, 2.0, 1.0, 0.3], [0.32, 2.05, 1.0, 0.3], [-0.62, 1.45, 0.8, 0.55],
+		[0.62, 1.5, 0.8, 0.55], [-0.55, 0.95, 0.7, 0.0], [0.55, 0.95, 0.7, 0.0], [0.0, 1.6, 1.1, 0.75],
+		[-0.25, 0.7, 0.6, 0.0], [0.25, 0.7, 0.6, 0.0]]
+	var am := ShaderMaterial.new()                   # redder and dimmer than limb fire: he stays readable inside it
+	am.shader = SHADER
+	am.set_shader_parameter("noise_tex", NOISE)
+	am.set_shader_parameter("intensity", 0.4)
+	am.set_shader_parameter("speed", 1.1)
+	for sp: Array in spec:
+		var f: MeshInstance3D = flame(sp[1], sp[2])
+		f.material_override = am
+		f.position = Vector3(0.0, sp[3], sp[0])
+		n.add_child(f)
+	var fl := MeshInstance3D.new()
+	fl.name = "FloorCracks"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.6, 2.6)
+	fl.mesh = pm
+	var cm := ShaderMaterial.new()
+	cm.shader = preload("res://assets/vfx/fire/floor_cracks.gdshader")
+	cm.set_shader_parameter("noise_tex", NOISE)
+	fl.material_override = cm
+	fl.position = Vector3(0.0, 0.01, 0.0)
+	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fl.set_instance_shader_parameter("strength", 0.0)
+	n.add_child(fl)
+	var e: CPUParticles3D = embers(40, 1.4, 0.6, 1.4)
+	e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	e.emission_box_extents = Vector3(0.3, 0.9, 0.7)
+	e.position = Vector3(0.0, 1.0, 0.0)
+	n.add_child(e)
+	var l := OmniLight3D.new()
+	l.name = "Glow"
+	l.light_color = Color(1.0, 0.38, 0.1)
+	l.light_energy = 0.0
+	l.omni_range = 3.2
+	l.shadow_enabled = false
+	l.position = Vector3(0.0, 1.1, 0.0)
+	l.set_meta("base", 2.6)
+	n.add_child(l)
+	n.set_meta("on", false)
+	n.set_meta("level", 0.0)
+	n.set_meta("flare", 0.0)
+	return n
+
+
 ## A few tiny glowing dots rising off a fire (the only fire particles). Off.
 static func embers(amount: int, lifetime: float = 0.7, radius: float = 0.05, speed: float = 0.9) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
