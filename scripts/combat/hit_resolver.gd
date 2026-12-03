@@ -247,8 +247,11 @@ static func resolve(contacts: Array[HitboxSystem.Contact], sim: CombatSimulation
 		if c.projectile != null:
 			away = float(c.projectile.direction)
 		defender.pushback_transfers = c.projectile == null
-		defender.pushback_remaining = away * move.pushback
-		defender.pushback_step = move.pushback / PUSHBACK_TICKS
+		var now: float = minf(move.contact_push, move.pushback) if not blocked[i] else 0.0
+		if now > 0.0:
+			defender.position_x = sim._clamped_x(c.defender, defender.position_x + away * now)   # D-173f: on the contact tick
+		defender.pushback_remaining = away * (move.pushback - now)
+		defender.pushback_step = maxf(0.0, move.pushback - now) / PUSHBACK_TICKS
 	return hitstop
 
 

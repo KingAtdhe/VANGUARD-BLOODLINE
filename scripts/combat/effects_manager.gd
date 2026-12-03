@@ -36,7 +36,7 @@ func sync_projectiles(projectiles: Array[ProjectileState], alpha: float) -> void
 		var core: Node3D = (_shots[id] as Node3D).get_node_or_null("Fireball")
 		if core != null:
 			var k: float = 1.0 + 0.07 * sin(Time.get_ticks_msec() * 0.031) + 0.04 * sin(Time.get_ticks_msec() * 0.077)
-			core.scale = Vector3(core.scale.x / absf(core.scale.x) * k, k, 1.0)
+			core.scale = Vector3(k, k, 1.0)
 
 
 ## A gone projectile: a fireball's trail and sparks are left to burn out
@@ -185,22 +185,19 @@ func _make_fireball(p: ProjectileState) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Fireball%d" % p.id
 	var size: Vector2 = p.move.hitbox_size
-	# D-173d (owner: no flat cards): the ball itself is fire - a tight cluster of flames riding with it (local
-	# coordinates), a brighter core inside it; the trail is left behind in the world
+	# D-173f: the ball is shader fire - flames pointing their tips back along the flight (rolled 90 deg),
+	# a few embers left behind; no cards, no particle flames
 	var ball := Node3D.new()
 	ball.name = "Fireball"
 	root.add_child(ball)
-	var body: CPUParticles3D = FireFX.flames(size.y * 0.9, 22, 0.22, size.y * 0.32, 0.25)
-	body.local_coords = true
-	body.direction = Vector3(-float(p.direction), 0.25, 0.0)
-	body.spread = 35.0
-	ball.add_child(body)
-	var core: CPUParticles3D = FireFX.flames(size.y * 0.55, 10, 0.16, size.y * 0.15, 0.15)
-	core.local_coords = true
-	ball.add_child(core)
-	var trail: CPUParticles3D = FireFX.flames(size.y * 0.8, 24, 0.34, size.y * 0.28, 0.4)
-	root.add_child(trail)
-	var sparks: CPUParticles3D = FireFX.embers(14, 0.5, size.y * 0.3, 1.0)
+	var back: float = -float(p.direction)
+	for k: int in 4:
+		var fl: MeshInstance3D = FireFX.flame(size.y * (1.5 - 0.22 * k), size.y * (0.95 - 0.1 * k))
+		fl.set_instance_shader_parameter("roll", back * PI * 0.5)
+		fl.set_instance_shader_parameter("strength", 1.15 - 0.1 * k)
+		fl.position = Vector3(-back * size.y * 0.15, (k - 1.5) * size.y * 0.06, 0.01 * k)
+		ball.add_child(fl)
+	var sparks: CPUParticles3D = FireFX.embers(10, 0.5, size.y * 0.25, 0.8)
 	root.add_child(sparks)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.22, 0.08)
@@ -211,23 +208,7 @@ func _make_fireball(p: ProjectileState) -> Node3D:
 	return root
 
 
-## Fire bursting out of a hit by a fire move: the drawn burst, a puff of
-## flames and sparks. [param size] in metres.
-## D-173c: particles only - the drawn burst card is gone (owner: "flat sheets").
-func spawn_fire_burst(at: Vector3, size: float) -> void:
-	var puff: CPUParticles3D = FireFX.flames(size * 0.32, 10, 0.32, size * 0.15, 0.7)
-	puff.one_shot = true
-	puff.explosiveness = 0.85
-	puff.position = at
-	add_child(puff)
-	puff.emitting = true
-	var sp: CPUParticles3D = FireFX.embers(18, 0.6, size * 0.15, 2.4)
-	sp.one_shot = true
-	sp.explosiveness = 0.9
-	sp.spread = 180.0
-	sp.position = at
-	add_child(sp)
-	sp.emitting = true
-	if is_inside_tree():
-		get_tree().create_timer(1.0).timeout.connect(puff.queue_free)
-		get_tree().create_timer(1.0).timeout.connect(sp.queue_free)
+## D-173f (owner: "remove ALL loose fire from the floor and the air"): fire only exists attached to a limb
+## or the burning fighter; impacts flare the attacker's limb fire instead (CombatScene). Kept as a no-op.
+func spawn_fire_burst(_at: Vector3, _size: float) -> void:
+	pass

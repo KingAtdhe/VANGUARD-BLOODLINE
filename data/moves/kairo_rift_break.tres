@@ -29,3 +29,4 @@ meter_gain_on_hit = 10
 meter_gain_on_block = 5
 knockdown = true
 strike_points = PackedStringArray("RightFoot@0.06")
+contact_push = 0.3

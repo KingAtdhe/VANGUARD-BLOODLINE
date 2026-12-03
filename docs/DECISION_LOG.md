@@ -4135,3 +4135,33 @@ and the victim's head came forward into him. Fixes:
 - The crumple's hips sit back, away from the attacker, while the head is driven down.
 
 Every video sent now has its file checksum compared with the earlier deliveries. Tests 223/223.
+
+## D-173f (2026-12-03): fire rebuilt as a shader; the axe kick pushes on contact
+
+The owner approved the leg kick (M7) and the ultimate animation (M16): leave both as they are.
+
+Fire. The owner rejected two sprite attempts, so the fire is now drawn by a shader:
+- assets/vfx/fire/flame_shader.gdshader:
+  - Each flame is a camera-facing quad.
+  - Two noise layers scroll upward; the UV scroll is in the vertex shader.
+  - One layer bends the flame, the other erodes a soft vertical gradient mask into moving tongues.
+  - Colour runs white-yellow at the base → orange → deep red → clear tips.
+  - Additive blending, with each flame's brightness capped.
+- FireFX.fire_source: three crossed shader flames on a bone attachment, plus a few tiny rising embers (the only
+  fire particles left) and a flickering OmniLight on the fists and feet.
+  - Each source fades in over 0.1 s and out over 0.3 s.
+  - It flares up on impact (FighterView.flare_fire).
+- Where it burns: the fists, forearms, shins and feet. A fist held up at the face goes out, together with its
+  forearm, until it moves away from the face.
+- Fast strikes leave a fire ribbon (flame_ribbon.gdshader on StrikeTrail).
+- The fireball is made of shader flames with their tips pointing back.
+- The burning opponent uses the same flames and fades out.
+- All loose fire is gone: no bursts on the floor or in the air; spawn_fire_burst is now a no-op.
+- New tool: tools/godot/fire_closeup.gd renders close-up stills of the fist and foot fire.
+- The flame atlas from D-173c is no longer used.
+
+Axe kick:
+- New MoveData.contact_push: metres of the pushback applied on the hit tick itself. The axe kick uses 0.3.
+- During the chop both of Kairo's fists stay pulled in to his chest.
+
+Tests 223/223 (the fire test now expects at least 6 burning limbs, because the guard fist goes out at the face).

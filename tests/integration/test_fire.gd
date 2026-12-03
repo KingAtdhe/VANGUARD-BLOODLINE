@@ -70,8 +70,10 @@ func test_fire_switches_with_the_move_and_ignite() -> Array[String]:
 	for p: Node in view.find_children("*", "CPUParticles3D", true, false):
 		if (p as CPUParticles3D).emitting:
 			burning += 1
-	if burning < 8:                       # 4 limbs x (flames + embers)
-		f.append("ultimate: %d fire emitters on, expected 8" % burning)
+	# D-173f: one ember emitter per burning fist, forearm, foot and shin (8); a fist held up at the face (and its
+	# forearm) goes out, so at least the feet, shins and the striking arm burn
+	if burning < 6:
+		f.append("ultimate: %d fire emitters on, expected at least 6" % burning)
 	s.action = FighterState.Action.IDLE
 	s.move = null
 	view.sync(s, s, 1.0, false, FRAME)

@@ -411,7 +411,21 @@ func is_burning() -> bool:
 	return _burn_left > 0.0
 
 
-var _hand_smoke: Dictionary = {}
+func _near_face(bone: String) -> bool:
+	var hi: int = skeleton.find_bone("Head")
+	var bi: int = skeleton.find_bone(bone.replace("LowerArm", "Hand"))   # a forearm goes out with its fist
+	if hi < 0 or bi < 0:
+		return false
+	var head: Vector3 = skeleton.get_bone_global_pose(hi).origin
+	var b: Vector3 = skeleton.get_bone_global_pose(bi).origin
+	b = b + skeleton.get_bone_global_pose(bi).basis.y.normalized() * 0.06
+	return b.distance_to(head + Vector3(0.0, 0.05, 0.0)) < 0.38
+
+
+## D-173f: the limb fire flares up on an impact (timed with the hit pause).
+func flare_fire(amount: float = 1.0) -> void:
+	for src: Node3D in _limb_fire.values():
+		FireFX.flare(src, amount)
 
 
 func _update_fire(s: FighterState, delta: float) -> void:
@@ -419,46 +433,37 @@ func _update_fire(s: FighterState, delta: float) -> void:
 		return
 	var hands: bool = false
 	var feet: bool = false
-	var smoking: bool = false
 	if s.action == FighterState.Action.ATTACK and s.move != null:
 		feet = s.move.tags.has("fire_limbs")
 		hands = feet or s.move.tags.has("fire_hands")
 		# D-173d (owner's brief M14): "fire_charge" - the fire gathers in the hands through the wind-up and
-		# leaves with the projectile on the release frame; the hands then smoke for a moment
+		# leaves with the projectile on the release frame (it fades out of the palms)
 		if s.move.tags.has("fire_charge"):
 			hands = s.move_frame < s.move.startup_frames
-			smoking = s.move_frame >= s.move.startup_frames and s.move_frame <= s.move.startup_frames + 14
-	for bone: String in HAND_BONES:
-		if smoking and not _hand_smoke.has(bone):
-			var att_src: Node3D = _attach_fire(bone, 0.18, 4, 0.04, Vector3(0.0, 0.08, 0.0))
-			if att_src != null:
-				for c: Node in att_src.get_children():
-					if c is CPUParticles3D and c.name != "Smoke":
-						c.queue_free()
-				_hand_smoke[bone] = att_src
-		if _hand_smoke.has(bone):
-			FireFX.set_burning(_hand_smoke[bone], smoking)
-	# D-173c: fists and forearms, shins and feet (small, the light only on the fists and feet)
+	# fists and forearms, shins and feet; the light on the fists and feet
 	for bone: String in HAND_BONES + FOOT_BONES + ["LeftLowerArm", "RightLowerArm", "LeftLowerLeg", "RightLowerLeg"]:
 		var arm: bool = bone.ends_with("Hand") or bone.ends_with("LowerArm")
 		var want: bool = hands if arm else feet
 		if want and not _limb_fire.has(bone):
 			var tip: bool = HAND_BONES.has(bone) or FOOT_BONES.has(bone)
-			_limb_fire[bone] = _attach_fire(bone, (0.22 if arm else 0.24) if tip else 0.16, 14 if tip else 8, 0.05,
-					Vector3(0.0, 0.07 if tip else 0.12, 0.0), 0.9 if tip else 0.0)
+			_limb_fire[bone] = _attach_fire(bone, (0.26 if arm else 0.28) if tip else 0.18, 12 if tip else 8, 0.045,
+					Vector3(0.0, 0.06 if tip else 0.14, 0.0), 0.5 if tip else 0.0)
+		# D-173f (owner: "fire away from the face"): a burning fist or forearm held up at the face (the guard)
+		# goes out until it leaves the face again
+		if want and arm and _near_face(bone):
+			want = false
 		if _limb_fire.has(bone):
 			FireFX.set_burning(_limb_fire[bone], want)
-	# D-173c: the fire lights the body, flickering
 	var tnow: float = Time.get_ticks_msec() / 1000.0
 	for src: Node3D in _limb_fire.values():
-		FireFX.flicker(src, tnow)
+		FireFX.flicker(src, tnow, delta)
 	for src: Node3D in _burn_fire:
-		FireFX.flicker(src, tnow)
+		FireFX.flicker(src, tnow, delta)
 	if _burn_left > 0.0:
 		_burn_left -= delta
 		if _burn_left <= 0.0:
 			for src: Node3D in _burn_fire:
-				FireFX.set_burning(src, false)      # the flames already alive burn out
+				FireFX.set_burning(src, false)      # the flames fade out
 
 
 func _attach_fire(bone: String, size: float, amount: int, radius: float, offset: Vector3, glow: float = 0.0) -> Node3D:
@@ -520,6 +525,7 @@ func _update_trails(s: FighterState, step: float, delta: float) -> void:
 		if idx < 0:
 			continue
 		var reach: float = 0.07 if HAND_BONES.has(bone) else 0.12        # the fist / the ball of the foot, past the joint
+		trail.set_fire(_limb_fire.has(bone) and bool(_limb_fire[bone].get_meta("on", false)))
 		var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(idx)
 		# in hit-stop (step 0) nothing is added and the trail fades by age
 		trail.feed(t * Vector3(0.0, reach, 0.0), delta, striking and step > 0.0)

@@ -3943,12 +3943,14 @@ def kairo_keys(moves, base, g, S):
         # little as the leg rises, and both fists drive down with the heel
         "lead_hand": [(0, lh0), (step_k + 4, (lh0[0] + 0.02, lh0[1] + 0.03, lh0[2] - 0.05)), (a0 - 3, (lh0[0] + 0.04, lh0[1] - 0.01, lh0[2] - 0.01)),
                       (a0 - 2, (lh0[0] + 0.03, lh0[1] - 0.03, lh0[2] + 0.01)), (a0, (lh0[0], lh0[1] - 0.08, lh0[2] - 0.05)),
-                      (a1, (lh0[0], lh0[1] - 0.13, lh0[2] - 0.10)), (a1 + 1, (lh0[0], lh0[1] - 0.12, lh0[2] - 0.07)), (a1 + 4, (lh0[0], lh0[1] - 0.12, lh0[2] - 0.08)),
+                      (a1, (lh0[0], lh0[1] - 0.17, lh0[2] - 0.10)), (a1 + 1, (lh0[0], lh0[1] - 0.17, lh0[2] - 0.07)), (a1 + 4, (lh0[0], lh0[1] - 0.16, lh0[2] - 0.08)),
                       (a1 + 11, (lh0[0], lh0[1] - 0.03, lh0[2] - 0.02), "out"), (a1 + 16, lh0)],
         "lead_elbow": [(0, 0.2), (a0, 0.4), (a1 + 4, 0.4), (a1 + 12, 0.2)],
         "rear_hand": [(0, rh0), (step_k + 5, (rh0[0], rh0[1] - 0.01, rh0[2] - 0.04)), (a0 - 2, (rh0[0], rh0[1] - 0.02, rh0[2] - 0.10)),
-                      (a0, (rh0[0], rh0[1] + 0.04, rh0[2] - 0.24)), (a1, (rh0[0], rh0[1] + 0.06, rh0[2] - 0.28)), (a1 + 1, (rh0[0], rh0[1] + 0.05, rh0[2] - 0.24)),   # D-132: the kicking side's fist drops with the leg (the hands sat level, 2 cm apart)
-                      (a1 + 4, (rh0[0], rh0[1] + 0.04, rh0[2] - 0.22)), (a1 + 11, (rh0[0], rh0[1], rh0[2] - 0.03), "out"), (a1 + 16, rh0)],
+                      # D-173f (owner: "the opponent's head is pressed into Kairo's arm"): the kicking side's fist drops
+                      # with the leg but stays pulled in to his own chest, never reaching forward
+                      (a0, (rh0[0], rh0[1] - 0.10, rh0[2] - 0.22)), (a1, (rh0[0], rh0[1] - 0.12, rh0[2] - 0.26)), (a1 + 1, (rh0[0], rh0[1] - 0.12, rh0[2] - 0.24)),
+                      (a1 + 4, (rh0[0], rh0[1] - 0.10, rh0[2] - 0.22)), (a1 + 11, (rh0[0], rh0[1], rh0[2] - 0.03), "out"), (a1 + 16, rh0)],
     })
 
     # Rift Guard (the counter stance): he sits back onto the rear leg and the

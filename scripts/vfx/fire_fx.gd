@@ -1,145 +1,70 @@
 class_name FireFX
 extends RefCounted
-## Fire effects built from the owner's red flame sheet (assets/vfx/fire, cut
-## from the sheet by tools/art/cut_fire_sheet.py; D-101). Presentation only.
+## Fire effects. Presentation only.
 ##
-## Real flames rather than tinted shapes: every flame is a particle carrying
-## one of the six hand-drawn flame frames (a flipbook), drawn additively so
-## the black of the sheet is transparent. Each flame is born small, swells,
-## rises, flickers through the frames, shrinks and fades; the emitter leaves
-## its flames behind in the world (local_coords off), so a moving fist or
-## foot drags a trail of fire. CPU particles: they run on every Mobile-
-## renderer device and in the headless review renders.
+## D-173f (owner, after two sprite attempts: "stop using sprite cards for the
+## flames - build the fire as a shader"): every flame is drawn by
+## assets/vfx/fire/flame_shader.gdshader on a small camera-facing quad. The
+## quads hang on bone attachments (fists, forearms, shins, feet; the burning
+## opponent's body), so fire exists only where it is attached to a limb. Two
+## crossed noise layers make moving tongues with soft edges; colour runs from a
+## white-yellow base through orange and deep red to clear tips. The only
+## particles left are a few tiny embers rising off a burning limb. A source
+## fades in and out (no pop), flares on impact and carries a flickering light.
 
-const FLIPBOOK: Texture2D = preload("res://assets/vfx/fire/flame_flipbook.png")
-const FIREBALL: Texture2D = preload("res://assets/vfx/fire/fireball.png")
-const BURST: Texture2D = preload("res://assets/vfx/fire/burst.png")
-const EMBER: Texture2D = preload("res://assets/vfx/fire/ember.png")
-const FLIP_FRAMES: int = 6
-
-const FLAME_SHADER: Shader = preload("res://assets/vfx/fire/flame_particles.gdshader")
+const SHADER: Shader = preload("res://assets/vfx/fire/flame_shader.gdshader")
 const NOISE: Texture2D = preload("res://assets/vfx/fire/noise.png")
-## D-173c: soft procedural flame atlas (4 variants x 8 frames) and its shader
-const ATLAS: Texture2D = preload("res://assets/vfx/fire/flame_atlas.png")
-const ATLAS_SHADER: Shader = preload("res://assets/vfx/fire/flame_atlas.gdshader")
+const EMBER: Texture2D = preload("res://assets/vfx/fire/ember.png")
 
-static var _flame_mat: ShaderMaterial = null
-static var _atlas_mat: ShaderMaterial = null
-static var _smoke_mat: ShaderMaterial = null
+static var _mat: ShaderMaterial = null
 static var _ember_mat: StandardMaterial3D = null
+static var _seed: float = 0.0
 
 
-## Additive, unshaded, never casts or receives shadows.
-static func additive(tex: Texture2D, particles: bool, frames: int = 1) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.albedo_texture = tex
-	m.disable_receive_shadows = true
-	m.vertex_color_use_as_albedo = true
-	if particles:
-		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		m.billboard_keep_scale = true
-		m.particles_anim_h_frames = frames
-		m.particles_anim_v_frames = 1
-		m.particles_anim_loop = true
-	return m
-
-
-## The flame look (D-107): the fire shader (frame cross-fades, heat shimmer,
-## core-to-edge fire colours) on the owner's flipbook.
 static func flame_material() -> ShaderMaterial:
-	if _flame_mat == null:
-		_flame_mat = ShaderMaterial.new()
-		_flame_mat.shader = FLAME_SHADER
-		_flame_mat.set_shader_parameter("flipbook", FLIPBOOK)
-		_flame_mat.set_shader_parameter("noise_tex", NOISE)
-		_flame_mat.set_shader_parameter("frames", FLIP_FRAMES)
-	return _flame_mat
-
-
-## D-173c: the atlas flame look (soft edges, colour over life, capped brightness).
-static func atlas_material(smoke_layer: bool = false) -> ShaderMaterial:
-	if smoke_layer:
-		if _smoke_mat == null:
-			_smoke_mat = ShaderMaterial.new()
-			_smoke_mat.shader = ATLAS_SHADER
-			_smoke_mat.set_shader_parameter("atlas", ATLAS)
-			_smoke_mat.set_shader_parameter("smoke", 1.0)
-			_smoke_mat.set_shader_parameter("fps", 8.0)
-		return _smoke_mat
-	if _atlas_mat == null:
-		_atlas_mat = ShaderMaterial.new()
-		_atlas_mat.shader = ATLAS_SHADER
-		_atlas_mat.set_shader_parameter("atlas", ATLAS)
-	return _atlas_mat
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = SHADER
+		_mat.set_shader_parameter("noise_tex", NOISE)
+	return _mat
 
 
 static func ember_material() -> StandardMaterial3D:
 	if _ember_mat == null:
-		_ember_mat = additive(EMBER, true, 1)
+		_ember_mat = StandardMaterial3D.new()
+		_ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ember_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ember_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_ember_mat.albedo_texture = EMBER
+		_ember_mat.vertex_color_use_as_albedo = true
+		_ember_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_ember_mat.disable_receive_shadows = true
 	return _ember_mat
 
 
-## A source of rising flames. [param size]: one flame's height in metres;
-## [param amount]: flames alive at once; [param radius]: how widely they are
-## born around the emitter. Starts switched off.
-static func flames(size: float, amount: int, lifetime: float = 0.42, radius: float = 0.05,
-		rise: float = 1.1) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.name = "Flames"
+## One shader flame: [param height] metres tall, its base at the node's origin.
+static func flame(height: float, width: float = -1.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Flame"
 	var q := QuadMesh.new()
-	q.size = Vector2(size * 0.8, size)
-	q.center_offset = Vector3(0.0, size * 0.32, 0.0)   # the sprite's flame sits at its bottom: grow up from the point
-	q.material = atlas_material()
-	p.mesh = q
-	p.amount = amount
-	p.lifetime = lifetime
-	p.local_coords = false
-	p.emitting = false
-	p.randomness = 0.6
-	p.lifetime_randomness = 0.35
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = radius
-	p.direction = Vector3.UP
-	p.spread = 22.0
-	p.initial_velocity_min = rise * 0.35
-	p.initial_velocity_max = rise * 0.8
-	p.gravity = Vector3(0.0, rise * 0.9, 0.0)        # hot air: flames speed up as they rise
-	p.damping_min = 0.5
-	p.damping_max = 1.5
-	p.angle_min = -25.0
-	p.angle_max = 25.0
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.25
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.35))
-	sc.add_point(Vector2(0.25, 1.0))
-	sc.add_point(Vector2(0.7, 0.75))
-	sc.add_point(Vector2(1.0, 0.15))
-	p.scale_amount_curve = sc
-	return p
+	q.size = Vector2(width if width > 0.0 else height * 0.75, height)
+	q.center_offset = Vector3(0.0, height * 0.42, 0.0)     # the base sits a little below the origin, the body above
+	mi.mesh = q
+	mi.material_override = flame_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = height
+	_seed += 0.618
+	mi.set_instance_shader_parameter("seed", fmod(_seed, 7.0))
+	mi.set_instance_shader_parameter("strength", 0.0)
+	return mi
 
 
-## D-173c: a thin dark smoke layer rising over a fire. Starts switched off.
-static func smoke(size: float, amount: int, radius: float = 0.05) -> CPUParticles3D:
-	var p: CPUParticles3D = flames(size * 1.3, amount, 0.9, radius, 0.7)
-	p.name = "Smoke"
-	(p.mesh as QuadMesh).material = atlas_material(true)
-	(p.mesh as QuadMesh).center_offset = Vector3(0.0, size * 0.9, 0.0)   # above the flames
-	p.gravity = Vector3(0.0, 0.5, 0.0)
-	return p
-
-
-## Sparks thrown up out of a fire. Starts switched off.
-static func embers(amount: int, lifetime: float = 0.7, radius: float = 0.06, speed: float = 1.2) -> CPUParticles3D:
+## A few tiny glowing dots rising off a fire (the only fire particles). Off.
+static func embers(amount: int, lifetime: float = 0.7, radius: float = 0.05, speed: float = 0.9) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.name = "Embers"
 	var q := QuadMesh.new()
-	q.size = Vector2(0.035, 0.035)
+	q.size = Vector2(0.018, 0.018)
 	q.material = ember_material()
 	p.mesh = q
 	p.amount = amount
@@ -152,72 +77,82 @@ static func embers(amount: int, lifetime: float = 0.7, radius: float = 0.06, spe
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = radius
 	p.direction = Vector3.UP
-	p.spread = 55.0
+	p.spread = 30.0
 	p.initial_velocity_min = speed * 0.4
 	p.initial_velocity_max = speed
-	p.gravity = Vector3(0.0, 0.8, 0.0)
+	p.gravity = Vector3(0.0, 0.6, 0.0)
 	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.4
+	p.scale_amount_max = 1.2
 	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.9, 0.7, 1.0))
-	g.set_color(1, Color(0.6, 0.0, 0.0, 0.0))
+	g.set_color(0, Color(1.0, 0.85, 0.5, 1.0))
+	g.set_color(1, Color(0.7, 0.08, 0.0, 0.0))
 	p.color_ramp = g
 	return p
 
 
-## A flame source (flames + embers) under [param parent]; returns the node
-## holding both, switched off. Turn it on and off with [method set_burning].
-## [param glow] > 0: a warm light that the fire throws on the body and floor
-## (light energy), on while burning.
+## A fire on a limb: two crossed shader flames (a tall one and a shorter one
+## beside it), a few embers and, with [param glow] > 0, a warm light. Off until
+## [method set_burning]; [method flicker] must run every frame (fade, flare,
+## light). [param amount] sets the embers.
 static func fire_source(size: float, amount: int, radius: float = 0.05, glow: float = 0.0) -> Node3D:
 	var n := Node3D.new()
 	n.name = "FireSource"
-	# two layers: a bright, tight core and larger, slower outer flames
-	n.add_child(flames(size * 0.5, maxi(3, amount / 3), 0.28, radius * 0.6, 1.4))
-	n.add_child(flames(size, amount, 0.48, radius))
-	n.add_child(smoke(size, maxi(2, amount / 4), radius))
-	n.add_child(embers(maxi(4, amount / 2), 0.7, radius))
+	var a: MeshInstance3D = flame(size)
+	n.add_child(a)
+	for k: int in 2:
+		var b: MeshInstance3D = flame(size * (0.75 - 0.15 * k))
+		b.name = "Flame%d" % (k + 2)
+		b.position = Vector3(radius * (0.7 if k == 0 else -0.7), -size * 0.06, radius * 0.4 * (1 - 2 * k))
+		n.add_child(b)
+	n.add_child(embers(clampi(amount / 4, 2, 6), 0.7, radius))
 	if glow > 0.0:
 		var l := OmniLight3D.new()
 		l.name = "Glow"
-		l.light_color = Color(1.0, 0.42, 0.14)
-		l.light_energy = glow
+		l.light_color = Color(1.0, 0.45, 0.15)
+		l.light_energy = 0.0
 		l.omni_range = 1.1
 		l.shadow_enabled = false
-		l.visible = false
+		l.set_meta("base", glow)
 		n.add_child(l)
+	n.set_meta("on", false)
+	n.set_meta("level", 0.0)
+	n.set_meta("flare", 0.0)
 	return n
-
-
-## D-173c: the glow of a burning source flickers (call every frame).
-static func flicker(source: Node, t: float) -> void:
-	if source == null:
-		return
-	var l: OmniLight3D = source.get_node_or_null("Glow")
-	if l != null and l.visible:
-		var base: float = l.get_meta("base", l.light_energy)
-		l.set_meta("base", base)
-		l.light_energy = base * (0.75 + 0.15 * sin(t * 23.0 + base) + 0.1 * sin(t * 41.0))
 
 
 static func set_burning(source: Node, on: bool) -> void:
 	if source == null:
 		return
+	source.set_meta("on", on)
 	for c: Node in source.get_children():
 		if c is CPUParticles3D:
 			(c as CPUParticles3D).emitting = on
+
+
+## The flame jumps up on an impact (decays over ~0.25 s).
+static func flare(source: Node, amount: float = 1.0) -> void:
+	if source != null:
+		source.set_meta("flare", maxf(float(source.get_meta("flare", 0.0)), amount))
+
+
+## Every frame: fades the flames in/out (0.1 s in, 0.3 s out), decays the flare
+## and flickers the light. [param dt] 0 = frozen (hit pause): nothing moves.
+static func flicker(source: Node, t: float, dt: float = 1.0 / 60.0) -> void:
+	if source == null:
+		return
+	var on: bool = source.get_meta("on", false)
+	var level: float = source.get_meta("level", 0.0)
+	level = move_toward(level, 1.0 if on else 0.0, dt * (10.0 if on else 3.3))
+	var fl: float = maxf(0.0, float(source.get_meta("flare", 0.0)) - dt * 4.0)
+	source.set_meta("level", level)
+	source.set_meta("flare", fl)
+	var st: float = level * (1.0 + 0.6 * fl)
+	for c: Node in source.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = st > 0.001
+			(c as MeshInstance3D).set_instance_shader_parameter("strength", st)
 		elif c is OmniLight3D:
-			(c as OmniLight3D).visible = on
-
-
-## A flat textured quad facing the side camera (a sprite on the fighting plane).
-static func sprite(tex: Texture2D, size: Vector2) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = size
-	mi.mesh = q
-	var m := additive(tex, false)
-	m.vertex_color_use_as_albedo = false
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+			var l := c as OmniLight3D
+			var base: float = l.get_meta("base", 0.9)
+			l.visible = st > 0.001
+			l.light_energy = base * st * (0.78 + 0.14 * sin(t * 23.0 + base) + 0.08 * sin(t * 41.0))

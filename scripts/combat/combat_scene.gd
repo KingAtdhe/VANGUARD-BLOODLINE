@@ -392,7 +392,7 @@ func _present_new_events() -> void:
 				# D-173d: a fire move bursts into flame and embers on the guard too (no ignite)
 				var bm: MoveData = simulation.definitions[ev.actor].move_for_id(ev.move_id) if ev.actor in [0, 1] else null
 				if bm != null and bm.tags.has("fire"):
-					_effects.spawn_fire_burst(Vector3(ev.point.x, ev.point.y, 0.35), 0.6)
+					_fighter_views[ev.actor].flare_fire(1.0)
 			CombatEvent.Type.KNOCKDOWN:
 				_fighter_views[ev.target].watch_landing(1.6, 1.0)
 			CombatEvent.Type.KO:
@@ -498,9 +498,7 @@ func _powerup_bursts(i: int) -> void:
 	if elapsed < 6 or _burst_freeze_tick == start_tick:
 		return
 	_burst_freeze_tick = start_tick
-	var pts: Array[Vector3] = _fighter_views[i].limb_points()
-	for k: int in pts.size():
-		_effects.spawn_fire_burst(pts[k], 0.3)
+	_fighter_views[i].flare_fire(1.4)          # D-173f: the limb fire flares up, nothing loose
 
 
 ## A hit by a fire move (D-101): fire bursts from the contact point and the
@@ -511,7 +509,8 @@ func _fire_hit(m: MoveData, ev: CombatEvent) -> void:
 	if m == null or not (m.tags.has("ignite") or m.tags.has("ignite_short")):
 		return
 	var finisher: bool = m.tags.has("ignite") and ev.hitstop >= m.hitstop_frames
-	_effects.spawn_fire_burst(Vector3(ev.point.x, ev.point.y, 0.35), 0.9 if finisher else 0.6)
+	if ev.actor == 0 or ev.actor == 1:
+		_fighter_views[ev.actor].flare_fire(1.5 if finisher else 1.0)   # D-173f: flare on the striking limb
 	if ev.target == 0 or ev.target == 1:
 		# D-173: each blow of the ultimate flares on the target; the finisher sets it
 		# burning for about two seconds while it lies knocked down, then it dies out

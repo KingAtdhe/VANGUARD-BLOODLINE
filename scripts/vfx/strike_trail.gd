@@ -25,6 +25,7 @@ var _ages: Array[float] = []
 var _speeds: Array[float] = []
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 var _mat: StandardMaterial3D = StandardMaterial3D.new()
+var _fire_mat: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -38,6 +39,18 @@ func _ready() -> void:
 	_mat.vertex_color_use_as_albedo = true
 	_mat.no_depth_test = false
 	material_override = _mat
+
+
+## D-173f: a burning limb's trail is fire (the flame ribbon shader) instead of the plain smear.
+func set_fire(on: bool) -> void:
+	if on:
+		if _fire_mat == null:
+			_fire_mat = ShaderMaterial.new()
+			_fire_mat.shader = preload("res://assets/vfx/fire/flame_ribbon.gdshader")
+			_fire_mat.set_shader_parameter("noise_tex", FireFX.NOISE)
+		material_override = _fire_mat
+	else:
+		material_override = _mat
 
 
 ## Adds this frame's limb position. [param active] false = only age the trail.
@@ -98,8 +111,12 @@ func _rebuild() -> void:
 		var v1: Vector3 = a + side * wa
 		var v2: Vector3 = b - side * wb
 		var v3: Vector3 = b + side * wb
-		for pair: Array in [[v0, ca], [v1, ca], [v2, cb], [v1, ca], [v3, cb], [v2, cb]]:
-			_mesh.surface_set_color(pair[1])
-			_mesh.surface_add_vertex(pair[0])
+		var ya: float = float(i - 1) / float(_points.size() - 1)
+		var yb: float = float(i) / float(_points.size() - 1)
+		for q: Array in [[v0, ca, Vector2(0, ya)], [v1, ca, Vector2(1, ya)], [v2, cb, Vector2(0, yb)],
+				[v1, ca, Vector2(1, ya)], [v3, cb, Vector2(1, yb)], [v2, cb, Vector2(0, yb)]]:
+			_mesh.surface_set_color(q[1])
+			_mesh.surface_set_uv(q[2])
+			_mesh.surface_add_vertex(q[0])
 	if drawn:
 		_mesh.surface_end()

@@ -38,6 +38,10 @@ enum HitLevel { HIGH, MID, LOW, THROW, PROJECTILE }
 ## Distance (m) the defender slides back on hit/block. If the defender is
 ## against a wall, the attacker is pushed back instead.
 @export var pushback: float = 0.25
+## D-173f (owner: "push the opponent back ON contact, not after"): metres of the
+## pushback applied at once on the hit tick (the rest slides out after the hit
+## pause as usual). 0 = all of it after the pause.
+@export var contact_push: float = 0.0
 @export var hit_level: HitLevel = HitLevel.MID
 
 @export_group("Hitbox profile")
