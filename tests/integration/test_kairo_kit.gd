@@ -61,13 +61,14 @@ func test_light_and_kick_together_throw() -> Array[String]:
 	return f
 
 
-func test_leg_sweep_hits_low_and_knocks_down() -> Array[String]:
+## D-173b (owner: "a leg kick must NOT knock down"): a low that staggers.
+func test_leg_sweep_hits_low_and_staggers() -> Array[String]:
 	var f: Array[String] = []
 	var r: Dictionary = _run(_sim(1.2), [_in(K, -1)], 60)
 	if not (r.hits as Array).has(&"kairo_leg_sweep"):
 		f.append("down + Kick did not land the sweep: %s / %s" % [r.started, r.hits])
-	if not r.knocked:
-		f.append("the sweep did not knock down")
+	if r.knocked:
+		f.append("the leg kick knocked down")
 	var m: MoveData = (load("res://data/fighters/kairo.tres") as FighterDefinition).move_for_id(&"kairo_leg_sweep")
 	if m.hit_level != MoveData.HitLevel.LOW:
 		f.append("the sweep is not a low")

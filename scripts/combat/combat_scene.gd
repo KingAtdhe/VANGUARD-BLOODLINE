@@ -447,6 +447,7 @@ func _ultimate_shot(xs: Array[float]) -> void:
 		var mid: float = (ax + tx) * 0.5
 		var last_hit: int = ult.startup_frames + ult.active_frames - 1
 		if simulation.superfreeze_actor == i:
+			_powerup_bursts(i)
 			var u: float = 1.0 - float(simulation.superfreeze_left) / maxf(1.0, float(simulation.superfreeze_total))
 			var d: float = lerpf(2.3, 1.6, smoothstep(0.0, 1.0, u))
 			_camera_rig.set_shot(Vector3(ax + fa * d * 0.3, 1.2, d), Vector3(ax + fa * 0.08, 1.1, 0.0))
@@ -459,12 +460,29 @@ func _ultimate_shot(xs: Array[float]) -> void:
 					if f.move_frame == last_hit and simulation.hitstop_remaining > 0 else 1.0
 			if f.move_frame < last_hit:
 				push = 0.0
-			var d2: float = lerpf(2.4, 1.7, smoothstep(0.0, 1.0, push))
-			_camera_rig.set_shot(Vector3(mid - fa * 0.35, 1.3, d2), Vector3(mid + fa * 0.1, 1.2, 0.0))
+			# D-173b (owner: "the camera crops to the arm and face"): his whole body in the punch pose
+			var d2: float = lerpf(4.0, 3.4, smoothstep(0.0, 1.0, push))
+			_camera_rig.set_shot(Vector3(ax + fa * 0.75, 1.1, d2), Vector3(ax + fa * 0.55, 0.95, 0.0))
 		else:
 			continue
 		return
 	_camera_rig.clear_shot()
+
+
+## D-173b (owner: "fire bursting up the arms and legs"): once he has dropped
+## into the power-up stance, flame bursts up his arms and legs (once per freeze).
+var _burst_freeze_tick: int = -1
+
+
+func _powerup_bursts(i: int) -> void:
+	var elapsed: int = simulation.superfreeze_total - simulation.superfreeze_left
+	var start_tick: int = simulation.tick - elapsed
+	if elapsed < 6 or _burst_freeze_tick == start_tick:
+		return
+	_burst_freeze_tick = start_tick
+	var pts: Array[Vector3] = _fighter_views[i].limb_points()
+	for k: int in pts.size():
+		_effects.spawn_fire_burst(pts[k], 0.55 if k % 3 == 2 else 0.4)
 
 
 ## A hit by a fire move (D-101): fire bursts from the contact point and the

@@ -16,8 +16,18 @@ extends Node3D
 @export_range(60.0, 90.0) var profile_yaw_degrees: float = 78.0
 
 ## Hit flash (D-102: was 0.12 s at a fixed 0.65 white, which buried the hit
-## effects; now a short flash that fades).
-const FLASH_SECONDS: float = 0.07
+## effects; now a short flash that fades). D-173b (owner: "the victim turns
+## fully white for several frames"): 2 frames, and only a white rim (the
+## edges of the body facing away from the camera light up), never a whiteout.
+const FLASH_SECONDS: float = 0.034
+const RIM_SHADER: String = """shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_back;
+uniform float strength = 1.0;
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	ALBEDO = vec3(1.0, 0.95, 0.85) * rim * strength;
+}
+"""
 const HITSTOP_SHAKE: float = 0.03
 
 @onready var _body_pivot: Node3D = %BodyPivot
@@ -33,7 +43,7 @@ var animator: FighterAnimator = null
 var model: Node3D = null
 var skeleton: Skeleton3D = null
 var _material: StandardMaterial3D
-var _flash_material: StandardMaterial3D
+var _flash_material: ShaderMaterial
 var _model_meshes: Array[MeshInstance3D] = []
 var _accent_materials: Array[StandardMaterial3D] = []
 var _shield_mat: ShaderMaterial = null
@@ -75,10 +85,10 @@ func _ready() -> void:
 	_label.text = label_text
 	_label.visible = not label_text.is_empty()
 	_fist_rest = _fist.position
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flash_material.albedo_color = Color(1, 1, 1, 0.65)
+	_flash_material = ShaderMaterial.new()
+	var rim := Shader.new()
+	rim.code = RIM_SHADER
+	_flash_material.shader = rim
 	_aura.visible = false
 
 
@@ -347,7 +357,7 @@ func _update_flash(delta: float) -> void:
 	var flashing: bool = _flash_left > 0.0
 	_material.albedo_color = body_color.lerp(Color.WHITE, 0.8) if flashing else body_color
 	if flashing:
-		_flash_material.albedo_color = Color(1, 1, 1, 0.6 * _flash_left / FLASH_SECONDS)
+		_flash_material.set_shader_parameter("strength", 0.6 + 0.6 * _flash_left / FLASH_SECONDS)
 	for mi: MeshInstance3D in _model_meshes:
 		mi.material_overlay = _flash_material if flashing else null
 
@@ -366,6 +376,20 @@ func ignite(seconds: float) -> void:
 	_burn_left = maxf(_burn_left, seconds)
 	for src: Node3D in _burn_fire:
 		FireFX.set_burning(src, true)
+
+
+## D-173b: world positions along the arms and legs (shoulder to fist, hip to
+## foot), where the ultimate's power-up bursts into flame.
+func limb_points() -> Array[Vector3]:
+	var pts: Array[Vector3] = []
+	if skeleton == null:
+		return pts
+	for bone: String in ["LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand",
+			"LeftLowerLeg", "LeftFoot", "RightLowerLeg", "RightFoot"]:
+		var idx: int = skeleton.find_bone(bone)
+		if idx >= 0:
+			pts.append(skeleton.global_transform * skeleton.get_bone_global_pose(idx).origin)
+	return pts
 
 
 func is_burning() -> bool:

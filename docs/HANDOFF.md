@@ -1,8 +1,9 @@
 # Handoff — continue from here in a new session
 
-Branch: `arena-severed-line`, last work: D-173 (2026-12-02). Read `CLAUDE.md` first (it now has a standing rule: every animation
+Branch: `arena-severed-line`, last work: D-173b (2026-12-03). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-03, D-173b): batch 1 fixed from her feedback (short fiery power-up, rim hit flash, full-body finisher shot, leg kick staggers instead of knocking down, axe kick chops straight down and crumples the victim). Her fixes are standing rules (memory: fighting-game-brief). Next: batch 2 after her OK.
 ## Latest (2026-12-02, D-173): owner's full move-set brief (main brief from now on, in memory as fighting-game-brief) - batch 1 done: ultimate rebuilt as a cinematic (super freeze + power-up clip, staged camera, 5 blows, burning finisher), leg kick (roundhouse-style, bent knee), axe kick (chops straight down). Stopped for her feedback before batch 2 (uppercut, fireball, rising kick). Sheet-uppercut WIP is on branch arena-severed-line-uppercut-sheet-wip. See DECISION_LOG D-173.
 ## Latest (2026-12-02, D-172): rising uppercut rebuilt from the owner's frame-by-frame list - real rear uppercut (fist at chin/eye line 23 cm in front of the face, elbow ~95, palm to his face), chin down, legs-hips-chest-arm one frame apart, feet planted (no hop, travel removed: move_distance 0), dip 6 / snap 3 / hold 4. Reviewer 8.8, DONE. New: tools/godot/uppercut_probe.gd. See DECISION_LOG D-172.
 ## Latest (2026-12-01, D-171): owner corrections 2 - leg kick locks fully straight at the hit (still standing, from the side; 8.2), uppercut drives forward then up, bigger jump with knees tucked, head looks up after the fist (8.3). Both not yet 8.5 - see DECISION_LOG D-171 for what is left.

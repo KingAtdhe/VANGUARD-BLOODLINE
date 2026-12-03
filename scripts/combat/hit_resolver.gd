@@ -218,6 +218,7 @@ static func resolve(contacts: Array[HitboxSystem.Contact], sim: CombatSimulation
 		elif knocks_down or (counter_hit[i] and move.counter_hit_knockdown):
 			defender.action = FighterState.Action.KNOCKDOWN
 			defender.stun_remaining = sim.tuning.knockdown_ticks
+			defender.crumple = move.tags.has("crumple")
 			var kd := CombatEvent.new()
 			kd.tick = sim.tick
 			kd.type = CombatEvent.Type.KNOCKDOWN

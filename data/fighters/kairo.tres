@@ -55,6 +55,7 @@ anim_knockdown = &"KAIRO_KNOCKDOWN"
 anim_getup = &"KAIRO_GETUP"
 anim_launched = &"KAIRO_LAUNCHED"
 anim_getup_alt = &"KAIRO_GETUP_KIPUP"
+anim_crumple = &"KAIRO_CRUMPLE"
 anim_victory = &"KAIRO_VICTORY"
 anim_defeat = &"KAIRO_DEFEAT"
 accent_color = Color(1, 0.08, 0.06, 1)

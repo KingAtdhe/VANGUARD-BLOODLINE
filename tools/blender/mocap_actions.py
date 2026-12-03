@@ -3711,7 +3711,7 @@ def kairo_keys(moves, base, g, S):
         "shoulders": [(0, sh0), (3, sho(7), "io"), (6, sho(6)), (7, sho(2)), (8, sho(-4)), (a0, sho(-10)), (a0 + 1, sho(-13)), (a1, sho(-14)),
                       (a1 + 3, sho(-12)), (a1 + 9, sho(-4)), (T - 3, sh0, "io")],
         # leaning away from the kick
-        "trunk": [(0, tr0), (5, lean(-3, 4), "io"), (8, lean(-7, 10)), (a0, lean(-10, 14)), (a1, lean(-10, 15)), (a1 + 6, lean(-4, 5)), (T - 3, tr0, "io")],   # leans to the side away from the kick
+        "trunk": [(0, tr0), (5, lean(-4, 5), "io"), (8, lean(-11, 12)), (a0, lean(-15, 18)), (a1, lean(-15, 19)), (a1 + 6, lean(-5, 6)), (T - 3, tr0, "io")],   # leans to the side away from the kick
         "chin": [(0, chin0), (6, chin0 + 2, "io"), (a0, chin0 + 4), (a1 + 4, chin0 + 4), (T - 3, chin0, "io")],
         # the standing lead foot turns out on its ball as the hips turn over
         "lead_toe_pivot": base["lead_toe"],
@@ -3728,8 +3728,8 @@ def kairo_keys(moves, base, g, S):
         # the kicking foot: heel peels off, the knee lifts and comes round from his rear side, the shin whips
         # across at calf height (knee bent), carries through, re-chambers and is set down on its spot
         "rear_foot_abs": [(0, FR + (0.0,)), (4, FR + (0.0,)), (5, (FR[0], FR[1], FR[2] + 0.02, 0.15), "io"), (6, (FR[0] - 0.07, FR[1] + 0.01, FR[2] + 0.14, 0.3)),     # the ball stays down until the weight is over the lead foot
-                          (7, (-0.46, 0.32, 0.52, 0.6)), (8, (-0.38, 0.48, 0.44, 0.7)),   # the knee chambers high and round from his rear side (f8), half open (f9), locked (f10)
-                          (a0, (-0.24, 0.72, 0.24, 0.7)), (a0 + 1, (-0.11, 0.76, 0.23, 0.7)), (a1, (-0.03, 0.74, 0.24, 0.7)),   # D-170b (owner: "the leg isn't fully straightened"): beyond reach, the leg locks straight through contact f10-f12
+                          (7, (-0.58, 0.22, 0.74, 0.6)), (8, (-0.56, 0.48, 0.66, 0.7)),   # the knee chambers high and round from his rear side (f8), half open (f9), locked (f10)
+                          (a0, (-0.30, 0.74, 0.46, 0.7)), (a0 + 1, (-0.14, 0.78, 0.44, 0.7)), (a1, (-0.04, 0.76, 0.44, 0.7)),   # D-170b (owner: "the leg isn't fully straightened"): beyond reach, the leg locks straight through contact f10-f12
                           (a1 + 1, (-0.11, 0.87, 0.26, 0.6)), (a1 + 2, (-0.20, 0.79, 0.28, 0.55)), (a1 + 4, (-0.34, 0.59, 0.30, 0.45)), (a1 + 6, (-0.40, 0.26, 0.22, 0.3)),   # rebounds back round the arc it came in on, the knee re-folding over 5 frames
                           (a1 + 7, (-0.30, 0.08, 0.20, 0.2)), (a1 + 8, (FR[0] - 0.05, FR[1] + 0.025, FR[2] + 0.055, 0.05)), (a1 + 9, (FR[0], FR[1], FR[2] + 0.015, 0.0)), (a1 + 10, FR + (0.0,), "in")],   # over its spot, then down
         # the lead fist tight to the chin; the rear arm swings down across the body as counterweight
@@ -3883,22 +3883,24 @@ def kairo_keys(moves, base, g, S):
              (step_k + 5, arc(-10, pt=-0.2)), (step_k + 6, arc(16, pt=-0.4)), (step_k + 7, arc(40, pt=-0.5)),
              (step_k + 8, arc(60, x=FR[0] * 0.75, pt=-0.6)), (step_k + 10, arc(78, x=FR[0] * 0.85, pt=-0.65)),
              (a0 - 4, arc(90, x=FR[0] * 0.9, pt=-0.65)), (a0 - 3, arc(94, x=FR[0] * 0.9, pt=-0.7)),       # peak: past the head
-             (a0 - 2, arc(88, x=FR[0] * 0.85, pt=-0.75)), (a0 - 1, arc(68, x=FR[0] * 0.75, pt=-0.85)),
-             (a0, arc(42, pt=-0.9)), (a0 + 1, arc(16, pt=-0.9)), (a0 + 2, arc(-12, pt=-0.9)), (a1, arc(-34, pt=-0.9)),   # the chop, straight down
-             (a1 + 1, arc(-38, pt=-0.8)),                                                                  # 1-frame overshoot
-             (a1 + 2, (FR[0] * 0.7, 0.40, FR[2] + 0.30, -0.2)),     # the knee folds up and back at once (no leg left out level)
-             (a1 + 3, (FR[0] * 0.78, 0.18, FR[2] + 0.20, 0.0)), (a1 + 5, (FR[0] * 0.9, 0.03, FR[2] + 0.05, 0.2)),
-             (a1 + 6, FR + (0.0,), "in")]
+             (a0 - 2, arc(88, x=FR[0] * 0.85, pt=-0.75)), (a0 - 1, arc(74, x=FR[0] * 0.8, pt=-0.85)),
+             # D-173b (owner: "it comes down into a horizontal chest kick again"): from the peak the heel drops
+             # STRAIGHT DOWN - the foot keeps the same distance in front while the knee bends - so the leg never
+             # passes level at chest height; the hit lands at head height on the way down
+             (a0, (FR[0] * 0.75, 0.74, 1.62, -0.9)), (a0 + 1, (FR[0] * 0.75, 0.72, 1.40, -0.9)),
+             (a0 + 2, (FR[0] * 0.75, 0.52, 0.62, -0.5)), (a1, (FR[0] * 0.75, 0.56, FR[2] + 0.10, -0.2)),
+             (a1 + 1, (FR[0] * 0.75, 0.55, FR[2] + 0.02, 0.0)),                                           # the foot lands in front, under control
+             (a1 + 2, (FR[0] * 0.75, 0.55, FR[2], 0.0)), (a1 + 5, (FR[0] * 0.75, 0.55, FR[2], 0.0)),
+             (a1 + 7, (FR[0] * 0.8, 0.28, FR[2] + 0.07, 0.1), "io"), (a1 + 9, FR + (0.0,), "in")]           # then steps back into the guard
     kick_reach = [(0, 0.9995), (step_k + 2, 0.9995), (step_k + 3, 0.95), (step_k + 5, 0.975), (step_k + 8, 0.985),
-                  (a0 - 4, 0.99), (a0 - 2, 0.995), (a0, 0.997), (a1, 0.99), (a1 + 1, 0.985), (a1 + 2, 0.8), (a1 + 3, 0.85),
-                  (a1 + 6, 0.9995)]
+                  (a0 - 4, 0.99), (a0 - 2, 0.995), (a0 + 1, 0.9995)]
     out["FORWARD_SPECIAL"] = dict(_recover=1.2, _hold=1, _impact=0.0,    # the heel drives on down to the floor: no hold at hip height
                                   _lag=(("foot", 0.0), ("heel", 0.0), ("toe", 0.0), ("hips", 0.0), ("pelvis", 0.0), ("trunk", 1.0),
                                         ("shoulders", 1.5), ("hand", 1.0), ("elbow", 1.0), ("palm", 1.0), ("chin", 3.0), ("neck", 3.0)), **{
         "lead_palm": "auto", "rear_palm": "auto",
         "chin": [(0, chin0), (m0 - 1, chin0 + 3), (a0 - 2, chin0 + 2), (a1, chin0 + 10), (a1 + 3, chin0 + 10), (a1 + 12, chin0)],
         "hips": [(0, (hips0, 0)), (step_k, (hips0 + 0.03, 0)), (a0 - 2, (hips0 - 0.02, 0)), (a0, (hips0 + 0.005, 0)),
-                 (a1, (hips0 + 0.035, 0)), (a1 + 5, (hips0 + 0.01, 0)), (a1 + 10, (hips0 - 0.10, 0)),      # back over the feet while they are close
+                 (a1, (hips0 + 0.06, 0)), (a1 + 3, (hips0 + 0.12, 0)), (a1 + 6, (hips0 + 0.08, 0)), (a1 + 10, (hips0 - 0.04, 0)),      # back over the feet while they are close
                  (a1 + 15, (hips0, 0), "out")],
         # D-128 (the upper body was too quiet and he stayed sunk): he sinks into the step,
         # rises as the leg swings through and stands tall on the supporting leg at the
@@ -4031,7 +4033,7 @@ def kairo_keys(moves, base, g, S):
                           (b1 - 1, (cross[0], cross[1] - 0.14, cross[2] - 0.02)), (b1, (cross[0], cross[1] + 0.03, cross[2])), (b1 + 1, cross), (b1 + 3, cross),
                           (b2 - 3, (R[0] - 0.04, R[1] + 0.08, R[2] - 0.06)), (b2, (R[0] - 0.12, R[1] - 0.10, R[2] - 0.22)), (b2 + 3, (R[0] - 0.10, R[1] - 0.08, R[2] - 0.18)),
                           (b3, (R[0] + 0.02, R[1] + 0.02, R[2])), (b4 - 3, (R[0] - 0.02, R[1] - 0.08, R[2] - 0.10)),
-                          (b4 - 1, (final[0], final[1] - 0.16, final[2] - 0.02)), (b4, (final[0], final[1] + 0.03, final[2])), (b4 + 1, final), (b4 + 6, final),
+                          (b4 - 1, (final[0], final[1] - 0.16, final[2] - 0.02)), (b4, (final[0], final[1] + 0.03, final[2])), (b4 + 1, final), (b4 + 3, final),
                           (b4 + 10, (R[0], R[1] + 0.14, R[2] - 0.02), "io"), (T - 3, R, "io")],
         "rear_elbow": [(0, 0.1), (b1, 0.02), (b2, 0.4), (b4, 0.02), (b4 + 6, 0.02), (T - 3, 0.1)],
     })
@@ -4041,21 +4043,23 @@ def kairo_keys(moves, base, g, S):
     # shout with the eyes on the opponent, and back up into the guard.
     if "ULTIMATE_POWERUP" in moves:
         Tp = moves["ULTIMATE_POWERUP"]["startup"] + moves["ULTIMATE_POWERUP"]["active"] - 1 + moves["ULTIMATE_POWERUP"]["recovery"]
-        hip_l, hip_r = (0.20, 0.06, R[2] - 0.40), (-0.20, 0.06, R[2] - 0.40)
-        out["ULTIMATE_POWERUP"] = dict(_settle=4, **{
+        hip_l, hip_r = (0.21, 0.04, R[2] - 0.46), (-0.21, 0.04, R[2] - 0.46)
+        # D-173b (owner: "1.3 s of standing still with a red glow"): 0.6 s, a real pose - he drops fast into a deep
+        # stance with the fists pulled to the hips, chest open, and roars as the fire bursts up his arms and legs
+        out["ULTIMATE_POWERUP"] = dict(_settle=3, **{
             "lead_palm": "auto", "rear_palm": "auto",
-            "pelvis_h": [(0, ph0), (3, ph0 + 0.01), (9, low(0.09), "io"), (24, low(0.10)), (27, low(0.07)), (31, low(0.09)), (Tp - 9, low(0.04), "io"), (Tp - 1, ph0, "io")],
-            "pelvis": [(0, pel0), (9, pel(14), "io"), (Tp - 9, pel(10)), (Tp - 1, pel0, "io")],
-            "shoulders": [(0, sh0), (9, sho(18), "io"), (27, sho(22)), (Tp - 9, sho(14)), (Tp - 1, sh0, "io")],
-            "trunk": [(0, tr0), (4, lean(4)), (9, lean(-6), "io"), (24, lean(-4)), (27, lean(-9)), (31, lean(-7)), (Tp - 9, lean(2)), (Tp - 1, tr0, "io")],
-            "curl": [(0, 0.0), (9, -8.0, "io"), (27, -12.0), (Tp - 9, 0.0), (Tp - 1, 0.0)],
-            "chin": [(0, chin0), (9, chin0 + 10, "io"), (24, chin0 + 10), (27, chin0 - 2), (31, chin0), (Tp - 9, chin0 + 4), (Tp - 1, chin0, "io")],
-            "lead_hand_abs": [(0, L), (4, (L[0] + 0.04, L[1] - 0.06, L[2] - 0.10), "io"), (9, hip_l, "io"), (24, (hip_l[0] + 0.01, hip_l[1], hip_l[2] + 0.02)),
-                              (27, (hip_l[0] + 0.03, hip_l[1] - 0.02, hip_l[2] + 0.04)), (Tp - 9, (L[0] + 0.04, L[1] - 0.04, L[2] - 0.12), "io"), (Tp - 1, L, "io")],
-            "rear_hand_abs": [(0, R), (4, (R[0] - 0.04, R[1] - 0.06, R[2] - 0.10), "io"), (9, hip_r, "io"), (24, (hip_r[0] - 0.01, hip_r[1], hip_r[2] + 0.02)),
-                              (27, (hip_r[0] - 0.03, hip_r[1] - 0.02, hip_r[2] + 0.04)), (Tp - 9, (R[0] - 0.04, R[1] - 0.04, R[2] - 0.12), "io"), (Tp - 1, R, "io")],
-            "lead_elbow": [(0, 0.2), (9, 0.6), (Tp - 9, 0.4), (Tp - 1, 0.2)],
-            "rear_elbow": [(0, 0.1), (9, 0.6), (Tp - 9, 0.4), (Tp - 1, 0.1)],
+            "pelvis_h": [(0, ph0), (2, ph0 + 0.01), (6, low(0.15), "in"), (8, low(0.14)), (14, low(0.16)), (22, low(0.15)), (Tp - 6, low(0.05), "io"), (Tp - 1, ph0, "io")],
+            "pelvis": [(0, pel0), (6, pel(16), "in"), (Tp - 6, pel(10)), (Tp - 1, pel0, "io")],
+            "shoulders": [(0, sh0), (6, sho(20), "in"), (14, sho(24)), (Tp - 6, sho(12)), (Tp - 1, sh0, "io")],
+            "trunk": [(0, tr0), (2, lean(5)), (6, lean(-4), "in"), (10, lean(-10)), (16, lean(-12)), (22, lean(-8)), (Tp - 6, lean(2)), (Tp - 1, tr0, "io")],
+            "curl": [(0, 0.0), (6, -10.0, "in"), (14, -16.0), (22, -12.0), (Tp - 6, 0.0), (Tp - 1, 0.0)],
+            "chin": [(0, chin0), (6, chin0 + 10, "in"), (9, chin0 + 6), (13, chin0 - 6), (20, chin0 - 4), (Tp - 6, chin0 + 3), (Tp - 1, chin0, "io")],
+            "lead_hand_abs": [(0, L), (2, (L[0] + 0.04, L[1] - 0.06, L[2] - 0.10)), (6, hip_l, "in"), (14, (hip_l[0] + 0.02, hip_l[1] - 0.02, hip_l[2] + 0.03)),
+                              (22, (hip_l[0] + 0.01, hip_l[1], hip_l[2] + 0.02)), (Tp - 6, (L[0] + 0.04, L[1] - 0.04, L[2] - 0.12), "io"), (Tp - 1, L, "io")],
+            "rear_hand_abs": [(0, R), (2, (R[0] - 0.04, R[1] - 0.06, R[2] - 0.10)), (6, hip_r, "in"), (14, (hip_r[0] - 0.02, hip_r[1] - 0.02, hip_r[2] + 0.03)),
+                              (22, (hip_r[0] - 0.01, hip_r[1], hip_r[2] + 0.02)), (Tp - 6, (R[0] - 0.04, R[1] - 0.04, R[2] - 0.12), "io"), (Tp - 1, R, "io")],
+            "lead_elbow": [(0, 0.2), (6, 0.7), (Tp - 6, 0.4), (Tp - 1, 0.2)],
+            "rear_elbow": [(0, 0.1), (6, 0.7), (Tp - 6, 0.4), (Tp - 1, 0.1)],
         })
 
     # One-Two Cross (D-113): the second hit of the jab string. The same cross
@@ -4137,7 +4141,7 @@ RATE_LIMIT["KAIRO_ATTACK_RISING_UPPERCUT_01"] = {"max": 15.0, "pin": (8,), "pin_
 RATE_LIMIT["KAIRO_ULTIMATE_ORIGIN_BREAK"] = {"max": 30.0, "fixed": ("Hips",),
                                              "windows": {"LeftLowerArm": [(0, 62, 45.0)], "RightLowerArm": [(0, 62, 45.0)], "LeftUpperArm": [(0, 62, 40.0)],
                                                          "RightUpperArm": [(0, 62, 40.0)]}}
-RATE_LIMIT["KAIRO_ULTIMATE_POWERUP"] = {"max": 15.0, "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot")}
+RATE_LIMIT["KAIRO_ULTIMATE_POWERUP"] = {"max": 24.0, "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot")}
 # D-169: the heavy punch (rear cross) - the punching arm may turn up to 30 deg/frame through its 4-frame snap (keys
 # 7-12, contact pinned), every other bone 15; legs and hips to the solver (planted)
 RATE_LIMIT["KAIRO_ATTACK_HEAVY_01"] = {"max": 15.0, "pin": (11, 12), "pin_only": ("RightUpperArm", "RightLowerArm", "RightHand"),
@@ -4802,6 +4806,34 @@ def build(rig_obj, moves, fid, height, clip_dir):
             p.hips = p.hips - np.array([0, 0.045 * H * math.exp(-max(0.0, t - 21) / 3.5), 0])
         kd.append(p)
     A[f"{F}_KNOCKDOWN"] = kd
+
+    # D-173b (owner: "the axe kick's victim: head and shoulders driven DOWN - a crumple or knee drop, not
+    # knocked backward"): the crumple (40, the knockdown's length). The blow drives the head and shoulders
+    # down and forward, the knees give out in stages - a deep sag, then down onto the knees - and from the
+    # knees he tips back and rolls onto his back into the same lying pose (and settle) as the knockdown, so the
+    # get-up follows it unchanged.
+    if fid == "kairo":
+        down_P = lean(sunk(guard_P, 0.14, -0.02), -46)
+        down_P = lean(down_P, -30, about="Neck1", keys=["Head", "Head_end"])
+        struck = pose_of(down_P, box)
+        sag = pose_of(lean(sunk(guard_P, 0.34, -0.04), -26), box)
+        deep = pose_of(lean(sunk(guard_P, 0.52, 0.02), -14), box)
+        cr = []
+        for t in range(40):
+            if t <= 3:
+                p = Pose.blend(guard, struck, ease(t / 3, "out"))
+            elif t <= 9:                                    # the knees give out under the blow
+                p = Pose.blend(struck, sag, ease((t - 3) / 6))
+            elif t <= 15:                                   # down almost to the knees, head still down
+                p = Pose.blend(sag, deep, ease((t - 9) / 6))
+            elif t <= 19:                                   # tips back off the knees
+                p = Pose.blend(deep, arch_low, ease((t - 15) / 4, "in"))
+            elif t <= 27:
+                p = Pose.blend(arch_low, lying, ((t - 19) / 8.0) ** 1.5)
+            else:
+                p = Pose(kd[t].D, kd[t].hips.copy())        # the knockdown's own settle on the floor
+            cr.append(p)
+        A[f"{F}_CRUMPLE"] = cr
 
     # get-up (26, D-135; was 20 and read as a pop): lying -> sit up -> crouch
     # -> guard, each stage overlapping the next so he never stops on the way
@@ -5655,7 +5687,7 @@ def build(rig_obj, moves, fid, height, clip_dir):
                 print("[timewarp] %s 49 -> %d frames (impact frame %d)" % (F + rm["animation"][rm["animation"].find("_"):], n_out, o0 + 1))
         if "ULTIMATE" in moves:
             # D-173: the ultimate's power-up clip (played by the game during the super freeze)
-            moves_src["ULTIMATE_POWERUP"] = dict(moves["ULTIMATE"], startup=20, active=1, recovery=25, rehit=0, move_distance=0.0,
+            moves_src["ULTIMATE_POWERUP"] = dict(moves["ULTIMATE"], startup=15, active=1, recovery=21, rehit=0, move_distance=0.0,
                                                  animation=F + "_ULTIMATE_POWERUP")
         for mv_key, tracks in kairo_keys(moves_src, base_ps, dict(g_hand, feet=g_foot), S_fit).items():
             mv = moves_src[mv_key]

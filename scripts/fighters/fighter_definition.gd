@@ -71,6 +71,9 @@ extends Resource
 ## shown. A second get-up (a kip-up) used on every other wake-up.
 @export var anim_launched: StringName = &""
 @export var anim_getup_alt: StringName = &""
+## D-173b: optional. A knockdown that folds the fighter down (crumple: knees
+## give out, head and shoulders driven down), used for "crumple" moves.
+@export var anim_crumple: StringName = &""
 @export var anim_victory: StringName = &""
 @export var anim_defeat: StringName = &""
 ## When set, every animation name above and in the moves is looked up with
@@ -129,7 +132,7 @@ func required_animations() -> Array[StringName]:
 			anim_hit_light, anim_hit_heavy, anim_knockdown, anim_getup, anim_victory, anim_defeat]:
 		out.append(resolve_anim(a))
 	for extra: StringName in [anim_block_low, anim_hit_body, anim_hit_low, anim_dash_forward, anim_dash_back,
-			anim_crouch, anim_jump, anim_crouch_down, anim_crouch_up, anim_launched, anim_getup_alt]:
+			anim_crouch, anim_jump, anim_crouch_down, anim_crouch_up, anim_launched, anim_getup_alt, anim_crumple]:
 		if extra != &"":
 			out.append(resolve_anim(extra))
 	for m: MoveData in moves:

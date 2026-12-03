@@ -4062,3 +4062,22 @@ Batch 1:
 - New tool: tools/godot/fight_clip.gd (real in-game preview with scripted presses, recorded with --write-movie).
 
 Tests 223/223. Not verified on a phone.
+
+## D-173b (2026-12-03): owner's batch 1 feedback fixed
+
+Her fixes are standing rules from now on (kept in memory with the brief).
+- Ultimate power-up 45 -> 36 frames (0.6 s) and a real pose: a fast drop into a deep stance, fists pulled to the
+  hips, chest open, a roar; fire bursts up both arms and legs once he is down (CombatScene._powerup_bursts).
+- Hit flash: 2 frames, a white rim only (fresnel overlay shader), never a whiteout.
+- Ultimate finisher: the camera frames his whole body in the punch pose; finisher pause 30 -> 24 ticks (0.4 s),
+  the animation's own hold 6 -> 3 frames.
+- Leg kick: a higher, wider chamber from his side and contact at knee height with the shin level (hitbox
+  (0.8, 0.15) 0.8x0.3 -> (0.8, 0.35) 0.8x0.6, still a low); more lean away. It no longer knocks down
+  (knockdown off, pushback 0.35 -> 0.2): the leg-hit reaction (knee dips, guard up).
+- Axe kick: from the peak the heel drops straight down - the first two active frames are high (head height on the
+  way down), then the knee folds and the foot lands in front, then he steps back into the guard; the leg never
+  passes level at chest height. Hitbox (0.8, 0.95) 0.8x1.5. Pushback 0.8 -> 0.15 and a new "crumple" tag: the
+  victim's head and shoulders are driven down, the knees give out, then he tips back to the floor
+  (KAIRO_CRUMPLE; FighterDefinition.anim_crumple, FighterState.crumple).
+- Preview recordings are made at 1920x1080 through a temporary override.cfg (deleted after).
+Tests 223/223. Not verified on a phone.

@@ -119,7 +119,11 @@ func update(s: FighterState, alpha: float, frozen: bool, delta: float) -> void:
 			var kd_t: float = _entered_time(s, def.anim_knockdown, dt)
 			if _last_action == FighterState.Action.LAUNCHED and kd_t == 0.0 and _has(def.anim_launched):
 				kd_t = KNOCKDOWN_LAND_FRAME / CombatConstants.TICK_RATE
-			_show(def.anim_knockdown, BLEND_ATTACK if _last_action == FighterState.Action.LAUNCHED else BLEND_REACTION, kd_t, false)
+			var kd_anim: StringName = def.anim_knockdown
+			if s.crumple and _last_action != FighterState.Action.LAUNCHED and _has(def.anim_crumple):
+				kd_anim = def.anim_crumple          # D-173b: driven down, not thrown back
+				kd_t = _entered_time(s, kd_anim, dt)
+			_show(kd_anim, BLEND_ATTACK if _last_action == FighterState.Action.LAUNCHED else BLEND_REACTION, kd_t, false)
 		FighterState.Action.WAKEUP:
 			# D-141: every other wake-up is the kip-up when the fighter has one
 			# (presentation only; the wake-up timing is the simulation's)
