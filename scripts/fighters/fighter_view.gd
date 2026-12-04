@@ -446,8 +446,7 @@ func set_engulf(on: bool) -> void:
 	if on and _body_fire_mat == null:
 		_body_fire_mat = FireFX.body_fire_material()
 	_engulf_on = on
-	if on and not _burn_fire.is_empty():
-		_burn_left = maxf(_burn_left, 0.3)      # the body fire lasts as long as the ultimate does
+	# (D-174j: the body fire is the mesh overlay alone; its strength follows _engulf_on in _update_fire)
 
 
 func set_aura(on: bool, behind: float = 0.0) -> void:
@@ -507,14 +506,17 @@ func _update_fire(s: FighterState, delta: float) -> void:
 			# the face: a little in front of and above the head joint (which sits at the brow from the front)
 			var ht: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hi)
 			_body_fire_mat.set_shader_parameter("head_pos", ht.origin + Vector3(0.0, 0.03, 0.0))
-	# D-174i: while engulfed, every flame card on him is translucent red-orange (no white-hot additive cores)
-	var card_mat: Material = FireFX.body_card_material() if _engulf > 0.001 else null
+	# D-174j (owner: "the flames look like separate images ... they should not be separate"): while engulfed the
+	# separate flame cards on his limbs and body go out - the fire drawn on his own mesh is his body fire, one
+	# continuous fire; outside the ultimate the cards work as before
 	for src: Node3D in _limb_fire.values():
 		src.scale = Vector3.ONE * limb_k
-		FireFX.set_material(src, card_mat)
+		if _engulf_on:
+			FireFX.set_burning(src, false)
 		FireFX.flicker(src, tnow, delta)
-	for src: Node3D in _burn_fire:
-		FireFX.set_material(src, card_mat)
+	if _engulf_on:
+		for src: Node3D in _burn_fire:
+			FireFX.set_burning(src, false)
 	for src: Node3D in _burn_fire:
 		FireFX.flicker(src, tnow, delta)
 	if _aura_src != null:

@@ -219,6 +219,15 @@ static func resolve(contacts: Array[HitboxSystem.Contact], sim: CombatSimulation
 			defender.action = FighterState.Action.KNOCKDOWN
 			defender.stun_remaining = sim.tuning.knockdown_ticks
 			defender.crumple = move.tags.has("crumple")
+			if knocks_down and move.finisher_push > 0.0:
+				# D-174j: the finisher throws him far back through the air; he lands knocked down (LAUNCHED
+				# -> KNOCKDOWN on landing). No juggling: the flight cannot be hit again.
+				defender.action = FighterState.Action.LAUNCHED
+				defender.stun_remaining = move.finisher_air_frames
+				defender.launch_total = move.finisher_air_frames
+				defender.juggle_hits = 0
+				defender.juggle_exhausted = true
+				defender.crumple = false
 			var kd := CombatEvent.new()
 			kd.tick = sim.tick
 			kd.type = CombatEvent.Type.KNOCKDOWN
@@ -252,6 +261,11 @@ static func resolve(contacts: Array[HitboxSystem.Contact], sim: CombatSimulation
 			defender.position_x = sim._clamped_x(c.defender, defender.position_x + away * now)   # D-173f: on the contact tick
 		defender.pushback_remaining = away * (move.pushback - now)
 		defender.pushback_step = maxf(0.0, move.pushback - now) / PUSHBACK_TICKS
+		if not blocked[i] and knocks_down and move.finisher_push > 0.0:
+			# D-174j: the long throw-back, spread over the flight (most of it early, like a body thrown)
+			defender.pushback_remaining = away * move.finisher_push
+			defender.pushback_step = move.finisher_push / maxf(1.0, float(move.finisher_air_frames) * 0.7)
+			defender.pushback_transfers = false
 	return hitstop
 
 

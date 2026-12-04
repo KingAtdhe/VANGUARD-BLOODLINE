@@ -488,6 +488,12 @@ func _ultimate_shot(xs: Array[float]) -> void:
 			# D-173b (owner: "the camera crops to the arm and face"): his whole body in the punch pose
 			var d2: float = lerpf(4.0, 3.4, smoothstep(0.0, 1.0, push))
 			_camera_rig.set_shot(Vector3(ax + fa * 0.75, 1.1, d2), Vector3(ax + fa * 0.55, 0.95, 0.0))
+		elif simulation.fighters[1 - i].action == FighterState.Action.LAUNCHED \
+				or simulation.fighters[1 - i].action == FighterState.Action.KNOCKDOWN:
+			# D-174j: the finisher throws him ~4 m: a wide shot follows the flight so both stay in frame
+			# until he lands (the normal follow eased back too slowly and he flew out of the picture)
+			var sep: float = absf(tx - ax)
+			_camera_rig.set_shot(Vector3(mid, 1.25, maxf(4.6, sep * 0.95 + 2.6)), Vector3(mid, 0.85, 0.0))
 		else:
 			continue
 		return

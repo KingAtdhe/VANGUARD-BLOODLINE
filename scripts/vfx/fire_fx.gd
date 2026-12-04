@@ -16,7 +16,10 @@ const SHADER: Shader = preload("res://assets/vfx/fire/flame_shader.gdshader")
 const COLUMN_SHADER: Shader = preload("res://assets/vfx/fire/flame_column.gdshader")
 const BODY_FIRE_SHADER: Shader = preload("res://assets/vfx/fire/body_fire.gdshader")
 const HAZE_SHADER: Shader = preload("res://assets/vfx/fire/heat_haze.gdshader")
+const WALL_SHADER: Shader = preload("res://assets/vfx/fire/flame_wall.gdshader")
 const NOISE: Texture2D = preload("res://assets/vfx/fire/noise.png")
+## D-174j: seamless, large soft blobs, full contrast (generated; the ring and the body fire)
+const FLAME_NOISE: Texture2D = preload("res://assets/vfx/fire/flame_noise.png")
 const EMBER: Texture2D = preload("res://assets/vfx/fire/ember.png")
 
 static var _mat: ShaderMaterial = null
@@ -43,7 +46,7 @@ static func body_card_material() -> ShaderMaterial:
 static func body_fire_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = BODY_FIRE_SHADER
-	m.set_shader_parameter("noise_tex", NOISE)
+	m.set_shader_parameter("noise_tex", FLAME_NOISE)
 	return m
 
 
@@ -95,29 +98,30 @@ static func flame(height: float, width: float = -1.0) -> MeshInstance3D:
 	return mi
 
 
-## D-173h: the power-up aura (owner's picture: he stands inside a tall column of fire): tall shader flames
-## around and above the body, glowing cracks in the floor, many rising embers and a strong light. Works with
+## D-173h: the power-up aura (owner's picture: he stands inside a tall column of fire): one wall of rising fire
+## behind him (D-174j), glowing cracks in the floor, a heat haze, rising embers and a light. Works with
 ## [method set_burning] / [method flicker] / [method flare] like a fire source. Off.
 static func aura() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Aura"
-	# [x offset across the body (metres, along the fight plane depth), height, width, base height]
-	var spec := [[0.0, 2.5, 1.5, 0.15], [-0.32, 2.0, 1.0, 0.3], [0.32, 2.05, 1.0, 0.3], [-0.62, 1.45, 0.8, 0.55],
-		[0.62, 1.5, 0.8, 0.55], [-0.55, 0.95, 0.7, 0.0], [0.55, 0.95, 0.7, 0.0], [0.0, 1.6, 1.1, 0.75],
-		[-0.25, 0.7, 0.6, 0.0], [0.25, 0.7, 0.6, 0.0]]
-	# D-174g (owner: "review the fire"; the column read as a flat white-yellow wall and bleached him): the
-	# column has its own shader - blended, not added (overlaps build deep red-orange, not white), with dark
-	# gaps, and drawn behind his body (pushed away from the camera)
-	var am := ShaderMaterial.new()
-	am.shader = COLUMN_SHADER
-	am.set_shader_parameter("noise_tex", NOISE)
-	for sp: Array in spec:
-		var f: MeshInstance3D = flame(sp[1], sp[2])
-		f.material_override = am
-		f.position = Vector3(0.0, sp[3], sp[0])
-		# D-174i: big flames slow, small ones fast (research: mixed scales and speeds read as real fire)
-		f.set_instance_shader_parameter("speed_k", clampf(1.9 - 0.45 * float(sp[1]), 0.8, 1.6))
-		n.add_child(f)
+	# D-174j (owner: "the flames look like separate images ... they should not be separate"): the column is ONE
+	# continuous wall of fire behind him (flame_wall.gdshader), its tongues rising up it - it replaces D-173h's
+	# ten flame cards
+	var wall := MeshInstance3D.new()
+	wall.name = "Wall"
+	var wq := QuadMesh.new()
+	wq.size = Vector2(2.3, 2.9)
+	wq.center_offset = Vector3(0.0, 1.4, 0.0)
+	wall.mesh = wq
+	var wm := ShaderMaterial.new()
+	wm.shader = WALL_SHADER
+	wm.set_shader_parameter("noise_tex", FLAME_NOISE)
+	wall.material_override = wm
+	wall.position = Vector3(0.0, -0.05, 0.3)          # centred on him (the aura node sits 0.3 m behind)
+	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wall.extra_cull_margin = 2.0
+	wall.set_instance_shader_parameter("strength", 0.0)
+	n.add_child(wall)
 	# D-174i: a subtle heat haze behind the column (hot air wobbling the arena behind him)
 	var hz := MeshInstance3D.new()
 	hz.name = "Haze"

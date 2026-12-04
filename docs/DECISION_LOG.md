@@ -4464,3 +4464,33 @@ with sound.
   about a second after the ultimate ends, sound sync unchanged (start, ignite tick 236, five hits).
 - Not changed: the shoulders (no collarbone joints in the rig). The column is still cards, now with the body
   fire in front of it.
+
+## D-174j (2026-12-04): one continuous fire (no separate flame images); the ultimate's finisher throws far
+- Owner: "Why do the flames look like separate images and have no animation, they should not be separate, also
+  make it so the last punch of the ultimate knocks the opponent far away."
+- Animation: the recording showed the flames did change every frame (~40 % of fire pixels). But each flame
+  card flickered in place inside a fixed shape and never travelled, so it read as a still picture. The column
+  and the body fire were built from separate cards, which read as separate images.
+- New `assets/vfx/fire/flame_noise.png`: generated, seamless, ~8 large soft blobs per tile, full contrast. The
+  old noise.png is fine-grained and low-contrast; stretched over a 2.7 m column it can only make streaks.
+- Column: ONE camera-facing wall of fire behind him (`flame_wall.gdshader`), replacing D-173h's ten cards.
+  - About 12 forked tongues rise across it (~2 m/s) and break off at the top.
+  - Its outline narrows toward the top and the sides fade softly. Translucent red-orange.
+  - Tried and dropped: an open cylinder round him. Seen edge-on, its sides squeezed every tongue into a thin
+    vertical streak.
+- Body: while engulfed, the separate flame cards on his limbs and body are switched off. The mesh fire
+  (`body_fire.gdshader`, now on flame_noise) is the only body fire.
+  - Tongues travel up his body at ~1.5 m/s, strongest round his outline, small hot patches across the front.
+  - Detail noise breaks every flame up inside. Solid coverage across the front read as paint and was
+    dropped.
+  - Outside the ultimate, fire moves keep their cards.
+- Finisher: new MoveData fields `finisher_push` / `finisher_air_frames`.
+  - On the hit that knocks down, the defender is launched and slides `finisher_push` metres back over the
+    flight. He cannot be hit while flying (juggle exhausted) and lands knocked down.
+  - The KNOCKDOWN event is still emitted on the hit, and the attacker is never pushed back at a wall.
+  - Origin Break: 4.0 m over 34 frames; the arena's 6 m max separation still caps it.
+  - New test `test_ultimate_finisher_throws_far`.
+  - Camera: a wide shot follows the flight so both fighters stay in frame until he lands (he flew out of the
+    picture under the normal follow camera).
+- Checked in the in-game recording: one continuous rising wall of fire behind him, fire on his body through
+  the whole ultimate, the opponent thrown far and in frame, sound sync unchanged. Tests 224/224.

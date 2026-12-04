@@ -168,6 +168,14 @@ enum HitLevel { HIGH, MID, LOW, THROW, PROJECTILE }
 @export var launch: bool = false
 @export var launch_frames: int = 46
 
+@export_group("Finisher")
+## D-174j (owner: "make the last punch of the ultimate knock the opponent far away"): > 0 = the hit that knocks
+## down (the last hit of a multi-hit move) throws the defender this many metres back through the air: launched
+## for finisher_air_frames, sliding the distance over the flight, landing knocked down. The arena's
+## max_separation still caps the distance; it never pushes the attacker back at a wall.
+@export var finisher_push: float = 0.0
+@export var finisher_air_frames: int = 34
+
 @export_group("Multi-hit")
 ## > 0: the move hits again every this many frames while it is active
 ## (D-068). active_frames 6 with rehit_interval 2 = three hits ("2+2+2").

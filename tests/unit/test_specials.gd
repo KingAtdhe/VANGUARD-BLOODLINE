@@ -192,6 +192,38 @@ func test_ultimate_rules() -> Array[String]:
 	return f
 
 
+## D-174j (owner: "make the last punch of the ultimate knock the opponent far away"): the finisher throws the
+## defender several metres back through the air (not hittable in the flight), and he lands knocked down.
+func test_ultimate_finisher_throws_far() -> Array[String]:
+	var f: Array[String] = []
+	var sim := _sim(1.0, 100)
+	_step(sim, U)
+	var gap_at_finisher: float = -1.0
+	var flew: bool = false
+	var unhittable: bool = true
+	for k: int in 260:
+		var hits_before: int = _events(sim, CombatEvent.Type.HIT, 0).size()
+		_step(sim, 0, 0, 1)
+		if gap_at_finisher < 0.0 and _events(sim, CombatEvent.Type.HIT, 0).size() == 5 and hits_before == 4:
+			gap_at_finisher = absf(sim.fighters[1].position_x - sim.fighters[0].position_x)
+		if gap_at_finisher >= 0.0 and sim.fighters[1].action == FighterState.Action.LAUNCHED:
+			flew = true
+			if HitboxSystem.hurtbox(sim.definitions[1], sim.fighters[1]).has_area():
+				unhittable = false
+	if gap_at_finisher < 0.0:
+		return ["the finisher never landed\n%s" % sim.combat_log.to_text()]
+	var gap_end: float = absf(sim.fighters[1].position_x - sim.fighters[0].position_x)
+	if not flew:
+		f.append("the finisher did not launch the defender")
+	if gap_end - gap_at_finisher < 2.5:
+		f.append("thrown only %.2f m (gap %.2f -> %.2f)" % [gap_end - gap_at_finisher, gap_at_finisher, gap_end])
+	if not (sim.fighters[1].action in [FighterState.Action.KNOCKDOWN, FighterState.Action.WAKEUP, FighterState.Action.IDLE]):
+		f.append("the defender did not land knocked down (action %d)" % sim.fighters[1].action)
+	if not unhittable:
+		f.append("the thrown defender can be hit in the flight")
+	return f
+
+
 func test_spec_route_light_light_kick_palm() -> Array[String]:
 	var f: Array[String] = []
 	var sim := _sim(0.8, 50)
