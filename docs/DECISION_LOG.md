@@ -4336,3 +4336,66 @@ with sound.
   or arm-torso clipping, feet flat. move_audit: hold f7-f39, no new build flags; the right upper arm turns 30
   deg/frame for 4 frames going in and out (the RATE_LIMIT cap).
 - Tests 223/223. Fire, camera and sound code unchanged.
+
+## D-174f (2026-12-04): power-up pose fitted to the owner's reference (overlay-checked), merged onto D-174e
+- A parallel run of the same scheduled task pushed D-174e (above) while this one worked. Merged rather than
+  overwritten: D-174e's `<key>_arm_hinge` roll fix, `tools/godot/arm_axes.gd` and its `pose_match.gd` (env
+  PM_CAMH / PM_LOOKH / PM_FOV / PM_W / PM_H) are kept. The hold's joint POSITIONS are this run's (a closer
+  overlay fit: mean 2.0 % vs 4.5 %; worst 4.3 % vs 7.8 %). The upper-arm roll from the arm hinge does not
+  move any joint, so the fit below holds.
+- Owner (D-174d rejected): fists at chest height and spread wide, forearms "twisted/detached" (the red forearm
+  showing below the fist like an extra arm), torso too upright, head looking at the floor, stance not wide/low
+  enough. "Match the reference pose exactly... only report it as done once the overlay matches."
+- Method, as she set it out:
+  1. Arm bones tested axis by axis (`tools/godot/arm_axes.gd`, D-174e; this run wrote its own copy first:
+     rest axes, +30 deg about each local axis, a picture per test). On UpperArm, LowerArm and Hand, +Y is the bone's length (pure twist), X swings it
+     up/down and Z swings it forward/back (Z is the elbow's hinge). The rig has **no forearm twist bones**
+     (UpperArm -> LowerArm -> Hand).
+  2. Posed with IK targets (wrist and ankle targets, elbow and knee pole hints) that are baked to FK by
+     the build, as before.
+  3. Twist: the D-174d fault was the hand, not the forearm. The upright fist bent the wrist 48-59 deg and
+     twisted it -77 deg. Now the wrists are straight: no `_fingers`, palm "auto", and D-174e's `_arm_hinge`.
+     Wrist bend is 0; across the whole clip, wrist twist is -8..+11 deg and forearm twist -5..0 deg (without
+     the arm hinge this run had up to 21 deg at the wrist). The forearm no longer shows past the fist, so no
+     weights were changed.
+  4. Same-camera overlay: new `tools/godot/pose_fit.py` holds her joints, marked by hand on zoomed crops of
+     her picture. It fits the camera, projects the rig's joints through it, and prints each joint's miss as
+     a percentage of body height. `pose_match.gd` (D-174e's version) takes the camera height, aim, lens and
+     picture size from the environment, renders in a SubViewport, and prints each joint's pixel position. Her picture has weak perspective, so the best camera is a long lens: 15 deg to his
+     right of the fight line, 1.1 m high, level, 6 m away.
+  5. MediaPipe could not be run here: its model download is blocked in the cloud workspace (403), and the old
+     packages with the model inside do not install on Python 3.13. The joints were marked by eye instead
+     (about 1 % marking error).
+  6. New `tools/godot/powerup_check.gd` checks her list on the game model: knee and elbow angles, knee over
+     the toes, toe-out, feet flat, stance width, lean, arm spread, forearm and wrist twist, wrist bend, fist
+     height and position, fist-thigh and elbow-trunk clearance, head pitch. `sole_contact.gd` checks the
+     boots on the floor.
+- Result at the hold (frame 20), against her picture: 12 of 13 joints are within 3 % of body height
+  (mean 2.0 %). The 13th, the right shoulder, is off by 4.3 %: the rig's shoulder joints are about 17 %
+  narrower than the painted pauldrons, and the rig has no collarbones to shrug with. Matching it would mean
+  changing the model.
+- New pose (KAIRO_ULTIMATE_POWERUP; in by frame 7, held to frame 37, back to the guard by frame 45, with the
+  tremble unchanged):
+  - Wrists at belt height, 0.84-0.87 m (fist centres just above the rig's belt). They sit 0.30-0.35 m
+    outside the hip joints and 0.24-0.36 m in front of the hips. Wrists are straight and the knuckles face
+    forward/out.
+  - Elbows bent 72 (lead) and 98 (rear) deg, a little out and back. Her picture's lead arm is tighter
+    than 90.
+  - Feet 0.85 m apart at the ankles (2.24 x the shoulder joints), centred under the pelvis.
+  - Toes out: left 41 deg, right 30 deg. Her picture has the right boot pointing almost at the camera and
+    the left one well out. That is the reverse of the 40/25 in her text, and the picture won the overlay.
+  - Knees out over the toes: left 90 deg, right 120 deg. The picture's legs again; her text says 100-110.
+  - Feet flat: new `<key>_floor_flat` channel, rest foot line at the stance yaw. Before this, both boots
+    were 24-26 deg toe-up (the D-157 fault). Both soles are now on the floor (40/44 vertices within 1 cm,
+    none below it).
+  - Lean 28 deg (hips to neck) with a rounded back (curl 12) and the neck craned forward.
+  - Face 11 deg below horizontal (D-174d: 16 deg), looking at the camera and the opponent.
+- New keying channels: `<key>_knee_out` (pushes a knee out to his own side of the toe line, absolute-foot
+  path) and `<key>_floor_flat`. Both are off unless a clip keys them; the build's flag diff against the
+  previous build shows no new flags in any other clip.
+- Not changed: the mesh, the proportions, the skin weights (mesh and skin bytes in kairo.glb identical), every
+  other clip (only KAIRO_ULTIMATE_POWERUP differs from the D-174e build), the fire (shader, on the limbs,
+  nothing at the face), the power-up camera push-in and fire bursts (D-173b/h), and the timing of the super
+  freeze, the ignite and the sounds.
+- Tests 223/223 on the merged build. Sound sync checked in the recording (start, ignite on tick 236, the five hits
+  each land on their tick). Not verified on a phone.

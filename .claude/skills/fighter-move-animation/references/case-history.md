@@ -217,3 +217,15 @@ and in the arena camera.
   with the same camera and score it (overlay_reference.py: joint miss % and limb directions). A stylised picture's
   proportions (short torso, pads above the chin) set a floor on the joint score. Say so with the numbers; do not
   claim a match.
+- D-174f (same power-up, round 5, merged onto the parallel D-174e: "match the reference pose EXACTLY", with her method spelled out): her
+  "forearms look twisted/detached" was the HAND. D-174d's upright fist bent the wrist 50-60 deg and twisted
+  it 77 deg on a rig with no forearm twist bones, so the forearm mesh showed past the fist. For a fist on the
+  belt, keep the wrist straight (palm "auto", no `_fingers`) and pose the fist with the forearm instead.
+  Measure wrist bend and twist with `tools/godot/powerup_check.gd`. Judge a pose against a picture with
+  `tools/godot/pose_fit.py`: mark her joints on zoomed crops at the rig's equivalent points (the rig's Head
+  joint projects at the brow), fit the camera, and read each joint's miss in % of body height. An
+  illustration usually needs a LONG lens (weak perspective), and its proportions (pauldrons, a short neck) can
+  leave a joint over 3 % that only a model change would fix; say so. When her text and her picture disagree
+  (toe-out 40/25 vs the picture's ~30/40; knees 100-110 vs the picture's straighter right leg), the overlay
+  is her acceptance test, so follow the picture and name the difference in the report. Feet keyed with
+  `_feet_abs` came out 24-26 deg toe-up: use `<key>_floor_flat`.

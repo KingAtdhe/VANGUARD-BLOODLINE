@@ -268,6 +268,19 @@ PNG per frame and an `f.wav` beside them. Use it when the
 question is "does it show in play". `fight_shot.gd` gives a single
 screenshot of a versus fight.
 
+### A pose against a reference picture (D-174e/f)
+
+```bash
+godot --headless --path . --script res://tools/godot/powerup_check.gd -- kairo ULTIMATE_POWERUP 20   # knee/elbow angles, toe-out, feet flat, wrist bend+twist, clearances, head pitch
+PM_W=1038 PM_H=1516 PM_CAMH=1.1 PM_LOOKH=1.1 PM_DIST=6.0 xvfb-run -a godot --path . --rendering-driver opengl3 \
+  --script res://tools/godot/pose_match.gd -- kairo ULTIMATE_POWERUP 20 /root/work/pm.png -15 | grep ' fwd ' > /root/work/pm.txt
+python3 tools/godot/pose_fit.py /root/work/pm.txt [--fix yaw,cam_h,aim_h,dist]   # each joint's miss vs her picture, % of body height (pass ~3 %)
+xvfb-run -a godot --path . --rendering-driver opengl3 --script res://tools/godot/arm_axes.gd -- kairo /root/work/axes   # arm bone axes, one-axis tests
+```
+
+`pose_fit.py` holds the hand-marked joints of `docs/reference/kairo_powerup_reference.png`; for another
+picture, mark its joints at the rig's equivalent points (the Head joint projects at the brow) in `REF`.
+
 ### Tests
 
 ```bash

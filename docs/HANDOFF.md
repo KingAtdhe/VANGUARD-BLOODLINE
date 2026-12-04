@@ -3,6 +3,7 @@
 Branch: `arena-severed-line`, last work: D-173d (2026-12-03). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-04, D-174f, merged onto the parallel D-174e: its `_arm_hinge` kept): power-up pose fitted to her reference on the rig: straight wrists (the D-174d "detached forearm" was a 50-60 deg wrist bend + 77 deg twist), fists at the belt outside the hips, elbows bent and out, wide flat-footed stance, rounded back, face forward. Checked with a same-camera overlay (tools/godot/pose_fit.py: 12/13 joints within 3 %, right shoulder 4.3 % = model proportions) and tools/godot/powerup_check.gd. New channels `<key>_knee_out`, `<key>_floor_flat`.
 ## Latest (2026-12-04, D-174e): power-up pose re-keyed on the rig against an overlay of her picture (belt-height fists on level forearms, straight wrists via the new `<key>_arm_hinge`, centred 0.87 m stance, toes out 28/37, head up). Overlay misses: mean 4.5 %, worst 7.8 % (target 3 %, not met: the picture's torso/shoulder proportions). Tools: tools/godot/arm_axes.gd, pose_match.gd (PM_* env), skill script overlay_reference.py.
 ## Latest (2026-12-04, D-174d): power-up fists stand upright on level forearms (new `<key>_fingers` channel), arms from a close crop of her picture.
 ## Latest (2026-12-04, D-174c): power-up pose copied from the owner's picture (fists at the belt, elbows bent, wide bent-knee stance), straight in and out. Tool: tools/godot/pose_match.gd.

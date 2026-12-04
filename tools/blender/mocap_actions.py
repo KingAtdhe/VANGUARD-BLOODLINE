@@ -740,6 +740,10 @@ def fit_stance(rig, P, st, lead, u=0.0):
             flat = np.array([math.sin(yaw), -math.cos(yaw), 0.0])
             sag = np.array([0.0, leg_d[2], -leg_d[1]])
             hint = (flat + np.array([0.0, 0.0, 0.25])) * near_floor + sag * (1.0 - near_floor)
+            if ps.get(key + "_knee_out"):
+                # D-174e: `<key>_knee_out` pushes the knee out to his own side of the toe line (model x,
+                # + = out; the power-up's knees "pushed OUT over the toes, never caving in")
+                hint = hint + np.array([sx * float(ps[key + "_knee_out"]), 0.0, 0.0])
             if ps.get(key + "_knee_zero_twist"):
                 # D-156: no twist of the thigh against the pelvis (no hinge marker); the knee bends
                 # in the plane a zero-twist thigh carries: the rest knee-forward direction swung
@@ -845,6 +849,16 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 flex = _norm(up - d2 * (0.55 if zdir < 0 else 0.18))   # toes down AND drawn back: the heel leads
                 base = _norm(flat + np.array([0.0, 0.0, -0.15]))
                 toe = _norm(base * (1.0 + point) + flex * (-point))
+            if ps.get(key + "_floor_flat"):
+                # D-174e (owner: "both feet flat, no floating or sinking"): the planted foot on the rig's own
+                # rest foot line (ankle to ball slopes down ~30 deg) turned to the stance yaw, blended in by
+                # 0..1. The default line above (flat + 0.15 down) left the power-up's feet 24-26 deg toe-up
+                # (the same fault D-157 fixed for the landing foot).
+                wff_ = min(1.0, max(0.0, float(ps[key + "_floor_flat"])))
+                rdf_ = rig.dir[sd + "Foot"]
+                hf_ = math.hypot(float(rdf_[0]), float(rdf_[1]))
+                ffl_ = _norm(np.array([math.sin(yaw) * hf_, -math.cos(yaw) * hf_, float(rdf_[2])]))
+                toe = _norm(toe * (1.0 - wff_) + ffl_ * wff_)
             if ps.get(key + "_line_toe"):
                 # D-161: on the fight-line path the toes point to the floor, square to the shin in the
                 # shin's vertical plane, drawn back so the heel leads. Never parallel to the shin while
@@ -4143,30 +4157,29 @@ def kairo_keys(moves, base, g, S):
         # ribs; the forearms run out SIDEWAYS (nearly level) so the fists sit well outside the hips; each fist
         # stands UP on its wrist - knuckles on top, the curled fingers facing forward (palm forward and in),
         # thumb side up. `<key>_fingers` sets the hand's direction (Blender axes: +x his left, -y forward, +z up).
-        # D-174e (owner, 4 Dec: "match the reference pose exactly"; D-174d's fists stood up on bent wrists at chest
-        # height, the forearm showed below the fist "like extra arms", the torso read upright with the head looking
-        # at the floor, the stance was not wide or low enough). Placed by an overlay on her picture
-        # (tools/godot/pose_match.gd + overlay_reference.py) and checked in 3D (tools/godot/arm_axes.gd):
-        # - feet ~2.2x the shoulder-joint width, centred under the pelvis, set in the PELVIS' frame (it faces
-        #   PU_YAW from straight ahead): the right (rear) foot out to his right and a little back, toes out ~40;
-        #   the left (lead) foot a little forward, toes out ~25; knees bent ~100-110 inside, pushed out over the toes
-        # - trunk leaning ~10-15 forward with a rounded upper back; head forward, the chin only a little down so the
-        #   eyes look at the opponent from under the brow (not at the floor)
-        # - fists at the belt, a fist's width outside the hips and a little in front; elbows bent ~90, flared out
-        #   and a little back; wrists STRAIGHT (no `_fingers`, the hand in line with the forearm), thumbs on top
-        #   (palm "auto" = facing the elbow's hinge); `<key>_arm_hinge` rolls the upper arm so the elbow folds on
-        #   its real hinge and shares the palm's roll between forearm and wrist (the rig has no twist bones)
-        PU_YAW = math.radians(-16.0)                        # the pelvis' facing in the hold (measured), + toward his left
-        fa_ = (math.sin(PU_YAW), math.cos(PU_YAW))          # (x, forward) of his facing
-        la_ = (math.cos(PU_YAW), -math.sin(PU_YAW))         # (x, forward) of his left
-
-        def pf(lat, fwd):                                   # pelvis-frame (lateral +left, forward) -> model (x, forward)
-            return (lat * la_[0] + fwd * fa_[0], lat * la_[1] + fwd * fa_[1])
-        wf_l = pf(0.42, 0.08) + (FL[2],)
-        wf_r = pf(-0.44, -0.06) + (FR[2] - 0.007,)        # (the turned-out boot stood 7 mm off the floor: sole_contact.gd)
-        pw_l = pf(0.42, 0.12) + (R[2] - 0.58,)
-        pw_r = pf(-0.42, 0.12) + (R[2] - 0.58,)
-        TOE_L, TOE_R = base["lead_toe"] + 14, base["rear_toe"] + 10
+        # D-174e (owner, 4 Dec: "match the reference pose exactly"; a parallel run of the task): wrists straight
+        # with `<key>_arm_hinge` - the upper arm rolls so the elbow folds on its real hinge and the palm's roll is
+        # shared between forearm and wrist (the rig has no twist bones). Its own joint positions were replaced by
+        # D-174f's (a closer overlay fit); the arm hinge is kept.
+        # D-174f (same brief; merged onto D-174e, its `_arm_hinge` kept). Owner: "match the reference pose
+        # exactly"; D-174d rejected: fists at chest height, forearms looking detached, torso upright, head at
+        # the floor, stance not wide/low enough. Measured against her picture
+        # with tools/godot/pose_fit.py (joints projected through the same camera) and tools/godot/powerup_check.gd:
+        # - wrists at belt height (fist centre just above the belt), outside the hips and in front of the body;
+        # - elbows bent ~90, flared out to the sides and a little back (elbow hint out + back);
+        # - WRISTS STRAIGHT: no `_fingers`, palm "auto", and D-174e's `_arm_hinge` (the upper arm rolls onto the
+        #   elbow's real hinge, the palm's roll shared by forearm and wrist): D-174d's upright fist bent the wrist
+        #   50-60 deg and twisted it 77 - the forearm then showed past the fist "like an extra arm";
+        # - feet wide (ankles ~2.2x the shoulder joints), centred under the pelvis and flat (`_floor_flat`); toes
+        #   out left ~41 / right ~30 deg and the left knee pushed far out over its toes (`lead_knee_out`), the
+        #   right knee a little in over its foot: her PICTURE (right boot almost at the camera, left one well
+        #   out), which the overlay is judged on; her text said right 40 / left 25;
+        # - back rounded forward, neck craned forward, chin only a little down so the face looks at the opponent.
+        # The joint positions are fitted to her picture (tools/godot/pose_fit.py, a long-lens camera): see D-174f
+        # for the per-joint misses (mean 2.0 %, 12 of 13 within 3 %).
+        pw_l, pw_r = (0.36, 0.28, 0.86), (-0.42, 0.18, 0.85)
+        wf_l = (FL[0] + 0.25, -0.04, FL[2])
+        wf_r = (FR[0] - 0.40, 0.05, FR[2] - 0.012)
 
         def shake(k, a):                                    # a small tremble, alternating every 2 frames
             return a if (k // 2) % 2 == 0 else -a
@@ -4177,31 +4190,34 @@ def kairo_keys(moves, base, g, S):
                               (38, (FL[0] + 0.14, FL[1] * 0.6, FL[2] + 0.06, 0.1), "io"), (41, FL + (0.0,), "in"), (Tp - 1, FL + (0.0,))],
             "rear_foot_abs": [(0, FR + (0.0,)), (3, (FR[0] - 0.10, FR[1] * 0.6, FR[2] + 0.07, 0.1), "io"), (6, wf_r + (0.0,), "in"), (36, wf_r + (0.0,)),
                               (39, (FR[0] - 0.12, FR[1] * 0.6, FR[2] + 0.06, 0.1), "io"), (42, FR + (0.0,), "in"), (Tp - 1, FR + (0.0,))],
-            "lead_toe": [(0, base["lead_toe"]), (5, TOE_L), (36, TOE_L), (41, base["lead_toe"])],
-            "rear_toe": [(0, base["rear_toe"]), (6, TOE_R), (36, TOE_R), (42, base["rear_toe"])],
-            "pelvis_h": [(0, ph0), (6, low(0.175), "io")] + [(k, low(0.175 + shake(k, 0.003))) for k in range(8, 35, 2)]
-                        + [(36, low(0.175)), (Tp - 1, ph0, "io")],
+            "lead_toe": [(0, base["lead_toe"]), (5, base["lead_toe"] + 30), (36, base["lead_toe"] + 30), (41, base["lead_toe"])],
+            "rear_toe": [(0, base["rear_toe"]), (6, base["rear_toe"]), (36, base["rear_toe"]), (42, base["rear_toe"])],
+            "pelvis_h": [(0, ph0), (6, low(0.16), "io")] + [(k, low(0.16 + shake(k, 0.003))) for k in range(8, 35, 2)]
+                        + [(36, low(0.16)), (Tp - 1, ph0, "io")],
             "pelvis": [(0, pel0), (6, pel(-20), "io"), (36, pel(-20)), (Tp - 1, pel0, "io")],     # square to the camera
-            "shoulders": [(0, sh0), (6, sho(-32), "io")] + [(k, sho(-32 + shake(k, 1.2))) for k in range(8, 35, 2)]
-                         + [(36, sho(-32)), (Tp - 1, sh0, "io")],
-            "trunk": [(0, tr0), (6, lean(4), "io")] + [(k, lean(4 + shake(k, 0.6), shake(k + 1, 0.8))) for k in range(8, 35, 2)]
-                     + [(36, lean(4)), (Tp - 1, tr0, "io")],
-            "curl": [(0, 0.0), (6, 10.0, "io"), (36, 10.0), (Tp - 1, 0.0, "io")],
-            "chin": [(0, chin0), (6, chin0 + 6, "io"), (36, chin0 + 6), (Tp - 1, chin0, "io")],
-            "neck": [(0, neck0), (6, neck0 + 28, "io"), (36, neck0 + 28), (Tp - 1, neck0, "io")],
+            "shoulders": [(0, sh0), (6, sho(-31), "io")] + [(k, sho(-31 + shake(k, 1.2))) for k in range(8, 35, 2)]
+                         + [(36, sho(-31)), (Tp - 1, sh0, "io")],
+            "trunk": [(0, tr0), (6, lean(15), "io")] + [(k, lean(15 + shake(k, 0.6), shake(k + 1, 0.8))) for k in range(8, 35, 2)]
+                     + [(36, lean(15)), (Tp - 1, tr0, "io")],
+            "curl": [(0, 0.0), (6, 12.0, "io"), (36, 12.0), (Tp - 1, 0.0, "io")],
+            "chin": [(0, chin0), (6, chin0 + 9, "io"), (36, chin0 + 9), (Tp - 1, chin0, "io")],
+            "neck": [(0, neck0), (6, neck0 + 38, "io"), (36, neck0 + 38), (Tp - 1, neck0, "io")],
             "lead_hand_abs": [(0, L), (6, pw_l, "io")]
                              + [(k, (pw_l[0], pw_l[1], pw_l[2] + shake(k, 0.006))) for k in range(8, 35, 2)]
                              + [(36, pw_l), (Tp - 1, L, "io")],
             "rear_hand_abs": [(0, R), (6, pw_r, "io")]
                              + [(k, (pw_r[0], pw_r[1], pw_r[2] - shake(k, 0.006))) for k in range(8, 35, 2)]
                              + [(36, pw_r), (Tp - 1, R, "io")],
-            "lead_elbow": [(0, 0.2), (6, 0.34, "io"), (36, 0.34), (Tp - 1, 0.2, "io")],
-            "rear_elbow": [(0, 0.1), (6, 0.34, "io"), (36, 0.34), (Tp - 1, 0.1, "io")],
-            "lead_elbow_fwd": [(0, 0.0), (6, -0.12, "io"), (36, -0.12), (Tp - 1, 0.0, "io")],   # elbows a little back
-            "rear_elbow_fwd": [(0, 0.0), (6, -0.12, "io"), (36, -0.12), (Tp - 1, 0.0, "io")],
-            "lead_elbow_up": [(0, 0.0), (6, -0.6, "io"), (36, -0.6), (Tp - 1, 0.0, "io")],     # elbows low, by the lower ribs:
-            "rear_elbow_up": [(0, 0.0), (6, -0.6, "io"), (36, -0.6), (Tp - 1, 0.0, "io")],     # the forearms run out level
-            "lead_arm_hinge": [(0, 0.0), (4, 1.0, "io"), (38, 1.0), (Tp - 1, 0.0, "io")],
+            "lead_elbow": [(0, 0.2), (6, -0.1, "io"), (36, -0.1), (Tp - 1, 0.2, "io")],
+            "lead_elbow_up": [(0, 0.0), (6, 0.7, "io"), (36, 0.7), (Tp - 1, 0.0, "io")],
+            "rear_elbow": [(0, 0.1), (6, 0.35, "io"), (36, 0.35), (Tp - 1, 0.1, "io")],
+            "lead_elbow_fwd": [(0, 0.0), (6, -0.5, "io"), (36, -0.5), (Tp - 1, 0.0, "io")],   # elbows a little back
+            "rear_elbow_fwd": [(0, 0.0), (6, -0.1, "io"), (36, -0.1), (Tp - 1, 0.0, "io")],
+            "lead_knee_out": [(0, 0.0), (5, 1.2, "io"), (36, 1.2), (41, 0.0, "io")],
+            "rear_knee_out": [(0, 0.0), (6, -0.4, "io"), (36, -0.4), (42, 0.0, "io")],
+            # flat feet on the floor all through (the guard's feet are flat too, so 1 from start to end)
+            "lead_floor_flat": 1.0, "rear_floor_flat": 1.0,
+            "lead_arm_hinge": [(0, 0.0), (4, 1.0, "io"), (38, 1.0), (Tp - 1, 0.0, "io")],   # D-174e
             "rear_arm_hinge": [(0, 0.0), (4, 1.0, "io"), (38, 1.0), (Tp - 1, 0.0, "io")],
         })
 
