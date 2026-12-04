@@ -208,3 +208,12 @@ and in the arena camera.
   the reference's HANDS before keying - the fist's own direction is part of the pose. Her fists stood upright on
   level forearms (knuckles up, curled fingers to the camera); keying only the wrist position left the hand along
   the forearm (pointing out/down). Use `<key>_fingers` (hand direction) and check a close-up render of the fist.
+- D-174e (same power-up, round 5: "match the reference EXACTLY ... fists at belt, forearm looks twisted/detached,
+  torso upright, head looks at the floor"): "detached forearm" was the WRIST taking all the roll. Kairo has no twist
+  or clavicle bones, and the retarget only swings UpperArm/LowerArm, so a set palm rolled the hand -77 deg against
+  the forearm. Measure the roll per bone first (tools/godot/arm_axes.gd section 3), then use `<key>_arm_hinge`
+  (elbow on its real hinge, palm roll shared with the forearm). "Wrists straight" = no `_fingers`. `chin`/`neck` are
+  ABSOLUTE head/neck tilts, so a forward trunk lean plus chin 16 had him staring at the floor. Overlay her picture
+  with the same camera and score it (overlay_reference.py: joint miss % and limb directions). A stylised picture's
+  proportions (short torso, pads above the chin) set a floor on the joint score. Say so with the numbers; do not
+  claim a match.

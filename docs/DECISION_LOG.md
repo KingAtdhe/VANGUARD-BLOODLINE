@@ -4295,3 +4295,44 @@ with sound.
   - wrists at (±0.35, 0.15 forward, R[2]-0.56)
   - fists pointing up, a little out and forward
   - elbows close in (0.15)
+
+## D-174e (2026-12-04): power-up pose matched on the rig against an overlay of the owner's picture
+- Owner: "match the reference pose exactly ... fix it on the actual rig, don't change the model". Faults she named in
+  D-174d: fists at chest/shoulder height and spread wide; the forearm "twisted/detached" (the red-veined forearm below
+  the fist, like extra arms); torso too upright with the head looking at the floor; stance not wide or low enough.
+- Rig inspection (new `tools/godot/arm_axes.gd`; 30-degree single-axis renders in the session): Kairo's arm is
+  UpperArm -> LowerArm -> Hand with NO twist bones and NO clavicle bones; rest pose is a palms-down T-pose; local Y
+  rolls, local Z is the elbow's hinge, local X lifts.
+- Cause of the "detached forearm": the retarget sets UpperArm and LowerArm by a bare swing (they never roll) and the
+  Hand's palm absolutely, so the wrist took the whole roll: -77 deg at the left wrist in D-174d, plus a 62 deg bend
+  from the upright-fist `_fingers` key. Fix (opt-in channel `<key>_arm_hinge`, only this clip uses it):
+  - the upper arm rolls so the elbow folds about its real hinge (the rest elbow's bend direction is turned onto the
+    solved arm's), and half of whatever roll the palm still needs is moved from the wrist into the forearm;
+  - result in the hold: hand vs forearm roll -1 / -5 deg, forearm roll -1 / -5 deg, wrist bend = the rest shape's
+    own (20 / 8 deg), i.e. straight. The right upper arm rolls 80 deg (inward, under the shoulder pad).
+- New KAIRO_ULTIMATE_POWERUP hold (frames 6-36, same in/out timing, same tremble):
+  - feet set in the pelvis' frame: 0.87 m ankle to ankle (2.3x the shoulder joints), centred under the pelvis, right
+    foot out and a little back, toes out 37 deg; left foot a little forward, toes out 28 deg; both soles flat on the
+    mesh (sole_contact.gd: 19-27 vertices within 1 cm, 0 mm gap; the rear ankle needed -7 mm);
+  - knees bent 81 / 83 deg (inside ~98 deg), pelvis at 0.70 m (standing 0.97);
+  - trunk 15 deg forward (body_angles.gd) with a rounded upper back (curl 10); neck craned forward, chin only
+    slightly down, so he looks at the opponent, not the floor (move_audit: head aim 3 deg);
+  - wrists at 0.84 m (belt top; pelvis 0.70), fists a fist and a half outside the hips and a little in front,
+    forearms running out level (hand pointing 0.19 down), elbows low and out (inside 96 / 116 deg), no `_fingers`
+    (wrist straight), palm "auto" (thumb up).
+- Overlay check (pose_match.gd now renders a sized SubViewport, takes PM_CAMH/PM_LOOKH/PM_FOV/PM_W/PM_H/PM_BG and
+  prints each joint's pixel; new `scripts/overlay_reference.py`; her picture's joints read by eye into
+  `docs/reference/kairo_powerup_reference_joints.json`). Best camera: front 3/4 from his right (35 deg), 0.7 m high.
+  - joint miss: mean 4.5 %, worst 7.8 % of body height (her target 3 %): NOT met. D-174d scored mean 4.3, worst 7.3
+    at its best camera; its arms and wrists were the wrong shape, which the joint metric under-counts.
+  - over 3 %: neck 7.8, right foot ~6.8, right shoulder ~5.8, head 5.6, fists ~5. Limb directions on the image:
+    upper arms 1-4 deg, forearms 6-16, thighs/shins 10-20, fists 28-30 (her fists tilt up), neck-to-shoulder lines
+    30-51.
+  - Why it stops there: the picture is stylised. Its torso is ~65 % as long as the rig's in projection, with big
+    shoulder pads raised above the chin. Copying that would need ~50 deg of forward lean (she asked 10-15) or raised
+    shoulders (no clavicle bones; the model is not to be changed). MediaPipe Pose could not be used: its model
+    download is blocked from the build machine.
+- Visual checks (front, side, 3/4, back, fist close-ups): fists closed and in line with the forearm, no fist-thigh
+  or arm-torso clipping, feet flat. move_audit: hold f7-f39, no new build flags; the right upper arm turns 30
+  deg/frame for 4 frames going in and out (the RATE_LIMIT cap).
+- Tests 223/223. Fire, camera and sound code unchanged.

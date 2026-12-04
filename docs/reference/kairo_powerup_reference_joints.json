@@ -1,0 +1,71 @@
+{
+ "_about": "D-174e: joints of docs/reference/kairo_powerup_reference.png in its pixels (1038 x 1516), read by eye on a 25 px grid at 2x zoom. Left/Right = Kairo's own side (his left is on the viewer's right). Placed where the rig's own joints sit on its mesh (checked on a render with the joints drawn): Head = eye level, Neck = under the chin, UpperArm = middle of the shoulder pad, LowerArm = elbow, Hand = wrist (the white wrap), HandMiddle2 = front of the fist, Hips = just under the belt buckle, UpperLeg = hip joint, LowerLeg = middle of the knee pad, Foot = ankle.",
+ "Head": [
+  590,
+  462
+ ],
+ "Neck": [
+  575,
+  555
+ ],
+ "Hips": [
+  535,
+  790
+ ],
+ "RightUpperArm": [
+  355,
+  515
+ ],
+ "RightLowerArm": [
+  315,
+  640
+ ],
+ "RightHand": [
+  240,
+  690
+ ],
+ "RightHandMiddle2": [
+  185,
+  672
+ ],
+ "LeftUpperArm": [
+  700,
+  525
+ ],
+ "LeftLowerArm": [
+  722,
+  668
+ ],
+ "LeftHand": [
+  820,
+  700
+ ],
+ "LeftHandMiddle2": [
+  878,
+  685
+ ],
+ "RightUpperLeg": [
+  470,
+  810
+ ],
+ "RightLowerLeg": [
+  290,
+  1000
+ ],
+ "RightFoot": [
+  160,
+  1345
+ ],
+ "LeftUpperLeg": [
+  602,
+  815
+ ],
+ "LeftLowerLeg": [
+  865,
+  1010
+ ],
+ "LeftFoot": [
+  762,
+  1290
+ ]
+}

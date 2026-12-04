@@ -120,6 +120,8 @@ Arms:
 | `lead_elbow`, `rear_elbow` | how far the elbow swings out (0 tucked … 1 flared) |
 | `lead_palm`, `rear_palm` | `"auto"`, or in / out / down / up / forward / back, or a vector |
 | `lead_wrist`, `rear_wrist` | degrees the fist is cocked back |
+| `lead_fingers`, `rear_fingers` | (D-174d) the hand's own direction in model space, blended in by length; bends the wrist |
+| `lead_arm_hinge`, `rear_arm_hinge` | (D-174e) 0..1: the upper arm rolls so the elbow folds on its real hinge, and half the palm's roll moves from the wrist into the forearm (Kairo has no twist bones; without it the wrist takes all the roll) |
 
 Use `*_hand_abs` for a hand that has to be somewhere in the world (a fist in
 the hitbox). Use `*_hand` for a hand that belongs to the body (a guard at the
