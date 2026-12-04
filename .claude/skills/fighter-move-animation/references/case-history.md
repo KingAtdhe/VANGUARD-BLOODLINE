@@ -229,3 +229,11 @@ and in the arena camera.
   (toe-out 40/25 vs the picture's ~30/40; knees 100-110 vs the picture's straighter right leg), the overlay
   is her acceptance test, so follow the picture and name the difference in the report. Feet keyed with
   `_feet_abs` came out 24-26 deg toe-up: use `<key>_floor_flat`.
+- D-174k -> D-174m (ultimate roundhouse, "his leg is backward", then "the heel, it's backwards ... that was what I
+  told you"): she meant the FOOT, not the knee. D-174k measured knee bend direction, found the bones right and
+  fixed a groin skin fold instead: a wasted round. For any kick complaint, measure the foot's ROLL first: which
+  way the instep (top of the foot) and the kneecap face against the direction the leg travels. A roundhouse
+  coming round from the lead side must show the instep (and kneecap) toward the centre line; the solver leaves
+  the roll to chance unless it is keyed (`<key>_instep`, `<key>_hinge_vec`). When forcing a hinge vector, let
+  the BENT leg's own plane decide its sign, or the knee folds the wrong way. And she does not want the other
+  leg touched when one is fixed: prove it with `tools/godot/leg_compare.gd` against the previous build.

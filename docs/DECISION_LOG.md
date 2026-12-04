@@ -4540,3 +4540,38 @@ with sound.
   - When a fire goes out, its last flames burn out 2.2x faster.
 - Checked in the in-game recording: the column is many independent, curling flames; the body burns through all
   five blows; the face is clear.
+
+## D-174m (2026-12-04): roundhouse heel/instep fixed; lead guard on the finisher; MSAA + anisotropic filtering
+- Owner: "Do you see the heel, it's backwards, that was what I told you, he's kicking with the heel backwards."
+  - D-174k misread her first note: the kick's foot ROLL was the fault, not the groin fold.
+  - Measured: the roundhouse comes round from his lead side to the centre line, but at contact the top of the
+    foot faced outward (+0.88) and the kneecap outward (+0.58). The sole and heel led the strike.
+  - The foot's and thigh's roll were never keyed on this kick; the solver left them to chance.
+  - New keying channels:
+    - `<key>_instep`: which way the top of a kicking foot faces (Blender axes, weighted by its length; sets the
+      foot's Sole marker).
+    - `<key>_hinge_vec`: the hinge axis a straight leg rolls to. The bent leg's own plane keeps the sign. A
+      first try that forced the sign folded the knee the wrong way; caught in the renders, fixed.
+  - Origin Break: hinge near vertical (the roundhouse folds and opens horizontally), instep toward his centre
+    line and a little up. At contact the instep faces (-0.81, 0.25, -0.54) and the kneecap up/toward the travel.
+    knee_dir: no backward knee in any frame.
+- Owner: "on his final punch his other hand glitches inside his body".
+  - The lead fist was keyed 12 cm back and 10 cm down from the guard while the chest lunged forward: its wrist
+    ended 13 cm behind its own shoulder, inside the chest.
+  - Now a guard in front of the chin (model space 0.12 / 0.55 forward / 1.24), eased in over 4 frames (a
+    one-frame key made a 25 cm pop).
+  - Build: no new flags; the remaining GLITCH lines were in the baseline.
+- Owner: "don't bend or deform the other leg in the process". New `tools/godot/leg_compare.gd` compares one
+  leg of a clip between two .glb builds.
+  - The standing (right) leg against the build before these fixes: identical (knee and ankle within 2 mm on
+    every frame).
+  - Against D-174j (before the D-174k kick change): within 2.4 cm and 4 deg of knee bend; the foot is planted
+    in the same place.
+  - The hip skin weights were not changed (the D-174k weight experiments were reverted).
+- Owner: "can you improve the overall texture and graphics of the game with godot". First, cheap step:
+  - `rendering/anti_aliasing/quality/msaa_3d` = 4x and anisotropic filtering 4x (project.godot). Before/after
+    still: smoother outlines, railings and floor lines.
+  - Character textures were already 4K/2K, VRAM-compressed with mipmaps.
+  - No graphics-quality setting exists, so this applies to every phone. MSAA is cheap on tile-based mobile
+    GPUs but not free.
+  - The bigger graphics work is proposed to the owner, not started (CLAUDE.md: one bounded task at a time).

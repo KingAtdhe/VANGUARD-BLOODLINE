@@ -798,8 +798,15 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 hc = np.cross(d1, d2)
                 bend = float(np.linalg.norm(hc))
                 lat = _norm(P["LeftUpLeg"] - P["RightUpLeg"])
+                if key + "_hinge_vec" in ps:
+                    # D-174m: the knee's hinge axis for a (nearly) straight leg, Blender axes - a roundhouse
+                    # folds and opens in the horizontal plane, so its hinge stands near vertical; the bent
+                    # leg's own plane is signed to it (no half-turn roll as the leg straightens)
+                    lat = _norm(np.asarray(ps[key + "_hinge_vec"], float))
                 w = 0.0 if ps.get(key + "_hinge_pelvis") else min(1.0, bend / 0.35)   # D-154: one hinge plane all through the kick (the roll flipped 120 deg at the extension)
                 hcn = hc / bend if bend > 1e-5 else lat
+                if key + "_hinge_vec" in ps and bend > 1e-5 and float(np.dot(hcn, lat)) < 0.0:
+                    lat = -lat                         # the bent leg's own plane decides the sign; the vector only rolls a straight one
                 if ps.get(key + "_hinge_signed") and float(np.dot(hcn, lat)) < 0.0:
                     hcn = -hcn                     # D-154: the same side of the pelvis' axis all through the kick (no half-turn roll)
                 hv = _norm(hcn * w + lat * (1.0 - w))
@@ -897,6 +904,19 @@ def fit_stance(rig, P, st, lead, u=0.0):
                 wz = min(1.0, max(0.0, (z - rig.foot_h - 0.20) / 0.45))
                 P[sd + "Sole0"] = P[sd + "Foot"].copy()
                 P[sd + "Sole"] = P[sd + "Foot"] + _norm(np.array([0.0, 1.0, 0.0]) * wz + np.array([0.0, 0.0, 1.0]) * (1.0 - wz))
+    for sd, key in ((lead, "lead"), (rear, "rear")):
+        if key + "_instep" in ps and (key + "_foot_abs") in ps:
+            # D-174m (owner: "he's kicking with the heel backwards"): the roll of a kicking foot - the TOP of the
+            # foot (the instep) faces this way (Blender axes; its length 0..1 blends it in over "up"), so a
+            # roundhouse strikes with the instep and the sole trails, never the heel and sole first
+            iv = np.asarray(ps[key + "_instep"], float)
+            wi = min(1.0, float(np.linalg.norm(iv)))
+            if wi > 1e-3:
+                top = _norm(_norm(iv) * wi + np.array([0.0, 0.0, 1.0]) * (1.0 - wi))
+                fd_ = _norm(P[sd + "ToeBase"] - P[sd + "Foot"]) if sd + "ToeBase" in P else None
+                if fd_ is not None and abs(float(np.dot(top, fd_))) < 0.97:
+                    P[sd + "Sole0"] = P[sd + "Foot"].copy()
+                    P[sd + "Sole"] = P[sd + "Foot"] + _norm(top - fd_ * float(np.dot(top, fd_)))
     for sd, key, sx in ((lead, "lead", sgl), (rear, "rear", -sgl)):
         if key + "_hand" not in ps and key + "_hand_abs" not in ps:
             continue
@@ -4092,6 +4112,10 @@ def kairo_keys(moves, base, g, S):
     # the trunk leaning away (below), the knee lower: the hip folds under ~95 deg.
     lk_hit = (0.04, hx - 0.10, hz - 0.22, 0.75)          # shin and instep at the ribs
     lk_back = (0.28, 0.14, 0.42, 0.55)
+    # D-174m (owner: "on his final punch his other hand glitches inside his body"): the lead fist was keyed 12 cm
+    # back and 10 cm down from the guard while the chest lunged forward over it - the wrist ended 13 cm behind its
+    # own shoulder, inside the chest. It stays up as a guard in front of the chin (model space, measured).
+    GUARD_F = (0.12, 0.55, 1.24)
     lf_lunge = (FL[0], FL[1] + 0.22, FL[2])             # the roundhouse lands a step forward: the finisher lunges off it
     out["ULTIMATE"] = dict(_recover=1.0, _hold=0, _settle=6, **{
         "lead_palm": "auto", "rear_palm": "auto",
@@ -4113,6 +4137,12 @@ def kairo_keys(moves, base, g, S):
         "lead_toe": [(0, base["lead_toe"]), (b3 - 5, base["lead_toe"]), (b3 + 7, base["lead_toe"])],
         "rear_hinge": [(0, 0.0), (b2 - 6, 0.0), (b2 - 4, 1.0), (b2 + 3, 1.0), (b2 + 5, 0.0)],
         "lead_hinge": [(0, 0.0), (b3 - 5, 0.0), (b3 - 3, 1.0), (b3 + 6, 1.0), (b3 + 8, 0.0)],
+        # D-174m: the roundhouse comes round from his lead side to the centre line: the knee folds and opens in
+        # the horizontal plane (hinge near vertical) and the instep faces the way the leg travels (his right,
+        # Blender -x) - the sole and heel had led the strike
+        "lead_hinge_vec": (0.0, 0.25, 1.0),
+        "lead_instep": [(0, (0.0, 0.0, 0.0)), (b3 - 5, (0.0, 0.0, 0.0)), (b3 - 2, (-0.85, -0.1, 0.4)), (b3 + 4, (-0.85, -0.1, 0.4)),
+                        (b3 + 7, (0.0, 0.0, 0.0))],
         "_feet_abs": (b2 - 6, T - 1),
         "rear_foot_abs": [(b2 - 6, FR + (0.0,)), (b2 - 4, (FR[0], FR[1] + 0.02, FR[2] + 0.08, 0.2), "io"), (b2 - 2, (FR[0] * 0.5, 0.06, 0.40, 0.5)),
                           (b2 - 1, (knee_ft[0], knee_ft[1] - 0.04, knee_ft[2] - 0.04, 0.6)), (b2, knee_ft), (b2 + 1, (knee_ft[0], knee_ft[1] + 0.02, knee_ft[2] + 0.02, 0.6)),
@@ -4127,7 +4157,7 @@ def kairo_keys(moves, base, g, S):
                           (a0 - 1, (jab[0], jab[1] - 0.12, jab[2] - 0.02)), (a0, (jab[0], jab[1] + 0.03, jab[2])), (a0 + 1, jab), (a0 + 3, jab),
                           (b1 - 3, (L[0], L[1] + 0.04, L[2])), (b1, (L[0] - 0.02, L[1] - 0.02, L[2] + 0.02)), (b2, (L[0], L[1] - 0.04, L[2] - 0.03)),
                           (b3 - 2, (L[0] + 0.12, L[1] - 0.08, L[2] - 0.10)), (b3, (L[0] + 0.18, L[1] - 0.16, L[2] - 0.20)), (b3 + 4, (L[0] + 0.14, L[1] - 0.12, L[2] - 0.14)),
-                          (b4 - 3, (L[0], L[1] + 0.02, L[2])), (b4, (L[0] + 0.03, L[1] - 0.12, L[2] - 0.10)), (b4 + 6, (L[0] + 0.03, L[1] - 0.12, L[2] - 0.10)), (T - 3, L, "io")],
+                          (b4, GUARD_F, "io"), (b4 + 6, GUARD_F), (T - 3, L, "io")],
         "lead_elbow": [(0, 0.2), (a0, 0.05), (b1, 0.2), (b3, 0.45), (b4, 0.3), (T - 3, 0.2)],
         "rear_hand_abs": [(0, R), (3, (R[0], R[1] - 0.04, R[2] - 0.02), "io"), (a0, (R[0] + 0.02, R[1] - 0.02, R[2] + 0.02)),
                           (b1 - 1, (cross[0], cross[1] - 0.14, cross[2] - 0.02)), (b1, (cross[0], cross[1] + 0.03, cross[2])), (b1 + 1, cross), (b1 + 3, cross),
