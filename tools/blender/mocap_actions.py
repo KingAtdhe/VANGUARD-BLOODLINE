@@ -918,8 +918,14 @@ def fit_stance(rig, P, st, lead, u=0.0):
         P[sd + "Hand"] = P[sd + "ForeArm"] + d2 * l_fore
         palm = ps.get(key + "_palm", "in")
         if isinstance(palm, str) and palm == "auto":       # the hand's roll follows the elbow (retarget's rule)
+            fa = d2
+            if key + "_fingers" in ps:                     # D-174d: the hand's direction set (see below), roll still auto
+                fd = np.asarray(ps[key + "_fingers"], float)
+                wf = min(1.0, float(np.linalg.norm(fd)))
+                if wf > 1e-3:
+                    fa = _norm(d2 * (1.0 - wf) + _norm(fd) * wf)
             for k, ln in zip(hand_keys, hand_len):
-                P[k] = P[sd + "Hand"] + d2 * ln
+                P[k] = P[sd + "Hand"] + fa * ln
             P.pop(sd + "Palm", None)
             P.pop(sd + "Palm0", None)
             continue
@@ -929,6 +935,14 @@ def fit_stance(rig, P, st, lead, u=0.0):
         n = _norm(n - d2 * np.dot(n, d2))
         cock = math.radians(ps.get(key + "_wrist", 0.0))   # fist cocked back, toward the back of the hand
         fingers = _norm(d2 * math.cos(cock) - n * math.sin(cock))
+        if key + "_fingers" in ps:
+            # D-174d: the hand's own direction (wrist -> knuckles) in model space (Blender axes: +x his left, -y
+            # forward, +z up), blended in by its length (0..1): an upright fist on a level forearm (the power-up)
+            fd = np.asarray(ps[key + "_fingers"], float)
+            wf = min(1.0, float(np.linalg.norm(fd)))
+            if wf > 1e-3:
+                fingers = _norm(fingers * (1.0 - wf) + _norm(fd) * wf)
+                n = _norm(n - fingers * np.dot(n, fingers))
         n = _norm(n - fingers * np.dot(n, fingers))
         for k, ln in zip(hand_keys, hand_len):
             P[k] = P[sd + "Hand"] + fingers * ln
@@ -4075,16 +4089,21 @@ def kairo_keys(moves, base, g, S):
         # ~45-50 deg out, shins near vertical, the lead knee bent more), chest square and a little forward,
         # head down glaring up. He goes STRAIGHT into it from the guard (no other hand pose on the way), holds
         # it with only a slight tremble, and goes straight back to the guard.
-        pw_l, pw_r = (0.31, 0.18, R[2] - 0.48), (-0.28, 0.17, R[2] - 0.48)
+        # D-174d (owner: "his arms and hands are wrong, the fists are looking down instead of up"; read from a
+        # close crop of her picture): the upper arms hang from the shoulders a little out, the elbows beside the
+        # ribs; the forearms run out SIDEWAYS (nearly level) so the fists sit well outside the hips; each fist
+        # stands UP on its wrist - knuckles on top, the curled fingers facing forward (palm forward and in),
+        # thumb side up. `<key>_fingers` sets the hand's direction (Blender axes: +x his left, -y forward, +z up).
+        pw_l, pw_r = (0.35, 0.15, R[2] - 0.56), (-0.35, 0.15, R[2] - 0.56)
         wf_l = (FL[0] + 0.26, FL[1] * 0.15, FL[2])
         wf_r = (FR[0] - 0.40, FR[1] * 0.15, FR[2])
-        PALM_L, PALM_R = (-0.4, 0.0, -0.9), (0.4, 0.0, -0.9)   # palms down and a little in: the knuckles face forward
+        PALM_L, PALM_R = (-0.3, -1.0, 0.0), (0.3, -1.0, 0.0)   # palms forward and a little in: the curled fingers face forward
+        FIST_L, FIST_R = (0.55, -0.30, 0.78), (-0.55, -0.30, 0.78)   # wrist -> knuckles: up, a little out and forward
 
         def shake(k, a):                                    # a small tremble, alternating every 2 frames
             return a if (k // 2) % 2 == 0 else -a
         out["ULTIMATE_POWERUP"] = dict(_settle=3, **{
-            "lead_palm": PALM_L,
-            "rear_palm": PALM_R,
+            "lead_palm": "auto", "rear_palm": "auto",
             "_feet_abs": (0, Tp - 1),
             "lead_foot_abs": [(0, FL + (0.0,)), (2, (FL[0] + 0.12, FL[1] * 0.6, FL[2] + 0.07, 0.1), "io"), (5, wf_l + (0.0,), "in"), (36, wf_l + (0.0,)),
                               (38, (FL[0] + 0.14, FL[1] * 0.6, FL[2] + 0.06, 0.1), "io"), (41, FL + (0.0,), "in"), (Tp - 1, FL + (0.0,))],
@@ -4108,10 +4127,10 @@ def kairo_keys(moves, base, g, S):
             "rear_hand_abs": [(0, R), (6, pw_r, "io")]
                              + [(k, (pw_r[0], pw_r[1], pw_r[2] - shake(k, 0.006))) for k in range(8, 35, 2)]
                              + [(36, pw_r), (Tp - 1, R, "io")],
-            "lead_elbow": [(0, 0.2), (6, 0.4, "io"), (36, 0.4), (Tp - 1, 0.2, "io")],
+            "lead_elbow": [(0, 0.2), (6, 0.15, "io"), (36, 0.15), (Tp - 1, 0.2, "io")],
             "rear_elbow": [(0, 0.1), (6, 0.15, "io"), (36, 0.15), (Tp - 1, 0.1, "io")],
-            "lead_elbow_up": [(0, 0.0), (6, 0.0, "io"), (36, 0.0), (Tp - 1, 0.0, "io")],
-            "rear_elbow_up": [(0, 0.0), (6, 0.0, "io"), (36, 0.0), (Tp - 1, 0.0, "io")],
+            "lead_fingers": [(0, (0.0, 0.0, 0.0)), (6, FIST_L, "io"), (36, FIST_L), (Tp - 1, (0.0, 0.0, 0.0), "io")],
+            "rear_fingers": [(0, (0.0, 0.0, 0.0)), (6, FIST_R, "io"), (36, FIST_R), (Tp - 1, (0.0, 0.0, 0.0), "io")],
         })
 
     # One-Two Cross (D-113): the second hit of the jab string. The same cross

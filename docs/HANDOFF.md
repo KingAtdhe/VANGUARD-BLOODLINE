@@ -3,6 +3,7 @@
 Branch: `arena-severed-line`, last work: D-173d (2026-12-03). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-04, D-174d): power-up fists stand upright on level forearms (new `<key>_fingers` channel), arms from a close crop of her picture.
 ## Latest (2026-12-04, D-174c): power-up pose copied from the owner's picture (fists at the belt, elbows bent, wide bent-knee stance), straight in and out. Tool: tools/godot/pose_match.gd.
 ## Latest (2026-12-04, D-174/D-174b): sound pack v7 installed (audio/kairo_v7, peaks.json, buses with limiter and music ducking, hits on the contact frame, whooshes/shouts timed by measured peaks, credits in Settings). Kairo has no Surge any more: a full meter + one Ultimate press goes straight into the power-up and Origin Break (also for the dummy/Warden/Sentinel that share his kit; AI keeps a two-step go/no-go window). Power-up pose: fists raised in a wide V. Battle theme A is the default until the owner picks A or B. Not verified on a phone.
 ## Latest (2026-12-03, D-173d): batch 2 - uppercut to her sheet with an airborne peak, fireball with charge/release/smoke and particle projectile, rising kick guard fixed. Stopped for her feedback before batch 3.

@@ -4282,3 +4282,16 @@ with sound.
   tremble. Then he goes straight back to the guard. There is no other hand pose on the way.
 - The lead elbow is opened (0.4) so keep_hands_out no longer pushes the lead fist off its mark.
 - The ignite boom and the hit sounds are still in sync (checked in the recording). Tests: 223/223.
+
+## D-174d (2026-12-04): power-up arms and fists fixed ("the fists are looking down instead of up")
+- Read from a close crop of her picture:
+  - The upper arms hang from the shoulders, a little out, with the elbows beside the ribs.
+  - The forearms run out sideways, nearly level, so the fists sit outside the hips at belt height.
+  - Each fist stands UP on its wrist: knuckles on top, thumb side up, the curled fingers facing forward.
+- New keying channel `<key>_fingers`: the hand's direction (wrist to knuckles) in model space. It blends in by
+  its length (0..1). It works with palm "auto" as well (the roll still follows the elbow), so the clip starts and
+  ends on the guard with no jump.
+- KAIRO_ULTIMATE_POWERUP:
+  - wrists at (±0.35, 0.15 forward, R[2]-0.56)
+  - fists pointing up, a little out and forward
+  - elbows close in (0.15)

@@ -41,7 +41,7 @@ func _initialize() -> void:
 	cam.fov = 32.0
 	root.add_child(cam)
 	cam.make_current()
-	var r: float = 3.0
+	var r: float = float(OS.get_environment("PM_DIST")) if OS.get_environment("PM_DIST") != "" else 3.0
 	await process_frame
 	# +X = in front; -Z = his lead (left) side
 	cam.look_at_from_position(Vector3(r * cos(deg_to_rad(yaw)), 1.6, -r * sin(deg_to_rad(yaw))), Vector3(0, 0.8, 0), Vector3.UP)

@@ -204,3 +204,7 @@ and in the arena camera.
   (`tools/godot/pose_match.gd` + crop), and go straight into the pose and out of it - no extra hand pose on the way
   ("do not do any other pose"). A lead wrist keyed close to a turned trunk gets pushed out by keep_hands_out (the
   wrist jitters 4-8 cm frame to frame in the KEYED_DEBUG log): open that elbow (lead_elbow 0.4) instead.
+- D-174d (same power-up, round 4: "arms and hands are wrong, the fists are looking down instead of up"): zoom into
+  the reference's HANDS before keying - the fist's own direction is part of the pose. Her fists stood upright on
+  level forearms (knuckles up, curled fingers to the camera); keying only the wrist position left the hand along
+  the forearm (pointing out/down). Use `<key>_fingers` (hand direction) and check a close-up render of the fist.
