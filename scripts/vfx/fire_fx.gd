@@ -14,12 +14,47 @@ extends RefCounted
 
 const SHADER: Shader = preload("res://assets/vfx/fire/flame_shader.gdshader")
 const COLUMN_SHADER: Shader = preload("res://assets/vfx/fire/flame_column.gdshader")
+const BODY_FIRE_SHADER: Shader = preload("res://assets/vfx/fire/body_fire.gdshader")
+const HAZE_SHADER: Shader = preload("res://assets/vfx/fire/heat_haze.gdshader")
 const NOISE: Texture2D = preload("res://assets/vfx/fire/noise.png")
 const EMBER: Texture2D = preload("res://assets/vfx/fire/ember.png")
 
 static var _mat: ShaderMaterial = null
 static var _ember_mat: StandardMaterial3D = null
 static var _seed: float = 0.0
+static var _body_card_mat: ShaderMaterial = null
+
+
+## D-174i (research: translucent, not additive - additive washes the reds and oranges out to white): the flame
+## cards on a fully engulfed fighter (his body and limb fire through the ultimate) drawn blended in deep
+## red-orange, so overlapping cards no longer burn white-hot.
+static func body_card_material() -> ShaderMaterial:
+	if _body_card_mat == null:
+		_body_card_mat = ShaderMaterial.new()
+		_body_card_mat.shader = COLUMN_SHADER
+		_body_card_mat.set_shader_parameter("noise_tex", NOISE)
+		_body_card_mat.set_shader_parameter("depth_push", 0.0)
+		_body_card_mat.set_shader_parameter("opacity", 0.8)
+		_body_card_mat.set_shader_parameter("speed", 1.6)
+	return _body_card_mat
+
+
+## D-174i: the fire drawn on a fighter's own mesh (an overlay pass; one material per fighter).
+static func body_fire_material() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = BODY_FIRE_SHADER
+	m.set_shader_parameter("noise_tex", NOISE)
+	return m
+
+
+## D-174i: every flame card of a fire source drawn with [param mat] (null = the normal additive flame).
+static func set_material(source: Node, mat: Material) -> void:
+	if source == null:
+		return
+	var use: Material = mat if mat != null else flame_material()
+	for c: Node in source.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).material_override != use:
+			(c as MeshInstance3D).material_override = use
 
 
 static func flame_material() -> ShaderMaterial:
@@ -80,7 +115,24 @@ static func aura() -> Node3D:
 		var f: MeshInstance3D = flame(sp[1], sp[2])
 		f.material_override = am
 		f.position = Vector3(0.0, sp[3], sp[0])
+		# D-174i: big flames slow, small ones fast (research: mixed scales and speeds read as real fire)
+		f.set_instance_shader_parameter("speed_k", clampf(1.9 - 0.45 * float(sp[1]), 0.8, 1.6))
 		n.add_child(f)
+	# D-174i: a subtle heat haze behind the column (hot air wobbling the arena behind him)
+	var hz := MeshInstance3D.new()
+	hz.name = "Haze"
+	var hq := QuadMesh.new()
+	hq.size = Vector2(2.4, 3.0)
+	hq.center_offset = Vector3(0.0, 1.4, 0.0)
+	hz.mesh = hq
+	var hm := ShaderMaterial.new()
+	hm.shader = HAZE_SHADER
+	hm.set_shader_parameter("noise_tex", NOISE)
+	hz.material_override = hm
+	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	hz.extra_cull_margin = 3.0
+	hz.set_instance_shader_parameter("strength", 0.0)
+	n.add_child(hz)
 	var fl := MeshInstance3D.new()
 	fl.name = "FloorCracks"
 	var pm := PlaneMesh.new()

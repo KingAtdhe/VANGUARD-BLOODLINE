@@ -18,6 +18,7 @@ uniform float hot_boost = 1.12;          // the hottest cores go a little over 1
 instance uniform float seed = 0.0;
 instance uniform float strength = 0.0;
 instance uniform float roll = 0.0;
+instance uniform float speed_k = 1.0;   // D-174i: big slow and small fast flames mixed (research: vary scale and speed)
 
 varying vec2 v_uv_bend;
 varying vec2 v_uv_erode;
@@ -33,7 +34,7 @@ void vertex() {
 	vec4 origin = MODEL_MATRIX[3] - vec4(INV_VIEW_MATRIX[2].xyz * depth_push, 0.0);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], origin);
 	VERTEX = vec3(p, 0.0);
-	float t = TIME * speed + seed * 13.0;
+	float t = TIME * speed * speed_k + seed * 13.0;
 	v_uv_bend = UV * vec2(0.7, 0.55) + vec2(seed * 0.37, t * 0.55);
 	v_uv_erode = UV * vec2(1.3, 1.0) + vec2(seed * 0.71 + 0.5, t);
 	v_uv_gap = UV * vec2(1.0, 0.75) + vec2(seed * 0.23 + 0.1, t * 0.9);

@@ -567,6 +567,12 @@ func _render(delta: float) -> void:
 	_audio.update_frame(simulation, _fighter_views, delta)
 	for i: int in 2:
 		var el: int = simulation.superfreeze_total - simulation.superfreeze_left
+		# D-174i: the ultimate's whole-body fire - from the power-up's ignite (freeze tick 10) until the
+		# ultimate move is over (its last recovery frame); then it burns out
+		var uf: FighterState = simulation.fighters[i]
+		var in_ult: bool = uf.action == FighterState.Action.ATTACK and uf.move != null and uf.move.tags.has("ultimate")
+		var before_ignite: bool = simulation.superfreeze_actor == i and el < 10
+		_fighter_views[i].set_engulf(in_ult and not before_ignite)
 		# D-173h: the fire column behind him, gone just before the attack is unleashed
 		_fighter_views[i].set_aura(simulation.superfreeze_actor == i and el >= 7 and simulation.superfreeze_left > 5,
 				-float(simulation.fighters[i].facing) * 0.1)

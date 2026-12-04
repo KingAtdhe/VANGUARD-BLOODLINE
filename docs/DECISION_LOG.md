@@ -4431,3 +4431,36 @@ with sound.
 - Fists: `<key>_fingers` cocks each fist ~18 deg up from its forearm (measured wrist bend 24-25 deg against the
   rest shape, twist <= 6 deg). D-174d's rejected fist was 50-60 deg of bend plus 77 deg of twist.
 - Joint positions are unchanged, so the D-174f overlay fit still holds.
+
+## D-174i (2026-12-04): the ultimate's fire engulfs his whole body until the ultimate ends
+- Owner: "do research on how to do good special effects so the fire in the ultimate looks good, also let the fire
+  fully engulf his body and it should only wear out after the ultimate is done". Still weak after D-174g: flat
+  camera-facing column cards, white-hot cores in the additive limb/body flames.
+- Research (realtimevfx.com thread on real-time fire, Charles Boury's fire breakdown, godotshaders "Stylized
+  fire (3D)"):
+  - Use translucent blending, not additive: additive washes the reds and oranges out to white.
+  - Build fire in layers: fire on the mesh itself, cards, embers, ground decal, light.
+  - Mix big slow flames with small fast ones.
+  - Erode the flame shape with noise and keep the edges soft.
+  - Use a heat-to-colour ramp, deep red to yellow.
+  - Fire casts light.
+  - A subtle heat-haze distortion layer helps.
+  - Fire on a character is a shader on its own mesh: world-space noise scrolling up, plus a fresnel edge.
+- Implemented (presentation only, nothing on the face):
+  - New `assets/vfx/fire/body_fire.gdshader`, an overlay pass on his own skinned mesh (material_overlay; the
+    hit flash still wins while it flashes).
+    - The shell sits 1.2 cm out from the skin and its tongues flicker out to ~6 cm along the normals.
+    - World-space noise scrolls up the body; the outline burns strongest but is broken up by the same noise.
+    - Red-orange ramp, blended; the face is masked out around the head joint.
+  - Duration: `FighterView.set_engulf(on)`. combat_scene turns it on from the power-up's ignite (freeze tick 10)
+    for as long as the fighter is in an "ultimate" move, then it burns out over ~0.5 s. The body and limb flame
+    cards are kept burning just as long.
+  - While engulfed, his limb and body flame cards switch from the additive flame to a translucent red-orange
+    material (`FireFX.body_card_material`, `FireFX.set_material`). That removes the white-hot cores. Other fire
+    moves and burning victims keep the normal additive flame.
+  - Column: per-card speed (`speed_k`, big = slow, small = fast) and a subtle heat-haze quad behind it
+    (`assets/vfx/fire/heat_haze.gdshader`, screen texture, pushed behind his body).
+- Checked in the in-game recording: engulfed head to boots through all five blows, the face clear, burned out
+  about a second after the ultimate ends, sound sync unchanged (start, ignite tick 236, five hits).
+- Not changed: the shoulders (no collarbone joints in the rig). The column is still cards, now with the body
+  fire in front of it.

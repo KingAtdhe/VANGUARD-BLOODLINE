@@ -358,8 +358,10 @@ func _update_flash(delta: float) -> void:
 	_material.albedo_color = body_color.lerp(Color.WHITE, 0.8) if flashing else body_color
 	if flashing:
 		_flash_material.set_shader_parameter("strength", 0.6 + 0.6 * _flash_left / FLASH_SECONDS)
+	# D-174i: between flashes an engulfed fighter wears the body fire as his overlay pass
+	var fire_overlay: Material = _body_fire_mat if _engulf > 0.001 else null
 	for mi: MeshInstance3D in _model_meshes:
-		mi.material_overlay = _flash_material if flashing else null
+		mi.material_overlay = _flash_material if flashing else fire_overlay
 
 
 # --- fire (D-101) ---------------------------------------------------------------
@@ -431,6 +433,21 @@ func _near_face(bone: String) -> bool:
 
 ## D-173h: the power-up aura on or off (it fades in and out).
 var _aura_src: Node3D = null
+## D-174i: the ultimate's whole-body fire (0..1), burning from the ignite until the ultimate is over.
+var _engulf_on: bool = false
+var _engulf: float = 0.0
+var _body_fire_mat: ShaderMaterial = null
+
+
+## D-174i (owner: "let the fire fully engulf his body and it should only wear out after the ultimate is
+## done"): on = fire drawn on his whole mesh (not the face), his body and limb flame cards kept burning in the
+## translucent red-orange material; off = it all burns out over ~0.5 s.
+func set_engulf(on: bool) -> void:
+	if on and _body_fire_mat == null:
+		_body_fire_mat = FireFX.body_fire_material()
+	_engulf_on = on
+	if on and not _burn_fire.is_empty():
+		_burn_left = maxf(_burn_left, 0.3)      # the body fire lasts as long as the ultimate does
 
 
 func set_aura(on: bool, behind: float = 0.0) -> void:
@@ -481,10 +498,23 @@ func _update_fire(s: FighterState, delta: float) -> void:
 	var tnow: float = Time.get_ticks_msec() / 1000.0
 	# D-174g: while the power-up column burns, the fists, forearms, shins and feet burn bigger (the fire bursts
 	# up the arms and legs); back to normal size for every other fire move
-	var limb_k: float = 1.6 if _aura_src != null and bool(_aura_src.get_meta("on", false)) else 1.0
+	var limb_k: float = 1.6 if _engulf_on or (_aura_src != null and bool(_aura_src.get_meta("on", false))) else 1.0
+	_engulf = move_toward(_engulf, 1.0 if _engulf_on else 0.0, delta * (4.0 if _engulf_on else 2.0))
+	if _body_fire_mat != null:
+		_body_fire_mat.set_shader_parameter("strength", _engulf)
+		var hi: int = skeleton.find_bone("Head")
+		if hi >= 0:
+			# the face: a little in front of and above the head joint (which sits at the brow from the front)
+			var ht: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hi)
+			_body_fire_mat.set_shader_parameter("head_pos", ht.origin + Vector3(0.0, 0.03, 0.0))
+	# D-174i: while engulfed, every flame card on him is translucent red-orange (no white-hot additive cores)
+	var card_mat: Material = FireFX.body_card_material() if _engulf > 0.001 else null
 	for src: Node3D in _limb_fire.values():
 		src.scale = Vector3.ONE * limb_k
+		FireFX.set_material(src, card_mat)
 		FireFX.flicker(src, tnow, delta)
+	for src: Node3D in _burn_fire:
+		FireFX.set_material(src, card_mat)
 	for src: Node3D in _burn_fire:
 		FireFX.flicker(src, tnow, delta)
 	if _aura_src != null:
