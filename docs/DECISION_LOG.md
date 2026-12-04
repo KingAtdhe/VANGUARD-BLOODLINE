@@ -4204,3 +4204,41 @@ The owner sent a picture of Kairo powering up and said: "do it exactly like this
   - His body fire is 1.25x size; nothing at the face.
 - The camera shot is wider and lower, so the whole stance and the fire column are in frame.
 Tests 223/223.
+
+## D-174 (2026-12-04): sound system for the Kairo sound pack v7 (the pack itself has not arrived yet)
+
+The owner sent the v7 sound brief, but kairo_sound_pack_v7.zip was not attached; it is not in the uploads,
+the repository or her mail. The system is built to her brief and loads the pack from audio/kairo_v7/
+(sfx/*.wav, music/*.ogg, CREDITS.txt) as soon as the files are there:
+- Buses (default_bus_layout.tres):
+  - Master: limiter, ceiling -1 dB.
+  - Music: -14 dB, with a compressor side-chained to SFX (fast attack, 0.35 s release).
+  - SFX: 0 dB. Voice: -4 dB. Crowd: -12 dB.
+  - No distortion, crush or reverb.
+- CombatAudio rewritten:
+  - A pool of 24 players.
+  - A random variation (_1/_2/_3) each time, pitch 0.97-1.03 (voices 0.98-1.02).
+  - Hits play on the HIT event (the contact tick) with zero offset: light/medium/heavy by hit pause and
+    knockdown, head/body by the defender's hit zone, hit_fire for fire moves, ultimate_finisher on the
+    finisher.
+  - Whooshes are scheduled per tick from the frame data, so each starts 0.09/0.13/0.20/0.12 s
+    (punch/kick/heavy/fire) before contact, at -10 dB. Never before the move's frame 2: started late, the
+    file begins part-way in.
+  - Attack shouts: 60% of normal attacks, always on heavy moves, specials and the ultimate; kairo_yell_2 on
+    the finisher; at most one every 0.25 s.
+  - Hurt voices on Kairo 20-40 ms after contact: light 40%, medium 65%, heavy always; at most one every
+    0.3 s.
+  - body_fall when the body touches the floor.
+  - ultimate_powerup starts part-way in, so its boom (1.1 s) lands when the fists ignite; kairo_yell_1 at
+    the ignite.
+  - fire_loop while his limbs burn and on a burning opponent (fades with the flames), quietly on a fireball.
+  - Music ducked 8 dB through the whole ultimate.
+  - Crowd: ambience loop through the fight; cheer_short on knockdowns, crowd_react when a special or the
+    ultimate lands, cheer_big on KO and round win; at most one reaction every 3 s.
+  - Music: battle_theme_A (CombatAudio.THEME, waiting for the owner's choice).
+  - The round start is silent (no "ROUND 1"/"FIGHT!" sound).
+- Credits: a CREDITS section in Settings shows the pack's CREDITS.txt (exported via include_filter).
+- The old placeholder sounds (audio/sfx/placeholder_*) are removed.
+Still to do when the pack arrives: import settings (loops on music, fire_loop and crowd_ambience_loop),
+calibrate the shout and whoosh leads against the real files, check sync frame by frame, render the preview
+with sound.

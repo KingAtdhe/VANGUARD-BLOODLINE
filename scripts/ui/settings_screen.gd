@@ -35,6 +35,25 @@ func _build() -> void:
 	_reset_button = make_button("Reset all progress", _reset_pressed, Vector2(600, 96), 34)
 	_reset_button.name = "ResetButton"
 	right.add_child(_reset_button)
+	_credits(cols)
+
+
+## D-174: the credits the sound pack's licences require (CC BY / CC BY-SA attribution), read from the pack's
+## CREDITS.txt so the text is exactly the supplier's.
+const CREDITS_FILE: String = "res://audio/kairo_v7/CREDITS.txt"
+
+
+func _credits(cols: Control) -> void:
+	var c := _section(cols, "CREDITS")
+	c.name = "Credits"
+	var text: String = "VANGUARD: BLOODLINE"
+	var f := FileAccess.open(CREDITS_FILE, FileAccess.READ)
+	if f != null:
+		text = f.get_as_text().strip_edges()
+	var l: Label = make_label(text, 22, UiTheme.MUTED)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(620, 0)
+	c.add_child(l)
 
 
 func back_scene() -> String:

@@ -1,89 +1,359 @@
 class_name CombatAudio
 extends Node
-## Plays combat sounds from combat-log events (presentation only).
-## Placeholder synthesized SFX until final audio (audio/sfx/placeholder_*).
+## Combat sound (presentation only), D-174: Kairo sound pack v7 (audio/kairo_v7).
+##
+## Buses (default_bus_layout.tres): Master (limiter, -1 dB ceiling) -> Music (-14 dB, ducked by a compressor
+## side-chained to SFX), SFX (0 dB), Voice (-4 dB), Crowd (-12 dB). No distortion, crush or reverb is added: the
+## files are already mixed.
+##
+## Sync rules (owner):
+## - Hit sounds start on the contact tick (the HIT event, the tick the hit flash and hit pause start), with
+##   zero offset (every hit file peaks in its first 35 ms).
+## - Whooshes and attack shouts are scheduled from the move's frame data so their peak lands just before the
+##   contact frame: started [member WHOOSH_LEAD] seconds before it. Nothing plays before the move's frame 2:
+##   when the lead is longer than that, the file starts part-way in, so its peak still lands on time.
+## - Hurt voices 20-40 ms after contact, on the defender. Hit pause never delays or stops a sound (players run
+##   on their own, timers on real time).
+## Variations (_1/_2/_3) are picked at random with a small random pitch.
 
-const VOICES: int = 8
-const SFX: Dictionary = {
-	&"hit_light": "res://audio/sfx/placeholder_hit_light.wav",
-	&"hit_heavy": "res://audio/sfx/placeholder_hit_heavy.wav",
-	&"block": "res://audio/sfx/placeholder_block.wav",
-	&"whiff": "res://audio/sfx/placeholder_whiff.wav",
-	&"special": "res://audio/sfx/placeholder_special.wav",
-	&"surge": "res://audio/sfx/placeholder_surge.wav",
-	&"ultimate": "res://audio/sfx/placeholder_ultimate.wav",
-	&"knockdown": "res://audio/sfx/placeholder_knockdown.wav",
-	&"ko": "res://audio/sfx/placeholder_ko.wav",
-	&"round": "res://audio/sfx/placeholder_ui_round.wav",
-}
+const DIR: String = "res://audio/kairo_v7"
+## Battle theme: "A" or "B" (owner's choice).
+const THEME: String = "A"
+const POOL: int = 24
+
+## Seconds from the start of the file to contact (its peak lands ~5 ms before contact).
+const WHOOSH_LEAD := {&"punch": 0.09, &"kick": 0.13, &"heavy": 0.20, &"fire": 0.12}
+## The attack shout starts with the first frame of the fast strike (its peak ~20-40 ms before contact).
+const SHOUT_LEAD: float = 0.16
+## Seconds into ultimate_powerup where its boom is.
+const POWERUP_BOOM: float = 1.1
+## Ticks after the super freeze starts when his fists ignite (CombatScene._powerup_bursts).
+const IGNITE_TICK: int = 10
+const WHOOSH_DB: float = -10.0
+const HEAVY_MOVES: Array[StringName] = [&"kairo_rift_break", &"kairo_rising_uppercut", &"kairo_heavy_punch",
+	&"kairo_origin_palm"]
+const KICK_MOVES: Array[StringName] = [&"kairo_kick", &"kairo_low_kick", &"kairo_leg_sweep", &"kairo_body_hook",
+	&"kairo_spin_kick", &"kairo_jump_attack", &"kairo_knee_throw"]
 
 @export_range(0.0, 1.0) var volume: float = 0.8
 
-var _players: Array[AudioStreamPlayer] = []
-var _streams: Dictionary = {}
-var _next: int = 0
 ## Headless runs (tests/CI) have no audio output and fast-forward time, so
 ## sounds are only recorded in [member played], never started.
 var _silent: bool = DisplayServer.get_name() == "headless"
-## Names played so far (for tests/debug).
+## Sound names (file stems without the variation) played so far (tests/debug).
 var played: Array[StringName] = []
+
+var _pool: Array[AudioStreamPlayer] = []
+var _files: Dictionary = {}          # stem -> Array[AudioStream] (variations)
+var _rng := RandomNumberGenerator.new()
+var _music: AudioStreamPlayer
+var _crowd: AudioStreamPlayer
+var _fire_loops: Array[AudioStreamPlayer] = []     # per fighter: his burning limbs / his burning body
+var _shot_loop: AudioStreamPlayer                  # the fireball in flight
+var _last_shout: float = -10.0
+var _last_hurt: float = -10.0
+var _last_crowd: float = -10.0
+var _strikes: Array[Dictionary] = [{}, {}]         # per fighter: the move being tracked and the windows done
+var _music_duck: float = 0.0
 
 
 func _ready() -> void:
-	for k: StringName in SFX:
-		_streams[k] = load(SFX[k])
-	for i: int in VOICES:
+	_rng.randomize()
+	_index_files()
+	for i: int in POOL:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
-		_players.append(p)
+		_pool.append(p)
+	_music = _loop_player(&"Music")
+	_crowd = _loop_player(&"Crowd")
+	for i: int in 2:
+		_fire_loops.append(_loop_player(&"SFX"))
+	_shot_loop = _loop_player(&"SFX")
 
 
 func _exit_tree() -> void:
-	# Stop and release playbacks so nothing outlives the scene (avoids a
-	# leaked AudioStreamPlayback when quitting mid-sound).
-	for p: AudioStreamPlayer in _players:
-		p.stop()
-		p.stream = null
+	# Stop and release playbacks so nothing outlives the scene.
+	for p: Node in get_children():
+		if p is AudioStreamPlayer:
+			(p as AudioStreamPlayer).stop()
+			(p as AudioStreamPlayer).stream = null
 
 
-func play(name: StringName, pitch: float = 1.0) -> void:
-	if not _streams.has(name):
+func _loop_player(bus: StringName) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.bus = bus
+	p.volume_db = -80.0
+	add_child(p)
+	return p
+
+
+## Finds every sound in the pack: "name_1.wav" ... -> stem "name" with its variations.
+func _index_files() -> void:
+	for sub: String in ["sfx", "music"]:
+		var d := DirAccess.open("%s/%s" % [DIR, sub])
+		if d == null:
+			continue
+		var seen: Dictionary = {}
+		for f: String in d.get_files():
+			var file: String = f.trim_suffix(".import").trim_suffix(".remap")
+			if not (file.ends_with(".wav") or file.ends_with(".ogg")) or seen.has(file):
+				continue
+			seen[file] = true
+			var path: String = "%s/%s/%s" % [DIR, sub, file]
+			if not ResourceLoader.exists(path):
+				continue
+			var base: String = file.get_basename()
+			var stem: String = base
+			var tail: String = base.get_slice("_", base.get_slice_count("_") - 1)
+			if tail.is_valid_int() and not base.begins_with("battle_theme"):
+				stem = base.trim_suffix("_" + tail)
+			if not _files.has(stem):
+				_files[stem] = []
+			(_files[stem] as Array).append(load(path))
+
+
+func has_sound(stem: String) -> bool:
+	return _files.has(stem)
+
+
+## Plays a random variation of [param stem] on [param bus], [param from] seconds into it.
+func play(stem: StringName, bus: StringName = &"SFX", db: float = 0.0, from: float = 0.0) -> void:
+	played.append(stem)
+	if _silent or not _files.has(String(stem)):
 		return
-	played.append(name)
+	var vars: Array = _files[String(stem)]
+	var p: AudioStreamPlayer = _free_player()
+	p.stream = vars[_rng.randi_range(0, vars.size() - 1)]
+	p.bus = bus
+	p.pitch_scale = _rng.randf_range(0.98, 1.02) if bus == &"Voice" else _rng.randf_range(0.97, 1.03)
+	p.volume_db = db + (linear_to_db(maxf(0.001, volume)) if bus != &"Music" else 0.0)
+	p.play(maxf(0.0, from))
+
+
+func _free_player() -> AudioStreamPlayer:
+	for p: AudioStreamPlayer in _pool:
+		if not p.playing:
+			return p
+	# all busy: take the one furthest through its sound (sounds never cut each other off while a player is free)
+	var best: AudioStreamPlayer = _pool[0]
+	for p: AudioStreamPlayer in _pool:
+		if p.get_playback_position() > best.get_playback_position():
+			best = p
+	return best
+
+
+func _later(seconds: float, f: Callable) -> void:
+	if _silent or not is_inside_tree():
+		f.call()
+		return
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(f)
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+# --- fight start / end -------------------------------------------------------------
+
+## Music and crowd only (the round call-outs stay silent, owner).
+func start_fight() -> void:
+	played.append(&"crowd_ambience_loop")
 	if _silent:
 		return
-	var p: AudioStreamPlayer = _players[_next]
-	_next = (_next + 1) % VOICES
-	p.stream = _streams[name]
-	p.pitch_scale = pitch
-	p.volume_db = linear_to_db(maxf(0.001, volume))
-	p.play()
+	var theme: String = "battle_theme_" + THEME
+	if _files.has(theme) and not _music.playing:
+		_music.stream = _files[theme][0]
+		_music.volume_db = 0.0
+		_music.play()
+	if _files.has("crowd_ambience_loop") and not _crowd.playing:
+		_crowd.stream = _files["crowd_ambience_loop"][0]
+		_crowd.volume_db = linear_to_db(maxf(0.001, volume))
+		_crowd.play()
 
+
+func round_won() -> void:
+	_crowd_react(&"crowd_cheer_big", true)
+
+
+func _crowd_react(stem: StringName, force: bool = false) -> void:
+	if not force and _now() - _last_crowd < 3.0:
+		return
+	_last_crowd = _now()
+	play(stem, &"Crowd")
+
+
+# --- events ------------------------------------------------------------------------
 
 func on_event(ev: CombatEvent, sim: CombatSimulation) -> void:
 	var move: MoveData = null
-	if ev.actor >= 0 and ev.move_id != &"":
+	if ev.actor >= 0 and ev.actor <= 1 and ev.move_id != &"":
 		move = sim.definitions[ev.actor].move_for_id(ev.move_id)
 	match ev.type:
-		CombatEvent.Type.ATTACK_START:
-			if move != null and move.tags.has("special"):
-				play(&"special")
-		CombatEvent.Type.WHIFF:
-			play(&"whiff", 1.1)
 		CombatEvent.Type.HIT:
-			if move != null and move.tags.has("ultimate"):
-				play(&"ultimate")
-			else:
-				play(&"hit_heavy" if ev.damage >= 60 else &"hit_light", 1.0 + 0.04 * ev.combo_hits)
+			_on_hit(ev, move, sim)
 		CombatEvent.Type.BLOCK:
 			play(&"block")
-		CombatEvent.Type.COUNTER:
-			play(&"block", 1.35)
-		CombatEvent.Type.THROW_BREAK:
-			play(&"block", 0.85)
-		CombatEvent.Type.SURGE_START:
-			play(&"surge")
+		CombatEvent.Type.COUNTER, CombatEvent.Type.THROW_BREAK:
+			play(&"block")
 		CombatEvent.Type.KNOCKDOWN:
-			play(&"knockdown")
+			_crowd_react(&"crowd_cheer_short")
 		CombatEvent.Type.KO:
-			play(&"ko")
+			_crowd_react(&"crowd_cheer_big", true)
+
+
+func _strength(ev: CombatEvent, move: MoveData) -> String:
+	if ev.hitstop >= 13 or (move != null and move.knockdown and ev.hitstop >= move.hitstop_frames):
+		return "heavy"
+	if ev.hitstop >= 10:
+		return "medium"
+	return "light"
+
+
+func _on_hit(ev: CombatEvent, move: MoveData, sim: CombatSimulation) -> void:
+	var strength: String = _strength(ev, move)
+	var fire: bool = move != null and (move.tags.has("fire") or move.tags.has("fire_limbs") or move.tags.has("ignite"))
+	var finisher: bool = move != null and move.tags.has("ultimate") and ev.hitstop >= move.hitstop_frames
+	if finisher and _files.has("ultimate_finisher"):
+		play(&"ultimate_finisher")
+	elif fire:
+		play(&"hit_fire")
+	else:
+		var head: bool = ev.target >= 0 and sim.fighters[ev.target].hit_zone == FighterState.HitZone.HEAD
+		play(StringName("hit_%s_%s" % [strength, "head" if head else "body"]))
+	if finisher:
+		strength = "heavy"
+	if move != null and (move.tags.has("ultimate") or move.tags.has("special")) and ev.hitstop >= move.hitstop_frames:
+		_crowd_react(&"crowd_react")
+	# the hurt voice, on the defender (Kairo has a voice)
+	if ev.target < 0 or ev.target > 1 or sim.definitions[ev.target].fighter_id != &"kairo":
+		return
+	var heavy: bool = strength == "heavy"
+	var chance: float = 1.0 if heavy else (0.65 if strength == "medium" else 0.4)
+	if _rng.randf() > chance or _now() - _last_hurt < 0.3:
+		return
+	_last_hurt = _now()
+	var stem := StringName("kairo_hurt_heavy" if heavy else "kairo_hurt_light")
+	_later(_rng.randf_range(0.02, 0.04), func() -> void: play(stem, &"Voice"))
+
+
+## The floor touch of a knocked-down body (FighterView landing).
+func body_fall() -> void:
+	play(&"body_fall")
+
+
+# --- per tick: whooshes, shouts, the ultimate ----------------------------------------
+
+## Call after every simulation tick (with the frozen state during hit pause too).
+func on_tick(sim: CombatSimulation) -> void:
+	for i: int in 2:
+		_track_strikes(i, sim)
+	_ultimate(sim)
+
+
+func _class_of(m: MoveData) -> StringName:
+	if m.tags.has("ultimate") or m.tags.has("fire") or m.is_projectile():
+		return &"fire"
+	if HEAVY_MOVES.has(m.id):
+		return &"heavy"
+	if KICK_MOVES.has(m.id):
+		return &"kick"
+	return &"punch"
+
+
+func _track_strikes(i: int, sim: CombatSimulation) -> void:
+	var f: FighterState = sim.fighters[i]
+	if f.action != FighterState.Action.ATTACK or f.move == null:
+		_strikes[i] = {}
+		return
+	var m: MoveData = f.move
+	var key: String = "%s:%d:%d" % [m.id, f.chain.size(), sim.tick - f.move_frame]
+	var st: Dictionary = _strikes[i]
+	if st.get("key", "") != key:
+		st = {"key": key, "done": {}, "shout": false}
+		_strikes[i] = st
+	if sim.superfreeze_actor == i:
+		return
+	var cls: StringName = _class_of(m)
+	var lead_ticks: int = int(round(WHOOSH_LEAD[cls] * CombatConstants.TICK_RATE))
+	for k: int in m.hit_count():
+		if (st["done"] as Dictionary).has(k):
+			continue
+		var contact: int = m.startup_frames + k * maxi(1, m.rehit_interval)
+		var to_go: int = contact - f.move_frame
+		if to_go > lead_ticks or to_go < 0 or f.move_frame < 2:
+			continue
+		(st["done"] as Dictionary)[k] = true
+		var late: float = float(lead_ticks - to_go) / CombatConstants.TICK_RATE   # started late: begin part-way in
+		var stem: StringName = &"fire_whoosh" if cls == &"fire" else StringName("whoosh_" + String(cls))
+		play(stem, &"SFX", WHOOSH_DB, late)
+		_shout(i, m, k, contact, f, sim)
+
+
+func _shout(i: int, m: MoveData, k: int, contact: int, f: FighterState, sim: CombatSimulation) -> void:
+	if sim.definitions[i].fighter_id != &"kairo":
+		return
+	var ult: bool = m.tags.has("ultimate")
+	var last: bool = k == m.hit_count() - 1
+	var stem: StringName = &"kairo_attack"
+	if ult:
+		if last:
+			stem = &"kairo_yell_2"
+		elif k != 0:
+			return
+	else:
+		var always: bool = m.tags.has("special") or HEAVY_MOVES.has(m.id) or m.tags.has("heavy")
+		if not always and _rng.randf() > 0.6:
+			return
+	if _now() - _last_shout < 0.25 and not (ult and last):
+		return
+	_last_shout = _now()
+	var lead: float = float(contact - f.move_frame) / CombatConstants.TICK_RATE
+	play(stem, &"Voice", 0.0, maxf(0.0, SHOUT_LEAD - lead))
+
+
+var _freeze_seen: int = -1
+
+
+func _ultimate(sim: CombatSimulation) -> void:
+	var a: int = sim.superfreeze_actor
+	if a >= 0:
+		var el: int = sim.superfreeze_total - sim.superfreeze_left
+		var start: int = sim.tick - el
+		if _freeze_seen != start:
+			_freeze_seen = start
+			# boom ~1.1 s into the file lands on the fists igniting
+			play(&"ultimate_powerup", &"SFX", 0.0, POWERUP_BOOM - float(IGNITE_TICK) / CombatConstants.TICK_RATE + float(el) / CombatConstants.TICK_RATE)
+		if el == IGNITE_TICK and sim.definitions[a].fighter_id == &"kairo":
+			play(&"kairo_yell_1", &"Voice")
+
+
+## Every render frame: the fire loops, the music duck. [param views] the two FighterViews.
+func update_frame(sim: CombatSimulation, views: Array, delta: float) -> void:
+	if _silent:
+		return
+	var ult: bool = sim.superfreeze_actor >= 0
+	for i: int in 2:
+		var f: FighterState = sim.fighters[i]
+		if f.action == FighterState.Action.ATTACK and f.move != null and f.move.tags.has("ultimate"):
+			ult = true
+		var limbs: bool = (f.action == FighterState.Action.ATTACK and f.move != null
+				and (f.move.tags.has("fire_limbs") or f.move.tags.has("fire_hands"))) or sim.superfreeze_actor == i
+		var burning: bool = limbs or ((views[i] as FighterView).is_burning() if i < views.size() else false)
+		_fade_loop(_fire_loops[i], "fire_loop", burning, -6.0, delta)
+	_fade_loop(_shot_loop, "fire_loop", not sim.projectiles.is_empty(), -14.0, delta)
+	# the whole ultimate: music down 8 dB
+	_music_duck = move_toward(_music_duck, -8.0 if ult else 0.0, delta * 40.0)
+	_music.volume_db = _music_duck
+
+
+func _fade_loop(p: AudioStreamPlayer, stem: String, on: bool, db: float, delta: float) -> void:
+	if not _files.has(stem):
+		return
+	if on and not p.playing:
+		p.stream = _files[stem][0]
+		p.volume_db = -40.0
+		p.play(_rng.randf_range(0.0, 1.0))
+	var target: float = db + linear_to_db(maxf(0.001, volume)) if on else -60.0
+	p.volume_db = move_toward(p.volume_db, target, delta * (120.0 if on else 30.0))
+	if not on and p.playing and p.volume_db <= -59.0:
+		p.stop()

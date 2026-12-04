@@ -161,6 +161,7 @@ func _process(delta: float) -> void:
 		if director.phase == MatchDirector.Phase.FIGHT:
 			input_history.record(inputs[0])
 		director.step(simulation, inputs)
+		_audio.on_tick(simulation)
 	_present_new_events()
 	_render(delta)
 
@@ -309,8 +310,8 @@ func _on_round_started(round_number: int) -> void:
 
 func _on_fight_started(_round_number: int) -> void:
 	if not match_rules.training:
-		_hud.announce("FIGHT!")
-		_audio.play(&"round")
+		_hud.announce("FIGHT!")            # D-174: silent (music and crowd only)
+	_audio.start_fight()
 
 
 func _on_round_ended(result: MatchDirector.RoundResult) -> void:
@@ -322,7 +323,8 @@ func _on_round_ended(result: MatchDirector.RoundResult) -> void:
 		var l: FighterView = _fighter_views[1 - result.winner]
 		if l.animator != null and result.reason == MatchDirector.Reason.TIME_OUT:
 			l.animator.set_override(simulation.definitions[1 - result.winner].anim_defeat)
-	_audio.play(&"ko" if result.reason != MatchDirector.Reason.TIME_OUT else &"round")
+	if result.winner >= 0:
+		_audio.round_won()
 	if result.winner >= 0:
 		ModeFlow.note_round(result.winner, simulation.fighters[result.winner].health,
 			simulation.definitions[result.winner].base_health)
@@ -558,9 +560,11 @@ func _render(delta: float) -> void:
 		var landed: Vector3 = v.consume_landing()
 		if landed != Vector3.INF:
 			_effects.spawn_ground_slam(landed.x, landed.z, v.landing_strength())
+			_audio.body_fall()
 			_camera_rig.add_shake(0.03 * v.landing_strength())
 	_hitbox_view.show_boxes(simulation, xs)
 	_ultimate_shot(xs)
+	_audio.update_frame(simulation, _fighter_views, delta)
 	for i: int in 2:
 		var el: int = simulation.superfreeze_total - simulation.superfreeze_left
 		# D-173h: the fire column behind him, gone just before the attack is unleashed

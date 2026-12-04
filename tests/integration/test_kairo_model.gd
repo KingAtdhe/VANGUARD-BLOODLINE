@@ -231,7 +231,7 @@ func test_kairo_completes_full_match_in_real_scene() -> Array[String]:
 		if not anims_seen.has(needed):
 			f.append("animation %s never played during the match" % needed)
 	var audio: CombatAudio = scene.get_node("%CombatAudio")
-	if not audio.played.has(&"hit_light") and not audio.played.has(&"hit_heavy"):
+	if audio.played.filter(func(n: StringName) -> bool: return String(n).begins_with("hit_")).is_empty():
 		f.append("no hit sounds were triggered")
 	scene.free()
 	return f
