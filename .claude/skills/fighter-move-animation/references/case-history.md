@@ -195,3 +195,12 @@ and in the arena camera.
   reach straightens the arm. A guard hand capped at 15 deg/frame while the chest turns 20 deg/frame gets dragged
   across the face and snaps back - give the guard arm the same window as the chest turn. Fist centre at the eye line
   reads as brow height from the opponent's camera; 7 cm below reads right.
+- D-173h -> D-174b -> D-174c (power-up pose from her picture, three rounds): D-173h spread the fists wide and LOW
+  beside the hips with straight-ish arms; she called it "downright" and asked for the hands "upright". D-174b took
+  that literally and threw the fists over the head - wrong: she re-sent the SAME picture with "exactly this pose, do
+  not do any other pose". "Upright" meant the forearms raised (elbows bent ~90, fists at the belt/lower ribs a hand's
+  width outside the hips, pushed a little forward), not the arms up. When she re-sends a picture, the picture wins
+  over any word she used. Measure the reference against a render from the SAME angle, side by side
+  (`tools/godot/pose_match.gd` + crop), and go straight into the pose and out of it - no extra hand pose on the way
+  ("do not do any other pose"). A lead wrist keyed close to a turned trunk gets pushed out by keep_hands_out (the
+  wrist jitters 4-8 cm frame to frame in the KEYED_DEBUG log): open that elbow (lead_elbow 0.4) instead.

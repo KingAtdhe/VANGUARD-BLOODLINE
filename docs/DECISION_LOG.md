@@ -4268,3 +4268,17 @@ with sound.
   - In KAIRO_ULTIMATE_POWERUP the fists are now raised in a wide V above the head, elbows a little bent.
   - The wide stance, the shake and the fire aura are unchanged.
 - Tests: 223/223. Not verified on a phone.
+
+## D-174c (2026-12-04): ultimate power-up pose copied from the owner's picture
+- The owner re-sent her picture: "exactly this pose ... do not do any other pose". D-174b had put the fists over
+  his head, which was wrong.
+- KAIRO_ULTIMATE_POWERUP was re-keyed, measured against renders from the same front angle placed side by side
+  (new tool `tools/godot/pose_match.gd`):
+  - Fists clenched just above the belt, a hand's width outside the hips and a little forward, knuckles forward.
+  - Elbows bent about 90 degrees, close to the sides.
+  - Wide stance with both knees bent and pushed out. The rear foot is the wider one, as in the picture.
+  - Chest a little forward, head down, glaring.
+- He goes straight from the guard into this pose by frame 6 and holds it to frame 36, with only a slight
+  tremble. Then he goes straight back to the guard. There is no other hand pose on the way.
+- The lead elbow is opened (0.4) so keep_hands_out no longer pushes the lead fist off its mark.
+- The ignite boom and the hit sounds are still in sync (checked in the recording). Tests: 223/223.
