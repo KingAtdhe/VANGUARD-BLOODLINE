@@ -4399,3 +4399,35 @@ with sound.
   freeze, the ignite and the sounds.
 - Tests 223/223 on the merged build. Sound sync checked in the recording (start, ignite on tick 236, the five hits
   each land on their tick). Not verified on a phone.
+
+## D-174g (2026-12-04): the power-up fire column rebuilt so he stays readable inside it
+- Owner asked for a review of the fire. Findings from the in-game recording: the column read as a flat
+  yellow-white wall with a hard vertical edge. It washed his legs out, and just before the first blow the whole
+  body went bleached white-orange. The limb fire was small tufts, and the floor cracks were lost under the glow.
+- Causes:
+  - The column was ten ADDITIVE flame quads at his body's position: overlaps summed to white and drew over him.
+  - The aura light (energy 2.6) and the whole-body burn (big additive flames on the hips and chest, plus a chest
+    light of 1.2) bleached the body.
+  - The flame shape reached the quad's edge, which cut it with a vertical line.
+- Fix (still shader-based, attached to the fighter, nothing on the face):
+  - New `assets/vfx/fire/flame_column.gdshader` for the column. It is blended (not added), so overlaps build
+    deep red-orange instead of white. Dark gaps between the tongues, soft fading edges, yellow only at the
+    hottest cores. It is pushed 0.55 m away from the camera, so his body stays in front of it. The flame stays
+    inside its quad.
+  - Aura light 2.6 -> 1.0, deeper red, range 3.2 -> 2.6. Chest burn light 1.2 -> 0.6.
+  - Power-up only (whole-body burn scale > 1): hips and chest flames x0.6, limb flames x1.25. While the column
+    burns, the fist, forearm, shin and foot fires are x1.6. Other fire moves and burning victims are unchanged.
+  - Floor cracks brighter, with less glow between them (floor_cracks.gdshader).
+- Checked in the in-game recording: he stays readable, the flames are red-orange tongues behind and around
+  him, the cracks show, the face is clear, no bleaching before the first blow, sound sync unchanged.
+- Still weak: the column is camera-facing flat quads, so it reads 2D at times. The additive burn on the upper
+  arms and shins is still white-hot at its core.
+
+## D-174h (2026-12-04): power-up head tucked, fists cocked
+- Owner chose both suggestions from the pose review: the head should glare up from under the brow, and the
+  fists should look loaded.
+- Head: chin chin0+9 -> chin0+17 (face 11 -> 17 deg below horizontal), neck still craned forward. Judged from
+  the in-game power-up camera: it reads as a glare, not as looking at the floor.
+- Fists: `<key>_fingers` cocks each fist ~18 deg up from its forearm (measured wrist bend 24-25 deg against the
+  rest shape, twist <= 6 deg). D-174d's rejected fist was 50-60 deg of bend plus 77 deg of twist.
+- Joint positions are unchanged, so the D-174f overlay fit still holds.

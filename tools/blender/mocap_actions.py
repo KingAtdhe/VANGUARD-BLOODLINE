@@ -4200,7 +4200,7 @@ def kairo_keys(moves, base, g, S):
             "trunk": [(0, tr0), (6, lean(15), "io")] + [(k, lean(15 + shake(k, 0.6), shake(k + 1, 0.8))) for k in range(8, 35, 2)]
                      + [(36, lean(15)), (Tp - 1, tr0, "io")],
             "curl": [(0, 0.0), (6, 12.0, "io"), (36, 12.0), (Tp - 1, 0.0, "io")],
-            "chin": [(0, chin0), (6, chin0 + 9, "io"), (36, chin0 + 9), (Tp - 1, chin0, "io")],
+            "chin": [(0, chin0), (6, chin0 + 17, "io"), (36, chin0 + 17), (Tp - 1, chin0, "io")],   # D-174h: chin tucked, glaring up
             "neck": [(0, neck0), (6, neck0 + 38, "io"), (36, neck0 + 38), (Tp - 1, neck0, "io")],
             "lead_hand_abs": [(0, L), (6, pw_l, "io")]
                              + [(k, (pw_l[0], pw_l[1], pw_l[2] + shake(k, 0.006))) for k in range(8, 35, 2)]
@@ -4217,6 +4217,10 @@ def kairo_keys(moves, base, g, S):
             "rear_knee_out": [(0, 0.0), (6, -0.4, "io"), (36, -0.4), (42, 0.0, "io")],
             # flat feet on the floor all through (the guard's feet are flat too, so 1 from start to end)
             "lead_floor_flat": 1.0, "rear_floor_flat": 1.0,
+            # D-174h (owner OK'd "a slight upward cock of the fists"): each fist cocked ~18 deg up from its
+            # forearm (hand direction, model space) - clenched and loaded like her picture, far from D-174d's 50-60
+            "lead_fingers": [(0, (0.0, 0.0, 0.0)), (6, (0.631, -0.707, 0.319), "io"), (36, (0.631, -0.707, 0.319)), (Tp - 1, (0.0, 0.0, 0.0), "io")],
+            "rear_fingers": [(0, (0.0, 0.0, 0.0)), (6, (-0.507, -0.862, 0.011), "io"), (36, (-0.507, -0.862, 0.011)), (Tp - 1, (0.0, 0.0, 0.0), "io")],
             "lead_arm_hinge": [(0, 0.0), (4, 1.0, "io"), (38, 1.0), (Tp - 1, 0.0, "io")],   # D-174e
             "rear_arm_hinge": [(0, 0.0), (4, 1.0, "io"), (38, 1.0), (Tp - 1, 0.0, "io")],
         })

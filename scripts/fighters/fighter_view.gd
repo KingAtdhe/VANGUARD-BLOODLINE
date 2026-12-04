@@ -370,12 +370,18 @@ func ignite(seconds: float, scale: float = 1.0) -> void:
 		return
 	if _burn_fire.is_empty():
 		for spec: Array in BURN_BONES:
-			var src: Node3D = _attach_fire(spec[0], spec[1], spec[2], 0.11, Vector3.ZERO, 1.2 if spec[0] == "Chest" else 0.0)
+			var src: Node3D = _attach_fire(spec[0], spec[1], spec[2], 0.11, Vector3.ZERO, 0.6 if spec[0] == "Chest" else 0.0)   # D-174g: chest light 1.2 -> 0.6
 			if src != null:
 				_burn_fire.append(src)
 	_burn_left = maxf(_burn_left, seconds)
 	for src: Node3D in _burn_fire:
-		src.scale = Vector3.ONE * scale          # D-173g: the power-up's whole-body fire burns bigger
+		var k: float = scale
+		if scale > 1.0:
+			# D-174g (owner: "fire bursting up the arms and legs"; the big hip/chest flames bleached his body):
+			# in the power-up the torso burns smaller and the limbs bigger, so he stays readable in the fire
+			var bone: String = (src.get_parent() as BoneAttachment3D).bone_name if src.get_parent() is BoneAttachment3D else ""
+			k = scale * (0.6 if bone == "Hips" or bone == "Chest" else 1.25)
+		src.scale = Vector3.ONE * k              # D-173g: the power-up's whole-body fire burns bigger
 		FireFX.set_burning(src, true)
 
 
@@ -473,7 +479,11 @@ func _update_fire(s: FighterState, delta: float) -> void:
 		if _limb_fire.has(bone):
 			FireFX.set_burning(_limb_fire[bone], want)
 	var tnow: float = Time.get_ticks_msec() / 1000.0
+	# D-174g: while the power-up column burns, the fists, forearms, shins and feet burn bigger (the fire bursts
+	# up the arms and legs); back to normal size for every other fire move
+	var limb_k: float = 1.6 if _aura_src != null and bool(_aura_src.get_meta("on", false)) else 1.0
 	for src: Node3D in _limb_fire.values():
+		src.scale = Vector3.ONE * limb_k
 		FireFX.flicker(src, tnow, delta)
 	for src: Node3D in _burn_fire:
 		FireFX.flicker(src, tnow, delta)

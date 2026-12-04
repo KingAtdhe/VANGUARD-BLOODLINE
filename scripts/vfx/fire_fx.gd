@@ -13,6 +13,7 @@ extends RefCounted
 ## fades in and out (no pop), flares on impact and carries a flickering light.
 
 const SHADER: Shader = preload("res://assets/vfx/fire/flame_shader.gdshader")
+const COLUMN_SHADER: Shader = preload("res://assets/vfx/fire/flame_column.gdshader")
 const NOISE: Texture2D = preload("res://assets/vfx/fire/noise.png")
 const EMBER: Texture2D = preload("res://assets/vfx/fire/ember.png")
 
@@ -69,11 +70,12 @@ static func aura() -> Node3D:
 	var spec := [[0.0, 2.5, 1.5, 0.15], [-0.32, 2.0, 1.0, 0.3], [0.32, 2.05, 1.0, 0.3], [-0.62, 1.45, 0.8, 0.55],
 		[0.62, 1.5, 0.8, 0.55], [-0.55, 0.95, 0.7, 0.0], [0.55, 0.95, 0.7, 0.0], [0.0, 1.6, 1.1, 0.75],
 		[-0.25, 0.7, 0.6, 0.0], [0.25, 0.7, 0.6, 0.0]]
-	var am := ShaderMaterial.new()                   # redder and dimmer than limb fire: he stays readable inside it
-	am.shader = SHADER
+	# D-174g (owner: "review the fire"; the column read as a flat white-yellow wall and bleached him): the
+	# column has its own shader - blended, not added (overlaps build deep red-orange, not white), with dark
+	# gaps, and drawn behind his body (pushed away from the camera)
+	var am := ShaderMaterial.new()
+	am.shader = COLUMN_SHADER
 	am.set_shader_parameter("noise_tex", NOISE)
-	am.set_shader_parameter("intensity", 0.4)
-	am.set_shader_parameter("speed", 1.1)
 	for sp: Array in spec:
 		var f: MeshInstance3D = flame(sp[1], sp[2])
 		f.material_override = am
@@ -99,12 +101,12 @@ static func aura() -> Node3D:
 	n.add_child(e)
 	var l := OmniLight3D.new()
 	l.name = "Glow"
-	l.light_color = Color(1.0, 0.38, 0.1)
+	l.light_color = Color(1.0, 0.3, 0.08)
 	l.light_energy = 0.0
-	l.omni_range = 3.2
+	l.omni_range = 2.6
 	l.shadow_enabled = false
 	l.position = Vector3(0.0, 1.1, 0.0)
-	l.set_meta("base", 2.6)
+	l.set_meta("base", 1.0)          # D-174g: was 2.6 - the orange light bleached him and the floor (cracks unseen)
 	n.add_child(l)
 	n.set_meta("on", false)
 	n.set_meta("level", 0.0)

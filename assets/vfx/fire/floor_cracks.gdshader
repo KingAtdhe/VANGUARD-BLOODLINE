@@ -17,8 +17,10 @@ void fragment() {
 	float crack = max(c1, c2);
 	float fall = 1.0 - smoothstep(0.25, 1.0, r);
 	float pulse = 0.8 + 0.2 * sin(TIME * 7.0 + r * 9.0);
-	float glow = (crack * 1.2 + 0.22 * (1.0 - r)) * fall * strength * pulse;
-	vec3 col = mix(vec3(0.6, 0.06, 0.0), vec3(1.0, 0.55, 0.12), crack);
-	ALBEDO = min(col, vec3(0.92));
+	// D-174g: the cracks brighter and the even glow between them weaker, so they read as lines of lava
+	// (they were lost under the column's light); their cores reach just over 1 for the arena glow
+	float glow = (crack * 1.7 + 0.10 * (1.0 - r)) * fall * strength * pulse;
+	vec3 col = mix(vec3(0.6, 0.06, 0.0), vec3(1.15, 0.6, 0.15), crack);
+	ALBEDO = col;
 	ALPHA = clamp(glow, 0.0, 1.0);
 }
