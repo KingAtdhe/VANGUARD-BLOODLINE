@@ -148,57 +148,34 @@ func test_meter_gains() -> Array[String]:
 	return f
 
 
-func test_origin_surge_activation_drain_and_bonus() -> Array[String]:
+## D-174b (owner: "remove the old part at the start of the ultimate"): Kairo has no Origin Surge activation
+## any more - one press of Ultimate with a full meter starts Origin Break, which spends the whole meter.
+func test_ultimate_needs_a_full_meter_and_no_surge() -> Array[String]:
 	var f: Array[String] = []
 	var def: FighterDefinition = _def()
-	var surge: MoveData = def.move_for_id(&"kairo_origin_surge")
-	var sim := _sim(4.0, 99)
+	if def.move_for_id(&"kairo_origin_surge") != null:
+		f.append("Kairo still has the Surge activation")
+	var sim := _sim(1.0, 99)
 	_step(sim, U)
-	_step(sim, 0, 0, 40)
-	if _started(sim, &"kairo_origin_surge") != 0:
-		f.append("Surge activated at 99 meter")
-	var sim2 := _sim(4.0, 100)
-	_step(sim2, U)
-	_step(sim2, 0, 0, surge.total_frames())
-	if _events(sim2, CombatEvent.Type.SURGE_START, 0).size() != 1 or not sim2.fighters[0].in_surge():
-		return ["Surge did not start after its %d-frame activation" % surge.total_frames()]
-	# Specials are free in Surge, and damage is boosted.
-	var meter_before: int = sim2.fighters[0].meter
-	sim2.fighters[0].position_x = sim2.fighters[1].position_x - 0.9
-	_step(sim2, S, 0, 1, 0)
-	if _started(sim2, &"kairo_origin_palm") != 1:
-		f.append("Origin Palm did not start in Surge")
-	elif sim2.fighters[0].meter < meter_before - 1:
-		f.append("special was not free in Surge (%d -> %d)" % [meter_before, sim2.fighters[0].meter])
-	_step(sim2, 0, 0, 20)
-	var hits: Array[CombatEvent] = _events(sim2, CombatEvent.Type.HIT, 0)
-	if hits.is_empty() or hits[0].damage != 105 * def.surge_damage_percent / 100:
-		f.append("Surge damage bonus wrong: %s" % [hits[0].damage if not hits.is_empty() else "no hit"])
-	# Drains to 0 and ends.
-	_step(sim2, 0, 0, def.surge_duration_ticks + 60)
-	if sim2.fighters[0].in_surge() or sim2.fighters[0].meter != 0 or _events(sim2, CombatEvent.Type.SURGE_END, 0).size() != 1:
-		f.append("Surge did not drain and end (meter %d, surge %d)" % [sim2.fighters[0].meter, sim2.fighters[0].surge_remaining])
+	_step(sim, 0, 0, 10)
+	if _started(sim, &"kairo_origin_break") != 0:
+		f.append("Ultimate started at 99 meter")
 	return f
 
 
 func test_ultimate_rules() -> Array[String]:
 	var f: Array[String] = []
 	var def: FighterDefinition = _def()
-	var surge: MoveData = def.move_for_id(&"kairo_origin_surge")
-	# Enter Surge, then press Ultimate in range → Origin Break, spends all meter.
-	var sim := _sim(4.0, 100)
-	_step(sim, U)
-	_step(sim, 0, 0, surge.total_frames())
-	sim.fighters[0].position_x = sim.fighters[1].position_x - 1.0
+	# A full meter, Ultimate in range -> Origin Break at once, spends all meter.
+	var sim := _sim(1.0, 100)
 	_step(sim, U)
 	if _started(sim, &"kairo_origin_break") != 1:
-		return ["Ultimate did not start in Surge. log:\n%s" % sim.combat_log.to_text()]
+		return ["Ultimate did not start with a full meter. log:\n%s" % sim.combat_log.to_text()]
 	if sim.fighters[0].meter != 0 or sim.fighters[0].in_surge():
-		f.append("Ultimate did not consume the meter / end Surge")
+		f.append("Ultimate did not consume the meter")
 	# Five hits (D-173: punch, punch, knee, kick, finisher): four short freezes,
-	# then the long one; only the last hit knocks down, so the first four all
-	# land on a standing target.
-	_step(sim, 0, 0, 130)
+	# then the long one; only the last hit knocks down.
+	_step(sim, 0, 0, 180)
 	var ult_hits: Array[CombatEvent] = []
 	for e: CombatEvent in _events(sim, CombatEvent.Type.HIT, 0):
 		if e.move_id == &"kairo_origin_break":
@@ -212,16 +189,6 @@ func test_ultimate_rules() -> Array[String]:
 			f.append("the five hits are not one combo")
 		if ult_hits[0].hitstop != ult.rehit_hitstop_frames or ult_hits[4].hitstop != ult.hitstop_frames:
 			f.append("hitstop per hit wrong: %d .. %d" % [ult_hits[0].hitstop, ult_hits[4].hitstop])
-	# Late in Surge (meter below the 30 minimum) the ultimate is unavailable.
-	var sim2 := _sim(4.0, 100)
-	_step(sim2, U)
-	_step(sim2, 0, 0, surge.total_frames() + def.surge_duration_ticks * 3 / 4)
-	if not sim2.fighters[0].in_surge() or sim2.fighters[0].meter >= 30:
-		f.append("setup: expected Surge with < 30 meter, got %d" % sim2.fighters[0].meter)
-	_step(sim2, U)
-	_step(sim2, 0, 0, 5)
-	if _started(sim2, &"kairo_origin_break") != 0:
-		f.append("Ultimate allowed below its minimum meter")
 	return f
 
 

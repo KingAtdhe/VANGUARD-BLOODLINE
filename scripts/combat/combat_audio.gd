@@ -9,9 +9,10 @@ extends Node
 ## Sync rules (owner):
 ## - Hit sounds start on the contact tick (the HIT event, the tick the hit flash and hit pause start), with
 ##   zero offset (every hit file peaks in its first 35 ms).
-## - Whooshes and attack shouts are scheduled from the move's frame data so their peak lands just before the
-##   contact frame: started [member WHOOSH_LEAD] seconds before it. Nothing plays before the move's frame 2:
-##   when the lead is longer than that, the file starts part-way in, so its peak still lands on time.
+## - Whooshes and attack shouts are scheduled from the move's frame data and each file's measured peak
+##   (audio/kairo_v7/peaks.json): a whoosh peaks ~5 ms before contact (punch ~0.09 s, kick ~0.13 s, heavy
+##   ~0.20 s, fire ~0.12 s of lead), a shout ~30 ms before. Nothing plays before the move's frame 2: when the
+##   lead is longer than that, the file starts part-way in, so its peak still lands on time.
 ## - Hurt voices 20-40 ms after contact, on the defender. Hit pause never delays or stops a sound (players run
 ##   on their own, timers on real time).
 ## Variations (_1/_2/_3) are picked at random with a small random pitch.
@@ -21,10 +22,6 @@ const DIR: String = "res://audio/kairo_v7"
 const THEME: String = "A"
 const POOL: int = 24
 
-## Seconds from the start of the file to contact (its peak lands ~5 ms before contact).
-const WHOOSH_LEAD := {&"punch": 0.09, &"kick": 0.13, &"heavy": 0.20, &"fire": 0.12}
-## The attack shout starts with the first frame of the fast strike (its peak ~20-40 ms before contact).
-const SHOUT_LEAD: float = 0.16
 ## Seconds into ultimate_powerup where its boom is.
 const POWERUP_BOOM: float = 1.1
 ## Ticks after the super freeze starts when his fists ignite (CombatScene._powerup_bursts).
@@ -88,7 +85,15 @@ func _loop_player(bus: StringName) -> AudioStreamPlayer:
 
 
 ## Finds every sound in the pack: "name_1.wav" ... -> stem "name" with its variations.
+var _peaks: Dictionary = {}
+
+
 func _index_files() -> void:
+	var pf := FileAccess.open(DIR + "/peaks.json", FileAccess.READ)    # seconds into each file of its loudest point
+	if pf != null:
+		var j: Variant = JSON.parse_string(pf.get_as_text())
+		if j is Dictionary:
+			_peaks = j
 	for sub: String in ["sfx", "music"]:
 		var d := DirAccess.open("%s/%s" % [DIR, sub])
 		if d == null:
@@ -105,11 +110,21 @@ func _index_files() -> void:
 			var base: String = file.get_basename()
 			var stem: String = base
 			var tail: String = base.get_slice("_", base.get_slice_count("_") - 1)
-			if tail.is_valid_int() and not base.begins_with("battle_theme"):
+			if tail.is_valid_int() and not base.begins_with("battle_theme") and not base.begins_with("kairo_yell"):
 				stem = base.trim_suffix("_" + tail)
 			if not _files.has(stem):
 				_files[stem] = []
-			(_files[stem] as Array).append(load(path))
+			var st: AudioStream = load(path)
+			st.set_meta("peak", float(_peaks.get(file, 0.03)))
+			(_files[stem] as Array).append(st)
+
+
+## A random variation of [param stem] (null when the pack has none).
+func pick(stem: StringName) -> AudioStream:
+	if not _files.has(String(stem)):
+		return null
+	var vars: Array = _files[String(stem)]
+	return vars[_rng.randi_range(0, vars.size() - 1)]
 
 
 func has_sound(stem: String) -> bool:
@@ -117,13 +132,12 @@ func has_sound(stem: String) -> bool:
 
 
 ## Plays a random variation of [param stem] on [param bus], [param from] seconds into it.
-func play(stem: StringName, bus: StringName = &"SFX", db: float = 0.0, from: float = 0.0) -> void:
+func play(stem: StringName, bus: StringName = &"SFX", db: float = 0.0, from: float = 0.0, stream: AudioStream = null) -> void:
 	played.append(stem)
-	if _silent or not _files.has(String(stem)):
+	if _silent or (stream == null and not _files.has(String(stem))):
 		return
-	var vars: Array = _files[String(stem)]
 	var p: AudioStreamPlayer = _free_player()
-	p.stream = vars[_rng.randi_range(0, vars.size() - 1)]
+	p.stream = stream if stream != null else pick(stem)
 	p.bus = bus
 	p.pitch_scale = _rng.randf_range(0.98, 1.02) if bus == &"Voice" else _rng.randf_range(0.97, 1.03)
 	p.volume_db = db + (linear_to_db(maxf(0.001, volume)) if bus != &"Music" else 0.0)
@@ -269,46 +283,69 @@ func _track_strikes(i: int, sim: CombatSimulation) -> void:
 	var key: String = "%s:%d:%d" % [m.id, f.chain.size(), sim.tick - f.move_frame]
 	var st: Dictionary = _strikes[i]
 	if st.get("key", "") != key:
-		st = {"key": key, "done": {}, "shout": false}
+		st = {"key": key, "whoosh": {}, "shout": {}}
 		_strikes[i] = st
 	if sim.superfreeze_actor == i:
 		return
 	var cls: StringName = _class_of(m)
-	var lead_ticks: int = int(round(WHOOSH_LEAD[cls] * CombatConstants.TICK_RATE))
+	var wstem: StringName = &"fire_whoosh" if cls == &"fire" else StringName("whoosh_" + String(cls))
 	for k: int in m.hit_count():
-		if (st["done"] as Dictionary).has(k):
-			continue
 		var contact: int = m.startup_frames + k * maxi(1, m.rehit_interval)
-		var to_go: int = contact - f.move_frame
-		if to_go > lead_ticks or to_go < 0 or f.move_frame < 2:
-			continue
-		(st["done"] as Dictionary)[k] = true
-		var late: float = float(lead_ticks - to_go) / CombatConstants.TICK_RATE   # started late: begin part-way in
-		var stem: StringName = &"fire_whoosh" if cls == &"fire" else StringName("whoosh_" + String(cls))
-		play(stem, &"SFX", WHOOSH_DB, late)
-		_shout(i, m, k, contact, f, sim)
+		# the whoosh: its peak ~5 ms before contact
+		_schedule(st["whoosh"], k, wstem, &"SFX", WHOOSH_DB, contact, f.move_frame, 0.005)
+		# the attack shout: its peak ~30 ms before contact
+		var shout: StringName = _shout_stem(i, m, k, sim)
+		if shout != &"":
+			_schedule(st["shout"], k, shout, &"Voice", 0.0, contact, f.move_frame, 0.03)
 
 
-func _shout(i: int, m: MoveData, k: int, contact: int, f: FighterState, sim: CombatSimulation) -> void:
+## Picks the variation once (on the move's frame 2 at the latest), then starts it on the tick that puts its peak
+## [param before] seconds ahead of the contact frame; if that tick is already past (a short wind-up), it starts
+## now, part-way into the file, so the peak still lands on time. Never before the move's frame 2.
+func _schedule(slot: Dictionary, k: int, stem: StringName, bus: StringName, db: float, contact: int, frame: int,
+		before: float) -> void:
+	if frame < 2:
+		return
+	var e: Dictionary = slot.get(k, {})
+	if e.get("done", false):
+		return
+	if not e.has("stream"):
+		e["stream"] = pick(stem)
+		slot[k] = e
+	var stream: AudioStream = e["stream"]
+	var peak: float = float(stream.get_meta("peak", 0.05)) if stream != null else 0.05
+	var to_contact: float = float(contact - frame) / CombatConstants.TICK_RATE
+	var start_at: float = peak + before                     # seconds before contact the file must start
+	if to_contact < 0.0:
+		e["done"] = true
+		return
+	if to_contact - 1.0 / CombatConstants.TICK_RATE >= start_at:
+		return                                              # next tick is still early enough
+	e["done"] = true
+	if bus == &"Voice":
+		if _now() - _last_shout < 0.25 and stem != &"kairo_yell_2":
+			return
+		_last_shout = _now()
+	play(stem, bus, db, maxf(0.0, start_at - to_contact), stream)
+
+
+## The shout for this blow, or &"" (Kairo only; 60 % of normals, always heavy moves, specials and the
+## ultimate's first blow; kairo_yell_2 on its finisher).
+func _shout_stem(i: int, m: MoveData, k: int, sim: CombatSimulation) -> StringName:
 	if sim.definitions[i].fighter_id != &"kairo":
-		return
-	var ult: bool = m.tags.has("ultimate")
-	var last: bool = k == m.hit_count() - 1
+		return &""
+	var st: Dictionary = _strikes[i]
+	var decided: Dictionary = st.get("decided", {})
+	st["decided"] = decided
+	if decided.has(k):
+		return decided[k]
 	var stem: StringName = &"kairo_attack"
-	if ult:
-		if last:
-			stem = &"kairo_yell_2"
-		elif k != 0:
-			return
-	else:
-		var always: bool = m.tags.has("special") or HEAVY_MOVES.has(m.id) or m.tags.has("heavy")
-		if not always and _rng.randf() > 0.6:
-			return
-	if _now() - _last_shout < 0.25 and not (ult and last):
-		return
-	_last_shout = _now()
-	var lead: float = float(contact - f.move_frame) / CombatConstants.TICK_RATE
-	play(stem, &"Voice", 0.0, maxf(0.0, SHOUT_LEAD - lead))
+	if m.tags.has("ultimate"):
+		stem = &"kairo_yell_2" if k == m.hit_count() - 1 else (&"kairo_attack" if k == 0 else &"")
+	elif not (m.tags.has("special") or HEAVY_MOVES.has(m.id) or m.tags.has("heavy")) and _rng.randf() > 0.6:
+		stem = &""
+	decided[k] = stem
+	return stem
 
 
 var _freeze_seen: int = -1

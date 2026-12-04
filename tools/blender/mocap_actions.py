@@ -4068,7 +4068,10 @@ def kairo_keys(moves, base, g, S):
         # the elbows bent out, shoulders hunched, chest a little forward, head down glaring at the opponent, the
         # whole body shaking - while a column of fire rises around him (FighterView.set_aura); then he snaps back
         # into the guard and unleashes the attack
-        pw_l, pw_r = (0.46, 0.10, R[2] - 0.58), (-0.46, 0.10, R[2] - 0.58)
+        # D-174b (owner: "when doing the ultimate his hands should be upright not downright"): the fists come
+        # UP - raised beside the head, forearms upright, elbows bent out to the sides at shoulder height - the
+        # roaring power-up, instead of the fists down at the hips
+        pw_l, pw_r = (0.42, 0.06, R[2] + 0.07), (-0.42, 0.06, R[2] + 0.07)
         wf_l = (FL[0] + 0.36, FL[1] * 0.15, FL[2])
         wf_r = (FR[0] - 0.30, FR[1] * 0.15, FR[2])
 
@@ -4092,12 +4095,12 @@ def kairo_keys(moves, base, g, S):
             "curl": [(0, 0.0), (8, 8.0, "in"), (33, 8.0), (38, 2.0, "io"), (Tp - 1, 0.0)],
             "chin": [(0, chin0), (8, chin0 + 12, "in"), (33, chin0 + 12), (38, chin0 + 4, "io"), (Tp - 1, chin0, "io")],
             "neck": [(0, neck0), (8, neck0 + 5, "in"), (33, neck0 + 5), (Tp - 1, neck0, "io")],
-            "lead_hand_abs": [(0, L), (3, (L[0] + 0.08, L[1] - 0.06, L[2] - 0.20)), (8, pw_l, "in")]
+            "lead_hand_abs": [(0, L), (3, (L[0] + 0.12, L[1] - 0.04, L[2] + 0.04)), (8, pw_l, "in")]
                              + [(k, (pw_l[0], pw_l[1], pw_l[2] + shake(k, 0.015))) for k in range(10, 33, 2)]
-                             + [(37, (L[0] + 0.05, L[1] - 0.02, L[2] - 0.10), "io"), (Tp - 1, L, "io")],
-            "rear_hand_abs": [(0, R), (3, (R[0] - 0.08, R[1] - 0.06, R[2] - 0.20)), (8, pw_r, "in")]
+                             + [(37, (L[0] + 0.08, L[1] - 0.02, L[2] + 0.06), "io"), (Tp - 1, L, "io")],
+            "rear_hand_abs": [(0, R), (3, (R[0] - 0.12, R[1] - 0.04, R[2] + 0.04)), (8, pw_r, "in")]
                              + [(k, (pw_r[0], pw_r[1], pw_r[2] - shake(k, 0.015))) for k in range(10, 33, 2)]
-                             + [(37, (R[0] - 0.05, R[1] - 0.02, R[2] - 0.10), "io"), (Tp - 1, R, "io")],
+                             + [(37, (R[0] - 0.08, R[1] - 0.02, R[2] + 0.06), "io"), (Tp - 1, R, "io")],
             "lead_elbow": [(0, 0.2), (8, 0.95), (33, 0.95), (Tp - 1, 0.2)],
             "rear_elbow": [(0, 0.1), (8, 0.95), (33, 0.95), (Tp - 1, 0.1)],
         })
@@ -4630,24 +4633,25 @@ def build(rig_obj, moves, fid, height, clip_dir):
         A[f"{F}_ULTIMATE_ORIGIN_BREAK"] = seq
 
     # ---- surge: sink and draw the fists to the hips, then explode open
-    mv = moves["SURGE"]
-    total = mv["startup"] + mv["active"] - 1 + mv["recovery"]
-    surge = []
-    for t in range(total):
-        P = guard_P
-        u = t / (total - 1)
-        charge = ease(min(1, u / 0.55))
-        burst = ease(max(0, (u - 0.55) / 0.2), "back") if u > 0.55 else 0
-        settle = ease(max(0, (u - 0.8) / 0.2))
-        P = shift(P, UPPER + ["Hips"], np.array([0, 0, -0.2 * H * charge * (1 - burst * 0.8)]))
-        for side, sg in (("Left", 1), ("Right", -1)):
-            hip_pt = P["Hips"] + np.array([0.24 * sg * H, 0.05 * H, -0.02 * H])
-            wide = P[side + "Arm"] + np.array([0.6 * sg * H, -0.1 * H, 0.05 * H])
-            tgt = hip_pt * (1 - burst) + wide * burst
-            P = move_hand(P, side, tgt, charge * (1 - settle), pole_out=0.6)
-        P = lean(P, 20 * burst * (1 - settle) - 14 * charge * (1 - burst))
-        surge.append(pose_of(P, box))
-    A[f"{F}_SURGE_ACTIVATE"] = surge
+    if "SURGE" in moves:                                # D-174b: Kairo has no Surge activation any more
+        mv = moves["SURGE"]
+        total = mv["startup"] + mv["active"] - 1 + mv["recovery"]
+        surge = []
+        for t in range(total):
+            P = guard_P
+            u = t / (total - 1)
+            charge = ease(min(1, u / 0.55))
+            burst = ease(max(0, (u - 0.55) / 0.2), "back") if u > 0.55 else 0
+            settle = ease(max(0, (u - 0.8) / 0.2))
+            P = shift(P, UPPER + ["Hips"], np.array([0, 0, -0.2 * H * charge * (1 - burst * 0.8)]))
+            for side, sg in (("Left", 1), ("Right", -1)):
+                hip_pt = P["Hips"] + np.array([0.24 * sg * H, 0.05 * H, -0.02 * H])
+                wide = P[side + "Arm"] + np.array([0.6 * sg * H, -0.1 * H, 0.05 * H])
+                tgt = hip_pt * (1 - burst) + wide * burst
+                P = move_hand(P, side, tgt, charge * (1 - settle), pole_out=0.6)
+            P = lean(P, 20 * burst * (1 - settle) - 14 * charge * (1 - burst))
+            surge.append(pose_of(P, box))
+        A[f"{F}_SURGE_ACTIVATE"] = surge
 
     # ---- block: both forearms up in front of the face, held
     head = guard_P["Head"]

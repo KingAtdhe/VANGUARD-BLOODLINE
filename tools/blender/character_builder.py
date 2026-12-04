@@ -524,10 +524,11 @@ def build_actions(moves, s, fid):
                  LeftFoot=S(0.13, 0.55, 0.09), RightFoot=S(-0.13, -0.2, 0.12))
     A[f"{F}_SPECIAL_RIFT_BREAK"] = [(0, pose()), (3, pose(hips=(0.0, -0.18 * s, 10.0, 0.0))),
                                     (active_idx(R)[0], lunge), (active_idx(R)[1], lunge), (total(R) - 1, pose())]
-    SG = moves["SURGE"]
-    roar = pose(LeftHand=S(0.55, 0.05, 1.25), RightHand=S(-0.55, 0.0, 1.25), chest=(-10.0, 0.0), head=(-15.0, 0.0),
-                hips=(0.0, -0.1 * s, 0.0, 0.0))
-    A[f"{F}_SURGE_ACTIVATE"] = [(0, pose()), (10, pose(**gather)), (20, roar), (total(SG) - 1, pose())]
+    if "SURGE" in moves:                                # D-174b: Kairo has no Surge activation any more
+        SG = moves["SURGE"]
+        roar = pose(LeftHand=S(0.55, 0.05, 1.25), RightHand=S(-0.55, 0.0, 1.25), chest=(-10.0, 0.0), head=(-15.0, 0.0),
+                    hips=(0.0, -0.1 * s, 0.0, 0.0))
+        A[f"{F}_SURGE_ACTIVATE"] = [(0, pose()), (10, pose(**gather)), (20, roar), (total(SG) - 1, pose())]
     U = moves["ULTIMATE"]
     a0, a1 = active_idx(U)
     ult = pose(LeftHand=(0.06, U["hc"][0] - 0.02, U["hc"][1] + 0.04), RightHand=(-0.04, U["hc"][0] - 0.06, U["hc"][1] - 0.05),

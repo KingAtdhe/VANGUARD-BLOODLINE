@@ -330,17 +330,13 @@ func test_ai_uses_specials_surge_and_ultimate_legally() -> Array[String]:
 				if line.contains(tag + "ORIGIN SURGE"):
 					in_surge[p] = true
 					used["surge"] = true
-				if line.contains(tag + "surge ends") or line.contains(tag + "starts kairo_origin_break") \
-						or line.contains("-> kairo_origin_break") and line.contains(tag):
-					if line.contains("kairo_origin_break"):
-						used["ultimate"] = true
-						if not in_surge[p]:
-							f.append("ultimate outside Surge: %s" % line)
-					in_surge[p] = false
+				# D-174b: Kairo's ultimate comes straight from a full meter (no Surge)
+				if line.contains(tag + "starts kairo_origin_break") or line.contains("-> kairo_origin_break") and line.contains(tag):
+					used["ultimate"] = true
 				if line.contains(tag) and (line.contains("kairo_origin_palm") or line.contains("kairo_rift_break")) \
 						and (line.contains("starts") or line.contains("cancels")):
 					used["special"] = true
-	for k: String in ["special", "surge", "ultimate"]:
+	for k: String in ["special", "ultimate"]:
 		if not used.has(k):
 			f.append("AI never used %s in 4 one-minute-round matches" % k)
 	return f

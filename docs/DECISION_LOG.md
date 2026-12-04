@@ -4242,3 +4242,29 @@ the repository or her mail. The system is built to her brief and loads the pack 
 Still to do when the pack arrives: import settings (loops on music, fire_loop and crowd_ambience_loop),
 calibrate the shout and whoosh leads against the real files, check sync frame by frame, render the preview
 with sound.
+
+## D-174b (2026-12-04): sound pack v7 installed; Kairo's ultimate straight from a full meter; hands-up power-up
+- Sound pack v7 is in `audio/kairo_v7`:
+  - 55 SFX/voice WAVs, battle_theme_A/B.ogg and CREDITS.txt.
+  - Loops are set in the import settings for both themes, fire_loop and crowd_ambience_loop.
+  - `peaks.json` holds each file's measured peak time. Whooshes and shouts are scheduled so their peak lands
+    just before contact: whoosh 5 ms before, shout 30 ms before.
+  - The power-up's boom (1.1 s into the file) lands on the ignite tick.
+- Owner: "remove the old part in the beginning he does with his hands" (confirmed: the Surge activation).
+  - Kairo no longer has Origin Surge.
+  - With a full meter, one press of Ultimate goes straight into the power-up and Origin Break.
+  - `kairo_origin_break`: meter_cost 100, requires_surge false. It still consumes the whole meter.
+  - The placeholder fighters that share Kairo's kit (training dummy, Warden, Sentinel) follow the same
+    rule. Otherwise the shared Origin Break could never be afforded inside their Surge, because the meter
+    drains.
+  - AI, for a fighter with no Surge activation:
+    - A go/no-go roll (surge_chance) on a full meter opens a Surge-long window.
+    - Inside that window it fires the ultimate in range (ultimate_chance).
+    - On a no-go it waits that long before rolling again.
+    - This keeps the old two-step rhythm, so a Beginner rarely spends it.
+  - Meter saving: the save_for_surge rule no longer blocks the ultimate itself.
+  - The Blender build skips the SURGE_ACTIVATE clip when a fighter has no Surge move.
+- Owner: "when doing the ultimate his hands should be upright not downright".
+  - In KAIRO_ULTIMATE_POWERUP the fists are now raised in a wide V above the head, elbows a little bent.
+  - The wide stance, the shake and the fire aura are unchanged.
+- Tests: 223/223. Not verified on a phone.

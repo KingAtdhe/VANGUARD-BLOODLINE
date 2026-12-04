@@ -1,0 +1,5 @@
+Kairo sound pack - source credits (put these on the game's credits screen)
+
+Voice sounds based on "Effort Sounds (Male)" and "Damage Sounds (Male)" by VoiceBosch (SoundBiter SFX library), licensed CC BY-SA 4.0 - https://creativecommons.org/licenses/by-sa/4.0/ . Modified (pitch, EQ, saturation, compression, reverb, layering). The modified voice files (kairo_attack_*, kairo_yell_*, kairo_hurt_*) are shared under CC BY-SA 4.0.
+Crowd sounds based on "Free Crowd Cheering Sounds" by Gregor Quendel, licensed CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/ . Modified.
+Bone crack and body fall sources: BigSoundBank.com (CC0). Punch, whoosh and fire sources: Mixkit (Mixkit Sound Effects Free License). Music sources: Pixabay (Pixabay Content License), modified.

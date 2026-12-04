@@ -87,6 +87,8 @@ var _route_pressed_for: int = -1   # own attack instance already followed up
 var _own_attack_key: int = -1
 var _was_stunned: bool = false
 var _mash_out: bool = false
+var _ult_window: int = 0         # D-174b direct ultimate: ticks left to spend a full meter (like a Surge)
+var _ult_wait: int = 0           # ticks until the next go/no-go roll on a full meter
 var _pattern_step: int = 0
 var _last_opp_attack_tick: int = -100000
 var _opp_aggr: float = 0.0     # adaptive: how often the opponent attacks
@@ -115,6 +117,8 @@ func reset() -> void:
 	_intent_ticks = 0
 	_decide_cooldown = 0
 	_guard_left = 0
+	_ult_window = 0
+	_ult_wait = 0
 	_pending = 0
 	_last_buttons = 0
 	_idle_ticks = 0
@@ -296,10 +300,29 @@ func next_input() -> FighterInputFrame:
 		return _emit(0, B)
 
 	# --- Origin Surge / ultimate (meter visible on the HUD) ---------------
-	if me.meter >= 100 and not me.in_surge and _decide_cooldown <= 1 and _rng.randf() < profile.surge_chance:
+	# D-174b: a fighter with no Surge activation (Kairo since the owner's change) uses the ultimate straight
+	# from a full meter, in range
+	var direct: bool = not _has_surge_activation()
+	# A direct ultimate keeps the old two-step rhythm: a go/no-go roll (surge_chance) opens a Surge-long
+	# window in which it may fire (ultimate_chance); a no-go waits that long before rolling again.
+	if direct:
+		if me.meter < 100:
+			_ult_window = 0
+			_ult_wait = 0
+		elif _ult_window > 0:
+			_ult_window -= 1
+			if _ult_window == 0:
+				_ult_wait = me_def.surge_duration_ticks
+		elif _ult_wait > 0:
+			_ult_wait -= 1
+		elif _rng.randf() < profile.surge_chance:
+			_ult_window = me_def.surge_duration_ticks
+		else:
+			_ult_wait = me_def.surge_duration_ticks
+	if not direct and me.meter >= 100 and not me.in_surge and _decide_cooldown <= 1 and _rng.randf() < profile.surge_chance:
 		_set_state(State.ATTACK, "meter full")
 		return _tap(&"ULTIMATE", "activate Origin Surge", 0)
-	if me.in_surge and _decide_cooldown <= 1 and _move_in_range(&"ULTIMATE", dist, true) \
+	if (me.in_surge or (direct and _ult_window > 0)) and _decide_cooldown <= 1 and _move_in_range(&"ULTIMATE", dist, not direct) \
 			and _rng.randf() < profile.ultimate_chance:
 		_set_state(State.ATTACK, "Surge, in range")
 		return _tap(&"ULTIMATE", "ultimate Origin Break", 0)
@@ -462,6 +485,13 @@ static func _reach(m: MoveData, target: FighterDefinition) -> float:
 			+ (m.projectile_range if m.is_projectile() else 0.0)
 
 
+func _has_surge_activation() -> bool:
+	for m: MoveData in me_def.moves_for(&"ULTIMATE"):
+		if m.activates_surge:
+			return true
+	return false
+
+
 ## This fighter's Surge ultimate if it is a counter stance, else null.
 func _surge_counter() -> MoveData:
 	for m: MoveData in me_def.moves_for(&"ULTIMATE"):
@@ -512,8 +542,9 @@ func _affordable_move(m: MoveData) -> bool:
 	var free: bool = _me.in_surge and me_def.surge_free_specials and m.tags.has("special")
 	if free:
 		return true
-	# Meter discipline: save a nearly-full meter for Origin Surge.
-	if m.meter_cost > 0 and not m.requires_surge and _me.meter >= profile.save_for_surge_above:
+	# Meter discipline: save a nearly-full meter for the Surge / the ultimate (the ultimate itself is exempt).
+	if m.meter_cost > 0 and not m.requires_surge and not m.consumes_all_meter and m.meter_cost < 100 \
+			and _me.meter >= profile.save_for_surge_above:
 		return false
 	return _me.meter >= m.meter_cost
 
