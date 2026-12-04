@@ -4084,10 +4084,14 @@ def kairo_keys(moves, base, g, S):
     final = (0.0, hx + 0.02, hz - 0.04)
     knee_ft = (FR[0] * 0.25, 0.30, 0.56, 0.6)           # the rear foot tucked under a knee driven up into the body
     lk_lift = (FL[0], FL[1] - 0.02, FL[2] + 0.10, 0.1)
-    lk_ch = (0.30, 0.22, 0.70, 0.6)                     # lead knee up and round from his lead side
-    lk_mid = (0.18, hx * 0.5, hz - 0.08, 0.7)
-    lk_hit = (0.04, hx - 0.10, hz + 0.02, 0.75)          # shin and instep at head height
-    lk_back = (0.28, 0.20, 0.64, 0.55)
+    lk_ch = (0.30, 0.22, 0.58, 0.6)                     # lead knee up and round from his lead side (D-174k: 12 cm lower)
+    lk_mid = (0.18, hx * 0.5, hz - 0.26, 0.7)
+    # D-174k (owner: "look at his leg when kicking, it's backward"): at head height the hip folded 108-142 deg and
+    # the skin under the raised thigh collapsed into a downward fold at the groin (a "V" that read as a knee
+    # bending backward; the bones were right; skin weights could not fix it - the groin is low-poly). Rib height,
+    # the trunk leaning away (below), the knee lower: the hip folds under ~95 deg.
+    lk_hit = (0.04, hx - 0.10, hz - 0.22, 0.75)          # shin and instep at the ribs
+    lk_back = (0.28, 0.14, 0.42, 0.55)
     lf_lunge = (FL[0], FL[1] + 0.22, FL[2])             # the roundhouse lands a step forward: the finisher lunges off it
     out["ULTIMATE"] = dict(_recover=1.0, _hold=0, _settle=6, **{
         "lead_palm": "auto", "rear_palm": "auto",
@@ -4102,7 +4106,7 @@ def kairo_keys(moves, base, g, S):
         "shoulders": [(0, sh0), (3, sho(16), "io"), (a0, sho(20)), (b1 - 3, sho(18)), (b1, sho(-30)), (b2 - 3, sho(-14)), (b2, sho(-8)),
                       (b3 - 4, sho(-6)), (b3, sho(8)), (b3 + 3, sho(6)), (b4 - 3, sho(16)), (b4, sho(-34)), (b4 + 6, sho(-32)), (T - 3, sh0, "io")],
         "trunk": [(0, tr0), (3, lean(8), "io"), (a0, lean(10)), (b1, lean(12)), (b2 - 3, lean(4)), (b2, lean(-6)), (b2 + 3, lean(-4)),
-                  (b3 - 3, lean(2)), (b3, lean(-10, -8)), (b3 + 3, lean(-8, -6)), (b4 - 3, lean(6)), (b4, lean(16)), (b4 + 6, lean(15)), (T - 3, tr0, "io")],
+                  (b3 - 3, lean(-3, -12)), (b3, lean(-14, -32)), (b3 + 3, lean(-12, -27)), (b4 - 3, lean(6)), (b4, lean(16)), (b4 + 6, lean(15)), (T - 3, tr0, "io")],
         "curl": [(0, 0.0), (3, 6.0, "io"), (a0, 2.0), (b2, 10.0), (b3, -4.0), (b4, 6.0), (T - 3, 0.0, "io")],
         "rear_heel": [(0, 0.012), (a0, 0.02), (b1, 0.07), (b1 + 4, 0.04), (b4 - 3, 0.03), (b4, 0.09), (b4 + 6, 0.09), (T - 4, 0.012, "io")],
         "rear_toe": [(0, base["rear_toe"]), (b1, base["rear_toe"] - 10), (b1 + 5, base["rear_toe"] - 4), (b4, base["rear_toe"] - 12), (b4 + 6, base["rear_toe"] - 12), (T - 4, base["rear_toe"], "io")],
@@ -4128,7 +4132,7 @@ def kairo_keys(moves, base, g, S):
         "rear_hand_abs": [(0, R), (3, (R[0], R[1] - 0.04, R[2] - 0.02), "io"), (a0, (R[0] + 0.02, R[1] - 0.02, R[2] + 0.02)),
                           (b1 - 1, (cross[0], cross[1] - 0.14, cross[2] - 0.02)), (b1, (cross[0], cross[1] + 0.03, cross[2])), (b1 + 1, cross), (b1 + 3, cross),
                           (b2 - 3, (R[0] - 0.04, R[1] + 0.08, R[2] - 0.06)), (b2, (R[0] - 0.12, R[1] - 0.10, R[2] - 0.22)), (b2 + 3, (R[0] - 0.10, R[1] - 0.08, R[2] - 0.18)),
-                          (b3, (R[0] + 0.02, R[1] + 0.02, R[2])), (b4 - 3, (R[0] - 0.02, R[1] - 0.08, R[2] - 0.10)),
+                          (b3, (R[0] - 0.14, R[1] + 0.04, R[2] - 0.03)), (b3 + 4, (R[0] - 0.10, R[1] + 0.03, R[2] - 0.02)), (b4 - 3, (R[0] - 0.02, R[1] - 0.08, R[2] - 0.10)),
                           (b4 - 1, (final[0], final[1] - 0.16, final[2] - 0.02)), (b4, (final[0], final[1] + 0.03, final[2])), (b4 + 1, final), (b4 + 2, final),
                           (b4 + 10, (R[0], R[1] + 0.14, R[2] - 0.02), "io"), (T - 3, R, "io")],
         "rear_elbow": [(0, 0.1), (b1, 0.02), (b2, 0.4), (b4, 0.02), (b4 + 6, 0.02), (T - 3, 0.1)],

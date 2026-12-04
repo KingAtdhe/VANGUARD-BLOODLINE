@@ -3,6 +3,7 @@
 Branch: `arena-severed-line`, last work: D-173d (2026-12-03). Read `CLAUDE.md` first (it now has a standing rule: every animation
 change goes to the owner with a real-speed review video).
 
+## Latest (2026-12-04, D-174k/l): ultimate roundhouse re-keyed (rib height, leaning away: the groin skin fold read as a backward knee; knee_dir.gd); fire is now a baked fluid-sim flipbook (tools/vfx/gen_fire_flipbook.py -> fire_flipbook.png) on many CPUParticles3D flames (FireFX.fire_emitter): power-up column + body emitters through the whole ultimate, nothing at the face.
 ## Latest (2026-12-04, D-174j): power-up column is one continuous wall of rising fire (flame_wall.gdshader, generated flame_noise.png), body fire = the mesh overlay only during the ultimate (no separate cards); Origin Break finisher throws the opponent 4 m back through the air (MoveData finisher_push / finisher_air_frames).
 ## Latest (2026-12-04, D-174i): ultimate fire engulfs his body (body_fire.gdshader overlay on his mesh, face masked) from the ignite until the ultimate ends; translucent body/limb flame cards while engulfed (no white cores); column speed variety + heat haze. Research sources in DECISION_LOG D-174i.
 ## Latest (2026-12-04, D-174g/h): power-up fire column rebuilt (new flame_column.gdshader: blended, red-orange, behind his body; lights dimmed; torso burn smaller, limb fire bigger during the power-up; brighter floor cracks); head tucked to glare up (face 17 deg down), fists cocked ~18 deg.

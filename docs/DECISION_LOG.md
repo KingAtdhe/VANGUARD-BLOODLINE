@@ -4494,3 +4494,49 @@ with sound.
     picture under the normal follow camera).
 - Checked in the in-game recording: one continuous rising wall of fire behind him, fire on his body through
   the whole ultimate, the opponent thrown far and in frame, sound sync unchanged. Tests 224/224.
+
+## D-174k (2026-12-04): the ultimate's roundhouse no longer looks like a backward knee
+- Owner: "look at his leg when kicking, it's backward" (blow 4 of Origin Break).
+- Measured: the bones were right. On every kick frame the knee sits 2-30 cm above the hip-ankle line (new
+  `tools/godot/knee_dir.gd` also prints the bend side per frame). The hip folded 108-142 deg for a head-high
+  kick, and the skin under the raised thigh collapsed into a downward fold at the groin. On screen that is a
+  "V" that reads as a knee bending backwards.
+- Tried and reverted (no visible change):
+  - The hip skin blend radius 0.24 -> 0.15 m.
+  - A groin weight rule. The inner groin is already 88 % thigh-weighted; the mesh there is too sparse to bend
+    past ~90 deg with standard skinning.
+- Fix (animation only, KAIRO_ULTIMATE_ORIGIN_BREAK):
+  - The roundhouse lands at rib height instead of head height (lk_hit z hz-0.22, lk_mid hz-0.26).
+  - The trunk leans away from the target as he kicks (side lean -8 -> -32 deg).
+  - The chamber and retraction carry the knee lower (lk_ch z 0.58, lk_back 0.42).
+  - The rear guard hand moves out with the lean (its forearm clipped the chest by 1 cm).
+  - Hip at contact now 90-96 deg (was 108-119); the leg runs straight out from the hip, no fold.
+  - Build flags: no new ones. The checker still notes the neck turned 65 deg at f32 (he watches the target
+    while leaning away).
+
+## D-174l (2026-12-04): professional animated fire - a baked fluid-simulation flipbook on many flame particles
+- Owner: "the fire still does not look alive, it looks like an image/gif, it needs to be a professional
+  animation fire". Owner's choice: the simulated flipbook. D-173f had asked to stop using sprite cards; this is
+  not still cards but an animated simulation on moving particles.
+- `tools/vfx/gen_fire_flipbook.py`: a small 2D stable-fluids solver, baked to
+  `assets/vfx/fire/fire_flipbook.png` (64 frames of 128x256, 8x8 atlas).
+  - Physics: semi-Lagrangian advection, pressure projection, buoyancy from temperature, vorticity
+    confinement for the curling licks. A wandering, flickering fuel bed; faster cooling toward the top so
+    tongues tear off.
+  - Colour and alpha come from a blackbody-style ramp.
+  - The loop is seamless: the seam frames are cross-faded in premultiplied alpha.
+  - Imported VRAM-compressed (ETC2 on Android) with mipmaps.
+- `assets/vfx/fire/flame_flipbook.gdshader`: one flame particle.
+  - Camera-facing, plays the atlas with frame blending, a gentle lean.
+  - Colour and fade come from the particle; an optional push behind the body. Translucent, not additive.
+- `FireFX.fire_emitter`: CPUParticles3D flames. Each has its own start frame, flipbook speed, size, lean, rise
+  (accelerating like hot gas) and fade in/out, so the fire never repeats as one picture.
+  - Power-up column: replaces the D-174j shader wall. A bed of 30 big flames behind him plus 14 smaller, faster
+    ones licking higher.
+  - Ultimate body fire: emitters on hips, thighs, shins, feet, upper arms, forearms and fists (none on the
+    chest, neck or head). Body flames trail in world space; fist and foot flames ride with them.
+  - Face: an emitter under or beside the face stops; fist/foot flames hide at once there.
+  - The mesh fire stays as a dimmer heat glow (strength x0.55).
+  - When a fire goes out, its last flames burn out 2.2x faster.
+- Checked in the in-game recording: the column is many independent, curling flames; the body burns through all
+  five blows; the face is clear.

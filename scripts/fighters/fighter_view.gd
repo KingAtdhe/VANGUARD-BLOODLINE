@@ -435,6 +435,13 @@ func _near_face(bone: String) -> bool:
 var _aura_src: Node3D = null
 ## D-174i: the ultimate's whole-body fire (0..1), burning from the ignite until the ultimate is over.
 var _engulf_on: bool = false
+## D-174l: the ultimate's body flames - [bone, flames alive at once, flame height m, half the emitting length
+## along the bone m]; no chest, neck or head (nothing at the face)
+const ENGULF_BONES: Array = [["Hips", 10, 0.6, 0.06], ["LeftUpperLeg", 7, 0.5, 0.12], ["RightUpperLeg", 7, 0.5, 0.12],
+	["LeftLowerLeg", 6, 0.45, 0.12], ["RightLowerLeg", 6, 0.45, 0.12], ["LeftFoot", 4, 0.4, 0.04], ["RightFoot", 4, 0.4, 0.04],
+	["LeftUpperArm", 5, 0.4, 0.09], ["RightUpperArm", 5, 0.4, 0.09], ["LeftLowerArm", 6, 0.4, 0.09],
+	["RightLowerArm", 6, 0.4, 0.09], ["LeftHand", 4, 0.35, 0.03], ["RightHand", 4, 0.35, 0.03]]
+var _engulf_flames: Array[CPUParticles3D] = []
 var _engulf: float = 0.0
 var _body_fire_mat: ShaderMaterial = null
 
@@ -445,6 +452,23 @@ var _body_fire_mat: ShaderMaterial = null
 func set_engulf(on: bool) -> void:
 	if on and _body_fire_mat == null:
 		_body_fire_mat = FireFX.body_fire_material()
+	if on and _engulf_flames.is_empty() and skeleton != null:
+		for spec: Array in ENGULF_BONES:
+			var idx: int = skeleton.find_bone(spec[0])
+			if idx < 0:
+				continue
+			var att := BoneAttachment3D.new()
+			att.name = "Engulf_%s" % spec[0]
+			att.bone_name = spec[0]
+			skeleton.add_child(att)
+			var em: CPUParticles3D = FireFX.fire_emitter(int(spec[1] * 1.5), 0.5, spec[2], Vector3(0.06, spec[3], 0.06), 0.7)
+			em.position = Vector3(0.0, spec[3], 0.0)        # along the bone, which points along its +Y
+			# fists and feet move fast: their flames ride with them (in world space they were left behind on the
+			# floor as thin spikes); the rest trail a little, which reads as motion
+			em.local_coords = spec[0].ends_with("Foot") or spec[0].ends_with("Hand")
+			(em.mesh as QuadMesh).size = Vector2(spec[2] * 0.62, spec[2])
+			att.add_child(em)
+			_engulf_flames.append(em)
 	_engulf_on = on
 	# (D-174j: the body fire is the mesh overlay alone; its strength follows _engulf_on in _update_fire)
 
@@ -500,7 +524,26 @@ func _update_fire(s: FighterState, delta: float) -> void:
 	var limb_k: float = 1.6 if _engulf_on or (_aura_src != null and bool(_aura_src.get_meta("on", false))) else 1.0
 	_engulf = move_toward(_engulf, 1.0 if _engulf_on else 0.0, delta * (4.0 if _engulf_on else 2.0))
 	if _body_fire_mat != null:
-		_body_fire_mat.set_shader_parameter("strength", _engulf)
+		# D-174l: the mesh fire is now the heat glow under the flipbook flames (they carry the flames)
+		_body_fire_mat.set_shader_parameter("strength", _engulf * 0.55)
+	if not _engulf_flames.is_empty():
+		var face: Vector3 = Vector3.INF
+		var hi2: int = skeleton.find_bone("Head")
+		if hi2 >= 0:
+			face = (skeleton.global_transform * skeleton.get_bone_global_pose(hi2)).origin
+		for em: CPUParticles3D in _engulf_flames:
+			var on_: bool = _engulf_on
+			if on_ and face != Vector3.INF:
+				# a flame rises ~0.45 m: an emitter under or beside the face stays off (nothing at the face)
+				var d: Vector3 = em.global_position - face
+				if Vector2(d.x, d.z).length() < 0.4 and d.y > -0.8 and d.y < 0.3:
+					on_ = false
+			if em.emitting != on_:
+				em.emitting = on_
+			# flames riding a fist or foot (local) would stay at the face with it: they hide there at once
+			if em.local_coords:
+				var near: bool = _engulf_on and not on_
+				em.visible = not near
 		var hi: int = skeleton.find_bone("Head")
 		if hi >= 0:
 			# the face: a little in front of and above the head joint (which sits at the brow from the front)

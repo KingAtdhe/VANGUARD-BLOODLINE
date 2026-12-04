@@ -16,7 +16,9 @@ const SHADER: Shader = preload("res://assets/vfx/fire/flame_shader.gdshader")
 const COLUMN_SHADER: Shader = preload("res://assets/vfx/fire/flame_column.gdshader")
 const BODY_FIRE_SHADER: Shader = preload("res://assets/vfx/fire/body_fire.gdshader")
 const HAZE_SHADER: Shader = preload("res://assets/vfx/fire/heat_haze.gdshader")
-const WALL_SHADER: Shader = preload("res://assets/vfx/fire/flame_wall.gdshader")
+const FLIPBOOK_SHADER: Shader = preload("res://assets/vfx/fire/flame_flipbook.gdshader")
+## D-174l: 64 frames of a baked fluid-simulated flame (tools/vfx/gen_fire_flipbook.py)
+const FIRE_ATLAS: Texture2D = preload("res://assets/vfx/fire/fire_flipbook.png")
 const NOISE: Texture2D = preload("res://assets/vfx/fire/noise.png")
 ## D-174j: seamless, large soft blobs, full contrast (generated; the ring and the body fire)
 const FLAME_NOISE: Texture2D = preload("res://assets/vfx/fire/flame_noise.png")
@@ -26,6 +28,72 @@ static var _mat: ShaderMaterial = null
 static var _ember_mat: StandardMaterial3D = null
 static var _seed: float = 0.0
 static var _body_card_mat: ShaderMaterial = null
+static var _flip_mats: Dictionary = {}
+
+
+## D-174l: the flipbook flame material, `push` metres behind what it is attached to (shared per push).
+static func flipbook_material(push: float) -> ShaderMaterial:
+	var key: int = int(round(push * 100.0))
+	if not _flip_mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = FLIPBOOK_SHADER
+		m.set_shader_parameter("atlas", FIRE_ATLAS)
+		m.set_shader_parameter("depth_push", push)
+		_flip_mats[key] = m
+	return _flip_mats[key]
+
+
+## D-174l (owner: "it needs to be a professional animation fire"): a living fire = many flipbook flames, each
+## with its own start frame, speed, size, lean, rise and fade. [param size] = flame height (m; width half of
+## it); the flames are emitted in world space, so they trail and rise as the source moves. Off (emitting false).
+static func fire_emitter(amount: int, lifetime: float, size: float, extents: Vector3, speed: float,
+		push: float = 0.0) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "Flames"
+	var q := QuadMesh.new()
+	q.size = Vector2(size * 0.5, size)
+	q.center_offset = Vector3(0.0, size * 0.38, 0.0)       # the flame's base at the emission point
+	q.material = flipbook_material(push)
+	p.mesh = q
+	p.amount = amount
+	p.lifetime = lifetime
+	p.lifetime_randomness = 0.35
+	p.explosiveness = 0.0
+	p.randomness = 1.0
+	p.local_coords = false
+	p.emitting = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = extents
+	p.direction = Vector3.UP
+	p.spread = 12.0
+	p.initial_velocity_min = speed * 0.5
+	p.initial_velocity_max = speed
+	p.gravity = Vector3(0.0, speed * 0.6, 0.0)               # hot gas accelerates upward
+	p.damping_min = 0.2
+	p.damping_max = 0.6
+	p.angle_min = -40.0
+	p.angle_max = 40.0
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.25
+	var sc := Curve.new()                                    # grows as it catches, shrinks as it burns out
+	sc.add_point(Vector2(0.0, 0.45))
+	sc.add_point(Vector2(0.25, 1.0))
+	sc.add_point(Vector2(1.0, 0.55))
+	p.scale_amount_curve = sc
+	var g := Gradient.new()
+	g.set_offset(0, 0.0)
+	g.set_color(0, Color(1.0, 0.85, 0.7, 0.0))
+	g.add_point(0.12, Color(1.0, 1.0, 1.0, 1.0))
+	g.add_point(0.65, Color(1.0, 0.9, 0.85, 0.95))
+	g.set_offset(g.get_point_count() - 1, 1.0)
+	g.set_color(g.get_point_count() - 1, Color(0.75, 0.3, 0.2, 0.0))
+	p.color_ramp = g
+	p.anim_speed_min = 0.7                                   # loops of the flipbook over a life
+	p.anim_speed_max = 1.1
+	p.anim_offset_min = 0.0
+	p.anim_offset_max = 1.0
+	return p
 
 
 ## D-174i (research: translucent, not additive - additive washes the reds and oranges out to white): the flame
@@ -104,24 +172,17 @@ static func flame(height: float, width: float = -1.0) -> MeshInstance3D:
 static func aura() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Aura"
-	# D-174j (owner: "the flames look like separate images ... they should not be separate"): the column is ONE
-	# continuous wall of fire behind him (flame_wall.gdshader), its tongues rising up it - it replaces D-173h's
-	# ten flame cards
-	var wall := MeshInstance3D.new()
-	wall.name = "Wall"
-	var wq := QuadMesh.new()
-	wq.size = Vector2(2.3, 2.9)
-	wq.center_offset = Vector3(0.0, 1.4, 0.0)
-	wall.mesh = wq
-	var wm := ShaderMaterial.new()
-	wm.shader = WALL_SHADER
-	wm.set_shader_parameter("noise_tex", FLAME_NOISE)
-	wall.material_override = wm
-	wall.position = Vector3(0.0, -0.05, 0.3)          # centred on him (the aura node sits 0.3 m behind)
-	wall.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	wall.extra_cull_margin = 2.0
-	wall.set_instance_shader_parameter("strength", 0.0)
-	n.add_child(wall)
+	# D-174l (owner: "the fire still does not look alive ... it needs to be a professional animation fire"): the
+	# column is a bed of big simulated flipbook flames rising behind him (each its own frame, speed, size, lean
+	# and fade), replacing D-174j's single shader wall
+	var col: CPUParticles3D = fire_emitter(30, 1.0, 1.5, Vector3(0.55, 0.05, 0.25), 1.1, 0.45)
+	col.name = "Column"
+	col.position = Vector3(0.0, 0.0, 0.3)               # centred on him (the aura node sits 0.3 m behind)
+	n.add_child(col)
+	var crown: CPUParticles3D = fire_emitter(14, 0.8, 1.1, Vector3(0.4, 0.15, 0.2), 1.4, 0.5)
+	crown.name = "Crown"                                # smaller, faster flames licking higher
+	crown.position = Vector3(0.0, 0.7, 0.3)
+	n.add_child(crown)
 	# D-174i: a subtle heat haze behind the column (hot air wobbling the arena behind him)
 	var hz := MeshInstance3D.new()
 	hz.name = "Haze"
@@ -238,6 +299,9 @@ static func set_burning(source: Node, on: bool) -> void:
 	for c: Node in source.get_children():
 		if c is CPUParticles3D:
 			(c as CPUParticles3D).emitting = on
+			# D-174l: when a fire goes out its last flames burn out faster (they stayed on the floor behind
+			# him for over a second after the power-up)
+			(c as CPUParticles3D).speed_scale = 1.0 if on else 2.2
 
 
 ## The flame jumps up on an impact (decays over ~0.25 s).
