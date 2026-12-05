@@ -223,6 +223,117 @@ def ground_actions(rig, body, actions, airborne=None):
     print(f"[rigged] grounded on the mesh: largest correction {worst * 100:.1f} cm")
 
 
+# D-174p (owner: "a material pass on the fighters so the suit, leather and metal read differently" and "ambient
+# occlusion ... faked"): the supplied maps make him one material - metallic ~0.02 and roughness 0.32-0.52 all
+# over - and there is no occlusion. In the build (the source files and the mesh are not touched):
+# - an ambient-occlusion map is baked from his own mesh (Cycles, `ao_size` px, `ao_samples` samples, rays
+#   `ao_distance` m) and exported as the glTF occlusion map (the R channel of the metal/rough texture), so
+#   creases, the undersides of the armour and between the fingers are darker on every phone at no runtime cost;
+# - metallic and roughness are set by what the base colour shows, in texture space (his UV atlas is generated,
+#   so it cannot be painted by hand): saturated red = lacquered armour plates (glossy, a little metallic),
+#   neutral grey = buckles/hardware (metal), skin tones = skin, near-white = cloth wraps (matte), the dark rest
+#   = suit and leather (satin; the supplied roughness map's fine detail is kept on top).
+MATERIAL_PASS = {"kairo": {"ao_size": 2048, "ao_samples": 48, "ao_distance": 0.12,
+                           "armour": (0.32, 0.26), "metal": (0.85, 0.3), "skin": (0.0, 0.58), "cloth": (0.0, 0.82),
+                           "dark": (0.0, 0.46), "detail": 0.6}}
+
+
+def material_pass(body, mat, spec):
+    """Baked AO (glTF occlusion) + metallic/roughness by material class (MATERIAL_PASS)."""
+    from PIL import Image
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+
+    def src_image(socket_name):
+        stack = [l for l in bsdf.inputs[socket_name].links]
+        while stack:
+            l = stack.pop()
+            if l.from_node.type == "TEX_IMAGE":
+                return l.from_node
+            stack.extend(l2 for i in l.from_node.inputs for l2 in i.links)
+        return None
+    base_n, rough_n, metal_n = src_image("Base Color"), src_image("Roughness"), src_image("Metallic")
+    if base_n is None or rough_n is None:
+        print("[rigged] material pass: no base colour / roughness image, skipped")
+        return
+    size = spec["ao_size"]
+    # 1. AO bake on the mesh as built (rest pose)
+    scn = bpy.context.scene
+    scn.render.engine = "CYCLES"
+    scn.cycles.device = "CPU"
+    scn.cycles.samples = spec["ao_samples"]
+    scn.world = scn.world or bpy.data.worlds.new("World")
+    scn.world.light_settings.distance = spec["ao_distance"]
+    ao_img = bpy.data.images.new("ao_bake", size, size, alpha=False, float_buffer=False)
+    ao_node = nt.nodes.new("ShaderNodeTexImage")
+    ao_node.image = ao_img
+    for n in nt.nodes:
+        n.select = False
+    ao_node.select = True
+    nt.nodes.active = ao_node
+    for o in bpy.context.view_layer.objects:
+        o.select_set(False)
+    body.select_set(True)
+    bpy.context.view_layer.objects.active = body
+    import time
+    t0 = time.time()
+    bpy.ops.object.bake(type="AO", margin=8, use_clear=True)
+    ao = np.array(ao_img.pixels[:], dtype=np.float32).reshape(size, size, 4)[::-1, :, 0]   # image rows top-down
+    print(f"[rigged] material pass: AO baked {size}px in {time.time() - t0:.0f} s, mean {ao.mean():.2f}, p5 {np.percentile(ao, 5):.2f}")
+    # 2. material classes from the base colour (texture space)
+    def load(node, mode):
+        path = bpy.path.abspath(node.image.filepath)
+        return path, Image.open(path).convert(mode).resize((size, size), Image.LANCZOS)
+    _bp, bc = load(base_n, "RGB")
+    rgb = np.asarray(bc).astype(np.float32) / 255.0
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    sat = (mx - mn) / np.maximum(mx, 1e-4)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    red = (sat > 0.55) & (r > 0.28) & (r > g * 1.8) & (r > b * 1.8)
+    skin = (r > 0.35) & (r > g) & (g > b) & (sat > 0.22) & (sat < 0.62) & ~red
+    cloth = (mn > 0.62) & (sat < 0.18)
+    metal = (sat < 0.14) & (mx > 0.32) & (mx < 0.72) & ~cloth
+    rough_path, rgr = load(rough_n, "L")
+    src_r = np.asarray(rgr).astype(np.float32) / 255.0
+    detail = (src_r - float(np.median(src_r))) * spec["detail"]
+    met = np.zeros((size, size), np.float32)
+    rou = np.full((size, size), spec["dark"][1], np.float32)
+    for mask, key in ((red, "armour"), (metal, "metal"), (skin, "skin"), (cloth, "cloth")):
+        met[mask], rou[mask] = spec[key]
+    from PIL import ImageFilter
+    def soft(a):       # 1-2 px soft edges between classes (no hard seams in the shading)
+        return np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255.0
+    rou = np.clip(soft(rou) + detail, 0.05, 1.0)
+    met = soft(met)
+    print(f"[rigged] material pass: texels armour {red.mean():.1%}, metal {metal.mean():.1%}, skin {skin.mean():.1%}, "
+          f"cloth {cloth.mean():.1%}, dark {1 - (red | metal | skin | cloth).mean():.1%}")
+    Image.fromarray((rou * 255).astype(np.uint8)).save(rough_path)
+    rough_n.image.reload()
+    if metal_n is not None:
+        mp = bpy.path.abspath(metal_n.image.filepath)
+        Image.fromarray((met * 255).astype(np.uint8)).save(mp)
+        metal_n.image.reload()
+    # 3. the AO as the glTF occlusion map (exported into the R channel of the metal/rough texture)
+    ao_path = os.path.join(os.path.dirname(rough_path), os.path.basename(rough_path).replace("roughness", "occlusion"))
+    if ao_path == rough_path:
+        ao_path = rough_path[:-4] + "_occlusion.png"
+    Image.fromarray((np.clip(ao, 0, 1) * 255).astype(np.uint8)).save(ao_path)
+    nt.nodes.remove(ao_node)
+    bpy.data.images.remove(ao_img)
+    occ_n = nt.nodes.new("ShaderNodeTexImage")
+    occ_n.image = bpy.data.images.load(ao_path, check_existing=False)
+    occ_n.image.colorspace_settings.name = "Non-Color"
+    grp = bpy.data.node_groups.get("glTF Material Output")
+    if grp is None:
+        grp = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+        grp.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+    gn = nt.nodes.new("ShaderNodeGroup")
+    gn.node_tree = grp
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(occ_n.outputs["Color"], sep.inputs[0])
+    nt.links.new(sep.outputs[0], gn.inputs["Occlusion"])
+
+
 def clean_image(img, path, max_size=2048):
     """Writes a packed texture as a plain file Godot's decoders accept."""
     from PIL import Image
@@ -904,6 +1015,8 @@ def main():
     mat.name = f"{F}_Body"
     for p in body.data.polygons:
         p.use_smooth = True
+    if fid in MATERIAL_PASS:
+        material_pass(body, mat, MATERIAL_PASS[fid])
     if fid in MATTE_SOLES:
         matte_soles(body, mat, MATTE_SOLES[fid])
 

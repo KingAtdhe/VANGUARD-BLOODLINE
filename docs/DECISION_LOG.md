@@ -4622,3 +4622,79 @@ with sound.
     -32.6 dB in the combo.
   - Sync: the first punch's whoosh starts 5 frames before contact with its peak ~5 ms before it, the shout's
     peak ~30 ms before; blows 2-5 the same.
+
+## D-174p (2026-12-05): graphics pass - quality setting, lighting, fighter materials, baked AO
+- Owner approved the four proposals: a Low/Medium/High setting, an arena lighting pass, a fighter material pass,
+  faked ambient occlusion.
+- Found on the way, important for every earlier render:
+  - This machine's GPU-less Vulkan failed, so Godot fell back to OpenGL (the Compatibility renderer). Every
+    review render and video before this entry used Compatibility, not the Mobile renderer the phone uses.
+  - Now `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` runs the real "Vulkan - Forward Mobile" in software (log
+    line checked). All renders from here use it.
+- Quality setting: `scripts/app/graphics_quality.gd`, save key `graphics_quality` (default 1, Medium),
+  Settings > Audio & Video > Graphics quality.
+  - Low: no MSAA, bilinear, render scale 0.8, no shadows, no glow, fire particles x0.6.
+  - Medium: MSAA 2x, anisotropic 4x, 2048 soft-low shadows, glow.
+  - High: MSAA 4x, anisotropic 8x, 4096 soft-medium shadows, glow.
+  - Applied to the window at start (SceneRouter) and when changed, and to the arena's lights/environment, the
+    fighters and the fire at match start.
+  - The project-wide MSAA/anisotropic lines from D-174m were removed (one source of truth).
+  - `GRAPHICS_QUALITY=0|1|2` overrides it for renders.
+- Lighting:
+  - The directional shadow covered 40 m for a fight inside ~8 m: max distance 14 m (crisper shadows), two
+    splits on Medium/High.
+  - Fighter rim/edge lights x1.15 (Medium) / x1.3 (High).
+  - No new lights (the mobile renderer allows 8 per mesh).
+  - The arenas' colour grading (Environment adjustments + colour-correction ramp) was already in place and is
+    unchanged.
+- Materials and AO (`MATERIAL_PASS` in tools/blender/import_rigged.py, run by every build; the source textures
+  and the mesh are untouched):
+  - The supplied maps had metallic ~0.02 and roughness 0.32-0.52 everywhere, so one material, and no
+    occlusion.
+  - Now metallic/roughness are set per material class from the base colour, in texture space: armour 9 %
+    (glossy, slightly metallic), hardware 2 % (metal), skin 4 %, cloth wraps 1 % (matte), suit/leather 84 %
+    (satin, with the supplied roughness detail kept).
+  - An ambient-occlusion map is baked from his mesh (Cycles, 2048 px, 48 samples, 0.12 m rays, ~2.5 min per
+    build) and exported as the glTF occlusion map. That is the "faked AO": creases, under the armour and
+    between the fingers darker on every phone, at no runtime cost.
+  - A floor contact-shadow (decal) was tried and dropped: it did not show in the test renders.
+
+## D-174q (2026-12-05): batch 1 v6 - soft flame edges; hit flash whiteout in the Mobile renderer
+- Owner (v6, "nearly done"): done and kept as is - fire placement, sound levels, sound sync (all hits within
+  ~10 ms of contact), the ultimate, leg kick and axe kick animations.
+  - Last fix: close up, the flames showed sharp straight edges and triangles where the cards are cut off,
+    especially where they cross his arm/leg ("paper shards").
+  - Asked: no alpha clip, real alpha with a soft radial falloff, soft particles (0.15-0.3 m) where flames
+    touch the body, smaller and more cards with random rotation, a soft tapering ribbon for the kick trail.
+- Done:
+  - `flame_flipbook.gdshader`: blended alpha only (no scissor/clip), times a soft elliptical falloff that is
+    zero well inside the card. Soft particles: fades over 0.2 m toward the scene depth behind it (the body), so
+    a flame meeting his arm or leg melts into it instead of being sliced.
+  - `fire_flipbook.png` regenerated:
+    - Alpha rises slowly over the flame's cool edge (0 -> 0.5 only at T 0.45; it was 0.75 at T 0.25, a hard
+      cut-out silhouette).
+    - The outline is blurred ~2 px, and colours are kept red >= green >= blue.
+  - Limb flames 0.75x the height and ~1.6x the count (~100 per fighter on screen, under her 500 limit), full
+    random rotation.
+  - Trails:
+    - The fist card trail (D-174n) is removed. The fist/foot trail is the StrikeTrail ribbon, now set to fire
+      whenever the fighter burns (it fell back to the plain white smear during the ultimate).
+    - `flame_ribbon.gdshader`: soft falloff across the ribbon, the tail fading over its first 60 % (the mesh
+      also thins toward the old end), blended instead of added, the noise only thinning the flame.
+  - Ribbon pieces: the ribbon is drawn only between fast samples, so it breaks into pieces whose ends were
+    straight cuts - the remaining pale "shards" along the arms. Every piece now fades to nothing at an open end.
+  - Ribbon rebuilt after the 1080p check (rec12 close-up still showed a solid bar with saw-tooth notches and
+    pale wedges): each run of fast samples is one smooth Catmull-Rom strip whose samples share vertices (each
+    segment had its own side vector - the notches), never twists over, fades where the path doubles back,
+    thins and fades at both ends; a lone fast segment draws nothing. The ribbon shader's opacity now falls off
+    from the centre line all the way to the edge (it saturated to a flat bar before). Layer check tool:
+    tools/godot/fire_layers.gd (all / no ribbon / no flames).
+  - Face rule radius 0.22 -> 0.28 m: in rec12 the guard fist's flames still licked his cheek from the side
+    camera.
+  - Hit flash: in the real Mobile renderer the rim overlay turned the whole victim white for its 2 frames (the
+    overlay's NORMAL on his skinned mesh read edge-on everywhere; abs(dot) did not help). The rim is now
+    computed from the surface's real geometry (screen-space derivatives of the view-space position): a bright
+    rim with the body dark inside (D-173b: never a whiteout). Not visible before because every earlier render
+    used the Compatibility renderer (D-174p).
+  - Checked on close-up stills of the kick and the punching fist (Mobile renderer): no straight edges or
+    corners in the fire.

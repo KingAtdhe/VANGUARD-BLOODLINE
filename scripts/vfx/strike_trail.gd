@@ -89,34 +89,97 @@ func _rebuild() -> void:
 		return
 	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	var view: Vector3 = Vector3.BACK if cam == null else cam.global_transform.basis.z
+	# D-174q (owner, v6: "a ribbon/trail with soft edges that thins out toward the end, not separate jagged
+	# cards"): the ribbon is drawn only between fast samples, so it can break into runs. Each run is ONE smooth
+	# strip: a Catmull-Rom curve through the samples, every sample shares its two vertices with both neighbouring
+	# segments (each segment used to get its own side vector, which left saw-tooth notches where they met), and
+	# it fades to nothing and thins to a point at the old end and at any end that stops short of the limb.
 	var drawn: bool = false
-	for i: int in range(1, _points.size()):
+	var i: int = 1
+	while i < _points.size():
 		if _speeds[i] < MIN_SPEED:
+			i += 1
+			continue
+		var e: int = i
+		while e + 1 < _points.size() and _speeds[e + 1] >= MIN_SPEED:
+			e += 1
+		if e - (i - 1) < 2:                 # a lone fast segment is a shard, not a trail
+			i = e + 1
 			continue
 		if not drawn:
 			_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			drawn = true
-		var a: Vector3 = _points[i - 1]
-		var b: Vector3 = _points[i]
-		var along: Vector3 = (b - a).normalized()
-		var side: Vector3 = along.cross(view).normalized()
-		# thin and faint at the old end, wide and bright at the limb
-		var ta: float = 1.0 - clampf(_ages[i - 1] / LIFE, 0.0, 1.0)
-		var tb: float = 1.0 - clampf(_ages[i] / LIFE, 0.0, 1.0)
-		var wa: float = width * 0.5 * ta
-		var wb: float = width * 0.5 * tb
-		var ca := Color(color.r, color.g, color.b, 0.75 * ta)
-		var cb := Color(color.r, color.g, color.b, 0.75 * tb)
-		var v0: Vector3 = a - side * wa
-		var v1: Vector3 = a + side * wa
-		var v2: Vector3 = b - side * wb
-		var v3: Vector3 = b + side * wb
-		var ya: float = float(i - 1) / float(_points.size() - 1)
-		var yb: float = float(i) / float(_points.size() - 1)
-		for q: Array in [[v0, ca, Vector2(0, ya)], [v1, ca, Vector2(1, ya)], [v2, cb, Vector2(0, yb)],
-				[v1, ca, Vector2(1, ya)], [v3, cb, Vector2(1, yb)], [v2, cb, Vector2(0, yb)]]:
+		_strip(i - 1, e, view)
+		i = e + 1
+	if drawn:
+		_mesh.surface_end()
+
+
+const SUBDIV: int = 4
+
+
+## One run of samples [s, e] as a smooth strip (see _rebuild).
+func _strip(s: int, e: int, view: Vector3) -> void:
+	var pos: Array[Vector3] = []
+	var life: Array[float] = []       # 1 at the newest sample, 0 at the oldest age
+	var y: Array[float] = []          # 0 at the old end, 1 at the run's new end
+	var limb_end: bool = e == _points.size() - 1
+	var segs: int = e - s
+	for k: int in range(s, e):
+		var p0: Vector3 = _points[maxi(k - 1, s)]
+		var p1: Vector3 = _points[k]
+		var p2: Vector3 = _points[k + 1]
+		var p3: Vector3 = _points[mini(k + 2, e)]
+		var la: float = 1.0 - clampf(_ages[k] / LIFE, 0.0, 1.0)
+		var lb: float = 1.0 - clampf(_ages[k + 1] / LIFE, 0.0, 1.0)
+		for j: int in SUBDIV:
+			var t: float = float(j) / float(SUBDIV)
+			pos.append(_catmull(p0, p1, p2, p3, t))
+			life.append(lerpf(la, lb, t))
+			y.append((float(k - s) + t) / float(segs))
+	pos.append(_points[e])
+	life.append(1.0 - clampf(_ages[e] / LIFE, 0.0, 1.0))
+	y.append(1.0)
+	var n: int = pos.size()
+	var left: Array[Vector3] = []
+	var right: Array[Vector3] = []
+	var cols: Array[Color] = []
+	var prev_side: Vector3 = Vector3.ZERO
+	for k: int in n:
+		var along: Vector3 = (pos[mini(k + 1, n - 1)] - pos[maxi(k - 1, 0)])
+		var side: Vector3 = along.cross(view)
+		side = side.normalized() if side.length_squared() > 1e-10 else (prev_side if prev_side != Vector3.ZERO else Vector3.UP)
+		if prev_side != Vector3.ZERO and side.dot(prev_side) < 0.0:
+			side = -side                    # never let the ribbon twist over (a bow-tie corner)
+		prev_side = side
+		# where the path doubles back (a hairpin), the strip would fold into a corner: fade it out there
+		var d_in: Vector3 = pos[k] - pos[maxi(k - 1, 0)]
+		var d_out: Vector3 = pos[mini(k + 1, n - 1)] - pos[k]
+		var bend: float = 1.0
+		if d_in.length_squared() > 1e-10 and d_out.length_squared() > 1e-10:
+			bend = smoothstep(-0.1, 0.7, d_in.normalized().dot(d_out.normalized()))
+		# thin to a point at the old end; also at a new end that is not the limb
+		var shape: float = smoothstep(0.0, 0.5, y[k])
+		# the new end also fades (short at the limb, which covers it; longer where the run stops short of it),
+		# so no end of the ribbon is ever a straight cut
+		shape *= smoothstep(0.0, 0.12 if limb_end else 0.25, 1.0 - y[k])
+		var w: float = width * 0.5 * life[k] * (0.25 + 0.75 * shape)
+		left.append(pos[k] - side * w)
+		right.append(pos[k] + side * w)
+		cols.append(Color(color.r, color.g, color.b, 0.75 * life[k] * shape * bend))
+	for k: int in n - 1:
+		var ya: float = y[k]
+		var yb: float = y[k + 1]
+		for q: Array in [[left[k], cols[k], Vector2(0, ya)], [right[k], cols[k], Vector2(1, ya)],
+				[left[k + 1], cols[k + 1], Vector2(0, yb)], [right[k], cols[k], Vector2(1, ya)],
+				[right[k + 1], cols[k + 1], Vector2(1, yb)], [left[k + 1], cols[k + 1], Vector2(0, yb)]]:
 			_mesh.surface_set_color(q[1])
 			_mesh.surface_set_uv(q[2])
 			_mesh.surface_add_vertex(q[0])
-	if drawn:
-		_mesh.surface_end()
+
+
+static func _catmull(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
+	var t2: float = t * t
+	var t3: float = t2 * t
+	return 0.5 * ((2.0 * p1) + (p2 - p0) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+		+ (3.0 * p1 - p0 - 3.0 * p2 + p3) * t3)

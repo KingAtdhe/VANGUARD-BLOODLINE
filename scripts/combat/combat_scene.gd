@@ -94,6 +94,7 @@ func _ready() -> void:
 	for v: FighterView in _fighter_views:
 		v.set_fighter_lighting(arena_config.fighter_key_color, arena_config.fighter_key_energy,
 			arena_config.fighter_rim_color, arena_config.fighter_rim_energy)
+		v.apply_graphics_quality()          # D-174p: after the lights exist (rim strength, contact shadow)
 	director = MatchDirector.new(match_rules)
 	if setup != null:
 		director.opening_health = [setup.p1_opening_health, -1]
@@ -713,6 +714,10 @@ func _apply_player_settings() -> void:
 			_touch.show_without_touchscreen = false
 	_camera_rig.shake_scale = 0.3 if bool(SaveManager.setting("reduced_shake")) else 1.0
 	_camera_rig.cinematics_enabled = bool(SaveManager.setting("cinematics"))
+	# D-174p: graphics quality - the window's viewport, the arena's lights and environment, the fighters
+	GraphicsQuality.apply_viewport(get_viewport())
+	GraphicsQuality.apply_scene(self)
+	FireFX.particle_scale = GraphicsQuality.particle_scale()
 	_audio.volume = float(SaveManager.setting("sfx_volume"))
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.0001, float(SaveManager.setting("master_volume")))))
 	if arena_view is ArenaView:

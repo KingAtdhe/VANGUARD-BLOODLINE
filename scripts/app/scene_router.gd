@@ -11,6 +11,12 @@ var _transitioning: bool = false
 var _current_path: String = ""
 
 
+func _ready() -> void:
+	# D-174p: the graphics quality applies from the first screen on (menus included)
+	SaveManager.ensure_loaded()
+	GraphicsQuality.apply_viewport(get_tree().root)
+
+
 func current_path() -> String:
 	return _current_path
 

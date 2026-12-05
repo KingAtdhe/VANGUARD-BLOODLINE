@@ -40,6 +40,7 @@ static func defaults() -> Dictionary:
 			"cinematics": true,
 			"reduced_effects": false,
 			"ai_difficulty": 1,
+			"graphics_quality": 1,        # D-174p: 0 low, 1 medium, 2 high (GraphicsQuality)
 		},
 		"profile": {
 			"account_xp": 0,
@@ -75,6 +76,7 @@ const RANGES: Dictionary = {
 	"master_volume": [0.0, 1.0],
 	"sfx_volume": [0.0, 1.0],
 	"ai_difficulty": [0, 2],
+	"graphics_quality": [0, 2],
 	"story_cleared": [0, 6],
 }
 

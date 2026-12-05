@@ -29,6 +29,7 @@ func _build() -> void:
 	_toggle(mid, "reduced_shake", "Reduce screen shake")
 	_toggle(mid, "cinematics", "Ultimate cinematics")
 	_toggle(mid, "reduced_effects", "Reduce arena effects (battery)")
+	_choice(mid, "graphics_quality", "Graphics quality", GraphicsQuality.NAMES)
 	var right := _section(cols, "GAMEPLAY & DATA")
 	_choice(right, "ai_difficulty", "Versus CPU", SessionSettings.AI_DIFFICULTY_NAMES)
 	right.add_child(make_label("Progress is saved on this device automatically.", 26, UiTheme.MUTED))
@@ -95,7 +96,9 @@ func _choice(parent: Control, key: String, text: String, options: Array) -> void
 	o.item_selected.connect(func(i: int) -> void:
 		SaveManager.set_setting(key, i)
 		if key == "ai_difficulty":
-			SessionSettings.ai_difficulty = i)
+			SessionSettings.ai_difficulty = i
+		if key == "graphics_quality":
+			GraphicsQuality.apply_viewport(get_viewport(), i))
 	parent.add_child(o)
 	controls[key] = o
 

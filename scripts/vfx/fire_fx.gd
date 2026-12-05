@@ -28,6 +28,8 @@ static var _ember_mat: StandardMaterial3D = null
 static var _seed: float = 0.0
 static var _body_card_mat: ShaderMaterial = null
 static var _flip_mats: Dictionary = {}
+## D-174p: flames per emitter x this (GraphicsQuality: 0.6 on Low)
+static var particle_scale: float = 1.0
 
 
 ## D-174l: the flipbook flame material, `push` metres behind what it is attached to (shared per push).
@@ -54,7 +56,7 @@ static func fire_emitter(amount: int, lifetime: float, size: float, extents: Vec
 	q.center_offset = Vector3(0.0, size * 0.38, 0.0)       # the flame's base at the emission point
 	q.material = flipbook_material(push)
 	p.mesh = q
-	p.amount = amount
+	p.amount = maxi(2, int(round(amount * particle_scale)))
 	p.lifetime = lifetime
 	p.lifetime_randomness = 0.35
 	p.explosiveness = 0.0

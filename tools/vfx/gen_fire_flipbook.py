@@ -81,12 +81,14 @@ def step(u, v, T, t):
 
 
 RAMP = np.array([  # temperature -> (r, g, b, a); blackbody-style, deep red at the cool edge
+    # D-174q (owner, v6: "sharp straight edges ... like paper shards"): alpha rises slowly over the cool edge
+    # (it went 0 -> 0.75 by T 0.25, a hard cut-out silhouette); now 0.5 only at T 0.45
     (0.00, 0.10, 0.00, 0.00, 0.00),
-    (0.10, 0.35, 0.03, 0.00, 0.35),
-    (0.25, 0.70, 0.10, 0.01, 0.75),
-    (0.45, 0.95, 0.32, 0.03, 0.92),
-    (0.65, 1.00, 0.58, 0.12, 0.98),
-    (0.85, 1.00, 0.82, 0.40, 1.00),
+    (0.10, 0.35, 0.03, 0.00, 0.08),
+    (0.25, 0.70, 0.10, 0.01, 0.28),
+    (0.45, 0.95, 0.32, 0.03, 0.55),
+    (0.65, 1.00, 0.58, 0.12, 0.82),
+    (0.85, 1.00, 0.82, 0.40, 0.95),
     (1.00, 1.00, 0.95, 0.75, 1.00),
 ])
 
@@ -107,6 +109,8 @@ def to_frame(T):
     yy, xx = np.mgrid[0:OUT_H, 0:OUT_W]
     edge = np.clip(np.minimum.reduce([xx, OUT_W - 1 - xx, OUT_H - 1 - yy]) / 10.0, 0, 1)
     a[..., 3] *= edge
+    # D-174q: the outline blurred (~2 px at 128 px): no crisp silhouette corners even on small cards
+    a[..., 3] = gaussian_filter(a[..., 3], 2.0)
     return a
 
 
@@ -133,6 +137,11 @@ def main():
             loop.append(np.concatenate([pc / np.maximum(pa, 1e-4), pa], -1))
         else:
             loop.append(frames[i])
+    # D-174q: fire colours always run red >= green >= blue; the seam cross-fade's un-premultiply left a few faint
+    # grey-green pixels at the base
+    for f in loop:
+        f[..., 0] = np.maximum(f[..., 0], f[..., 1])
+        f[..., 2] = np.minimum(f[..., 2], f[..., 1] * 0.8)
     atlas = np.zeros((ROWS * OUT_H, COLS * OUT_W, 4))
     for i, f in enumerate(loop):
         r, c = divmod(i, COLS)

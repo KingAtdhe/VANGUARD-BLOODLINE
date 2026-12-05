@@ -24,7 +24,11 @@ const RIM_SHADER: String = """shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_back;
 uniform float strength = 1.0;
 void fragment() {
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
+	// D-174q: the rim from the surface's real geometry (screen-space derivatives of the view-space position): in
+	// the Mobile renderer the overlay's NORMAL on his skinned mesh read ~edge-on everywhere, so the rim was ~1
+	// over the whole body - a 2-frame full whiteout instead of a rim (D-173b: never a whiteout)
+	vec3 n = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)));
+	float rim = pow(1.0 - clamp(abs(dot(n, normalize(-VERTEX))), 0.0, 1.0), 2.5);
 	ALBEDO = vec3(1.0, 0.95, 0.85) * rim * strength;
 }
 """
@@ -197,6 +201,17 @@ const FIGHTER_LAYER: int = 1 << 1
 var _key_light: OmniLight3D = null
 var _rim_light: OmniLight3D = null
 var _edge_lights: Array[OmniLight3D] = []
+var _rim_base: float = 0.0
+
+
+## D-174p (GraphicsQuality): the rim and edge lights a little stronger on Medium/High, so the fighters separate
+## from the arena.
+func apply_graphics_quality(l: int = GraphicsQuality.level()) -> void:
+	if _rim_light != null:
+		_rim_light.light_energy = _rim_base * GraphicsQuality.rim_scale(l)
+		for e: OmniLight3D in _edge_lights:
+			e.light_energy = _rim_base * 1.1 * GraphicsQuality.rim_scale(l)
+
 
 
 ## Key + rim light that follow this fighter and light only fighters
@@ -236,6 +251,7 @@ func set_fighter_lighting(key_color: Color, key_energy: float, rim_color: Color,
 	_key_light.light_energy = key_energy
 	_rim_light.light_color = rim_color
 	_rim_light.light_energy = rim_energy
+	_rim_base = rim_energy
 	for e: OmniLight3D in _edge_lights:
 		e.light_color = rim_color.lerp(Color.WHITE, 0.5)
 		e.light_energy = rim_energy * 1.1
@@ -439,9 +455,11 @@ var _engulf_on: bool = false
 ## along the bone m]. D-174n (owner, batch 1 v5: "fire must be ON the limbs only: fists, forearms, shins, feet. Max
 ## flame height ~1/4 of his body height"): fists, forearms, shins and feet only, every flame riding its limb (local
 ## coordinates: nothing is left burning on the floor), heights 0.26-0.32 m (x up to 1.25 random = <= 0.4 m)
-const ENGULF_BONES: Array = [["LeftLowerArm", 9, 0.28, 0.1], ["RightLowerArm", 9, 0.28, 0.1],
-	["LeftHand", 12, 0.36, 0.03], ["RightHand", 12, 0.36, 0.03], ["LeftLowerLeg", 7, 0.28, 0.13],
-	["RightLowerLeg", 7, 0.28, 0.13], ["LeftFoot", 4, 0.26, 0.04], ["RightFoot", 4, 0.26, 0.04]]
+## D-174q (owner, v6: "make the cards smaller and use more of them ... so no single card's shape is
+## recognisable"): ~0.75x the height, ~1.6x the count (on screen still well under her 500-particle limit: ~100)
+const ENGULF_BONES: Array = [["LeftLowerArm", 14, 0.21, 0.1], ["RightLowerArm", 14, 0.21, 0.1],
+	["LeftHand", 18, 0.27, 0.03], ["RightHand", 18, 0.27, 0.03], ["LeftLowerLeg", 11, 0.21, 0.13],
+	["RightLowerLeg", 11, 0.21, 0.13], ["LeftFoot", 7, 0.2, 0.04], ["RightFoot", 7, 0.2, 0.04]]
 ## D-174n: the whole-mesh flame overlay (D-174i) put fire on his torso; off (the warm light still lights him)
 const BODY_FIRE_OVERLAY: bool = false
 var _engulf_flames: Array[CPUParticles3D] = []
@@ -471,16 +489,8 @@ func set_engulf(on: bool) -> void:
 			em.angle_min = -180.0                           # every flame its own turn: no two read as the same card
 			em.angle_max = 180.0
 			(em.mesh as QuadMesh).size = Vector2(spec[2] * 0.62, spec[2])
-			if spec[0].ends_with("Hand"):
-				# D-174n (owner: "the punching fist must clearly burn, with a flame trail on the swing"): a second
-				# emitter of small, short-lived flames left in world space - a trail behind the moving fist
-				var tr: CPUParticles3D = FireFX.fire_emitter(20, 0.25, 0.24, Vector3(0.04, 0.04, 0.04), 0.2)
-				tr.name = "Trail"
-				tr.angle_min = -180.0
-				tr.angle_max = 180.0
-				tr.position = Vector3(0.0, 0.05, 0.0)
-				att.add_child(tr)
-				_engulf_flames.append(tr)
+			# D-174q (owner, v6: "not separate jagged cards"): the fist/foot trail is the soft flame ribbon
+			# (StrikeTrail, set to fire while he burns), no card trail
 			att.add_child(em)
 			_engulf_flames.append(em)
 	_engulf_on = on
@@ -553,8 +563,9 @@ func _update_fire(s: FighterState, delta: float) -> void:
 				# nothing at the face: a flame (<= 0.4 m tall, rising) that would reach it is hidden - the emitter
 				# within 0.22 m sideways of the face and below or beside it. D-174n: the old 0.4 m radius hid the
 				# whole punching arm (a punch reaches ~0.5 m out) - the fists never burned on the punches
+				# D-174q: 0.28 m - at 0.22 the guard fist's flames still licked his cheek (rec12, side camera)
 				var d: Vector3 = em.global_position - face
-				if Vector2(d.x, d.z).length() < 0.22 and d.y > -0.5 and d.y < 0.15:
+				if Vector2(d.x, d.z).length() < 0.28 and d.y > -0.5 and d.y < 0.15:
 					on_ = false
 			# D-174n (owner: "the punching fist must clearly burn"): in the guard the fists sit at the chin, so their
 			# flames were switched off there and restarted from nothing on every punch (still tiny at contact).
@@ -652,7 +663,7 @@ func _update_trails(s: FighterState, step: float, delta: float) -> void:
 		if idx < 0:
 			continue
 		var reach: float = 0.07 if HAND_BONES.has(bone) else 0.12        # the fist / the ball of the foot, past the joint
-		trail.set_fire(_limb_fire.has(bone) and bool(_limb_fire[bone].get_meta("on", false)))
+		trail.set_fire(_engulf_on or (_limb_fire.has(bone) and bool(_limb_fire[bone].get_meta("on", false))))
 		var t: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(idx)
 		# in hit-stop (step 0) nothing is added and the trail fades by age
 		trail.feed(t * Vector3(0.0, reach, 0.0), delta, striking and step > 0.0)
