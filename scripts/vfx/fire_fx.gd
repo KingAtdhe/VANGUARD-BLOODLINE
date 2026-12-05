@@ -15,7 +15,6 @@ extends RefCounted
 const SHADER: Shader = preload("res://assets/vfx/fire/flame_shader.gdshader")
 const COLUMN_SHADER: Shader = preload("res://assets/vfx/fire/flame_column.gdshader")
 const BODY_FIRE_SHADER: Shader = preload("res://assets/vfx/fire/body_fire.gdshader")
-const HAZE_SHADER: Shader = preload("res://assets/vfx/fire/heat_haze.gdshader")
 const FLIPBOOK_SHADER: Shader = preload("res://assets/vfx/fire/flame_flipbook.gdshader")
 ## D-174l: 64 frames of a baked fluid-simulated flame (tools/vfx/gen_fire_flipbook.py)
 const FIRE_ATLAS: Texture2D = preload("res://assets/vfx/fire/fire_flipbook.png")
@@ -172,32 +171,9 @@ static func flame(height: float, width: float = -1.0) -> MeshInstance3D:
 static func aura() -> Node3D:
 	var n := Node3D.new()
 	n.name = "Aura"
-	# D-174l (owner: "the fire still does not look alive ... it needs to be a professional animation fire"): the
-	# column is a bed of big simulated flipbook flames rising behind him (each its own frame, speed, size, lean
-	# and fade), replacing D-174j's single shader wall
-	var col: CPUParticles3D = fire_emitter(30, 1.0, 1.5, Vector3(0.55, 0.05, 0.25), 1.1, 0.45)
-	col.name = "Column"
-	col.position = Vector3(0.0, 0.0, 0.3)               # centred on him (the aura node sits 0.3 m behind)
-	n.add_child(col)
-	var crown: CPUParticles3D = fire_emitter(14, 0.8, 1.1, Vector3(0.4, 0.15, 0.2), 1.4, 0.5)
-	crown.name = "Crown"                                # smaller, faster flames licking higher
-	crown.position = Vector3(0.0, 0.7, 0.3)
-	n.add_child(crown)
-	# D-174i: a subtle heat haze behind the column (hot air wobbling the arena behind him)
-	var hz := MeshInstance3D.new()
-	hz.name = "Haze"
-	var hq := QuadMesh.new()
-	hq.size = Vector2(2.4, 3.0)
-	hq.center_offset = Vector3(0.0, 1.4, 0.0)
-	hz.mesh = hq
-	var hm := ShaderMaterial.new()
-	hm.shader = HAZE_SHADER
-	hm.set_shader_parameter("noise_tex", NOISE)
-	hz.material_override = hm
-	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	hz.extra_cull_margin = 3.0
-	hz.set_instance_shader_parameter("strength", 0.0)
-	n.add_child(hz)
+	# D-174n (owner, batch 1 v5: "fire must be ON the limbs only ... nothing behind him"): no column, crown or heat
+	# haze any more (the haze was a screen-grab distortion, against her mobile rule 16); the aura keeps the floor
+	# cracks under him, a few rising embers and the warm light
 	var fl := MeshInstance3D.new()
 	fl.name = "FloorCracks"
 	var pm := PlaneMesh.new()

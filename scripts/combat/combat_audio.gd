@@ -27,6 +27,17 @@ const POWERUP_BOOM: float = 1.1
 ## Ticks after the super freeze starts when his fists ignite (CombatScene._powerup_bursts).
 const IGNITE_TICK: int = 10
 const WHOOSH_DB: float = -10.0
+## D-174o (owner, batch 1 v5 sound mix: "hits are buried, only ~5 dB louder than the fire/power-up/music bed;
+## target 12-15 dB above everything else"): the bed is pulled down, the hits, voices and whooshes stay.
+const FIRE_LOOP_DB: float = -16.0        # was -6: a background layer, not a main sound
+const POWERUP_DB: float = -6.0           # was 0; and it fades out when the combo starts (the freeze ends)
+const ULT_MUSIC_DUCK_DB: float = -8.0
+## D-174o: AUDIO_LOG=1 prints every sound started, with the render frame (to check sync against the contact frame)
+var _log: bool = OS.get_environment("AUDIO_LOG") != ""
+## D-174o: AUDIO_BED_ONLY=1 (measurement only) plays just the bed - music, crowd, fire loops, the power-up - to
+## measure the hits against it (tools/audio/mix_check.py)
+var _bed_only: bool = OS.get_environment("AUDIO_BED_ONLY") != ""
+var _powerup_player: AudioStreamPlayer = null
 const HEAVY_MOVES: Array[StringName] = [&"kairo_rift_break", &"kairo_rising_uppercut", &"kairo_heavy_punch",
 	&"kairo_origin_palm"]
 const KICK_MOVES: Array[StringName] = [&"kairo_kick", &"kairo_low_kick", &"kairo_leg_sweep", &"kairo_body_hook",
@@ -134,6 +145,8 @@ func has_sound(stem: String) -> bool:
 ## Plays a random variation of [param stem] on [param bus], [param from] seconds into it.
 func play(stem: StringName, bus: StringName = &"SFX", db: float = 0.0, from: float = 0.0, stream: AudioStream = null) -> void:
 	played.append(stem)
+	if _bed_only and stem != &"ultimate_powerup":
+		return
 	if _silent or (stream == null and not _files.has(String(stem))):
 		return
 	var p: AudioStreamPlayer = _free_player()
@@ -142,6 +155,11 @@ func play(stem: StringName, bus: StringName = &"SFX", db: float = 0.0, from: flo
 	p.pitch_scale = _rng.randf_range(0.98, 1.02) if bus == &"Voice" else _rng.randf_range(0.97, 1.03)
 	p.volume_db = db + (linear_to_db(maxf(0.001, volume)) if bus != &"Music" else 0.0)
 	p.play(maxf(0.0, from))
+	if _log:
+		print("AUDIO frame %d %s from %.3f peak %.3f db %.1f" % [Engine.get_frames_drawn(), String(stem), from,
+				float(p.stream.get_meta("peak", -1.0)), p.volume_db])
+	if stem == &"ultimate_powerup":
+		_powerup_player = p
 
 
 func _free_player() -> AudioStreamPlayer:
@@ -280,12 +298,22 @@ func _track_strikes(i: int, sim: CombatSimulation) -> void:
 		_strikes[i] = {}
 		return
 	var m: MoveData = f.move
-	var key: String = "%s:%d:%d" % [m.id, f.chain.size(), sim.tick - f.move_frame]
+	# D-174o: one strike = one move instance. The key used to include (tick - move_frame), which changes on every
+	# tick of a hit pause (the tick runs on, the move frame is frozen): each paused tick looked like a new strike
+	# and re-fired its whoosh and shout - 3-4 extra sounds per frame through every hit pause of the ultimate.
+	# Now a new strike starts only when the move or its chain changes, or its frame counter goes back.
+	var key: String = "%s:%d" % [m.id, f.chain.size()]
 	var st: Dictionary = _strikes[i]
-	if st.get("key", "") != key:
+	if st.get("key", "") != key or f.move_frame < int(st.get("frame", 0)):
 		st = {"key": key, "whoosh": {}, "shout": {}}
 		_strikes[i] = st
+	st["frame"] = f.move_frame
 	if sim.superfreeze_actor == i:
+		return
+	# D-174o: nothing is scheduled in a hit pause. Lead times are counted in move frames, which a pause does not
+	# advance: on every contact the NEXT blow's whoosh found itself "close enough" and started at once - a full
+	# whoosh on top of each hit of the ultimate, ~0.25 s early. After the pause the count is exact again.
+	if sim.hitstop_remaining > 0:
 		return
 	var cls: StringName = _class_of(m)
 	var wstem: StringName = &"fire_whoosh" if cls == &"fire" else StringName("whoosh_" + String(cls))
@@ -359,7 +387,7 @@ func _ultimate(sim: CombatSimulation) -> void:
 		if _freeze_seen != start:
 			_freeze_seen = start
 			# boom ~1.1 s into the file lands on the fists igniting
-			play(&"ultimate_powerup", &"SFX", 0.0, POWERUP_BOOM - float(IGNITE_TICK) / CombatConstants.TICK_RATE + float(el) / CombatConstants.TICK_RATE)
+			play(&"ultimate_powerup", &"SFX", POWERUP_DB, POWERUP_BOOM - float(IGNITE_TICK) / CombatConstants.TICK_RATE + float(el) / CombatConstants.TICK_RATE)
 		if el == IGNITE_TICK and sim.definitions[a].fighter_id == &"kairo":
 			play(&"kairo_yell_1", &"Voice")
 
@@ -376,11 +404,25 @@ func update_frame(sim: CombatSimulation, views: Array, delta: float) -> void:
 		var limbs: bool = (f.action == FighterState.Action.ATTACK and f.move != null
 				and (f.move.tags.has("fire_limbs") or f.move.tags.has("fire_hands"))) or sim.superfreeze_actor == i
 		var burning: bool = limbs or ((views[i] as FighterView).is_burning() if i < views.size() else false)
-		_fade_loop(_fire_loops[i], "fire_loop", burning, -6.0, delta)
+		_fade_loop(_fire_loops[i], "fire_loop", burning, FIRE_LOOP_DB, delta)
 	_fade_loop(_shot_loop, "fire_loop", not sim.projectiles.is_empty(), -14.0, delta)
 	# the whole ultimate: music down 8 dB
-	_music_duck = move_toward(_music_duck, -8.0 if ult else 0.0, delta * 40.0)
+	var duck_before: float = _music_duck
+	_music_duck = move_toward(_music_duck, ULT_MUSIC_DUCK_DB if ult else 0.0, delta * 40.0)
 	_music.volume_db = _music_duck
+	if _log and absf(duck_before - _music_duck) > 0.001 and (is_equal_approx(_music_duck, ULT_MUSIC_DUCK_DB) or is_zero_approx(_music_duck)):
+		print("AUDIO frame %d music %.1f dB (playing %s, player %.1f dB)" % [Engine.get_frames_drawn(), _music_duck,
+				str(_music.playing), _music.volume_db])
+	# D-174o: the power-up sound ends when the combo starts (it ran on under the blows): a fast fade once the
+	# super freeze is over
+	if _powerup_player != null and sim.superfreeze_actor < 0:
+		if _powerup_player.playing and _powerup_player.stream != null and _powerup_player.stream.resource_path.contains("powerup"):
+			_powerup_player.volume_db -= delta * 120.0
+			if _powerup_player.volume_db < -50.0:
+				_powerup_player.stop()
+				_powerup_player = null
+		else:
+			_powerup_player = null
 
 
 func _fade_loop(p: AudioStreamPlayer, stem: String, on: bool, db: float, delta: float) -> void:

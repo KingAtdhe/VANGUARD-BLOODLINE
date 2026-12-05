@@ -4575,3 +4575,50 @@ with sound.
   - No graphics-quality setting exists, so this applies to every phone. MSAA is cheap on tile-based mobile
     GPUs but not free.
   - The bigger graphics work is proposed to the owner, not started (CLAUDE.md: one bounded task at a time).
+
+## D-174n (2026-12-05): batch 1 v5 fire placement - fire on the limbs only
+- Owner (7/10, "texture is good now, keep the flame material"):
+  - The power-up column/wall behind and around him must go; fire ON the limbs only (fists, forearms, shins,
+    feet), max flame height ~1/4 of his body height, nothing behind him.
+  - No floor fire through the combo.
+  - The punching fist must clearly burn, with a trail on the swing.
+  - Volumetric flames, not flat cards.
+- Done:
+  - Aura: the column, the crown and the heat haze are removed (the haze was a screen-grab distortion, against her
+    mobile rule 16; `heat_haze.gdshader` deleted, nothing else referenced it). It keeps the floor cracks under
+    him (only during the power-up freeze), a few embers and the warm light.
+  - Limb flames (`FighterView.ENGULF_BONES`): forearms, fists, shins, feet only (hips, thighs, upper arms
+    removed). Heights 0.26-0.36 m (with the random scale <= ~0.45 m, a quarter of his height).
+  - Every limb flame rides its limb (local coordinates), so nothing is left burning on the floor. Each flame
+    has a random full turn (-180..180) and size, so no two read as the same card.
+  - Fists: 12 flames each plus a world-space trail of small short-lived flames behind the swing.
+  - Limb flames flare by up to 50 % on each impact (flare_fire).
+  - Face rule: flames keep burning and are only hidden when the emitter is within 0.22 m sideways of the face
+    and below or beside it. The old rule switched them off within 0.4 m, which hid the whole punching arm (a
+    punch reaches ~0.5 m out); the fists never burned on the punches, and restarted from nothing after the
+    guard.
+  - The whole-mesh flame overlay (D-174i) is off (`BODY_FIRE_OVERLAY`): it put fire on the torso.
+  - Not removed: the floor cracks under him during the power-up (not fire; from her original picture).
+
+## D-174o (2026-12-05): batch 1 v5 sound mix - the ultimate's hits stand out again
+- Owner: hits only ~5 dB above the fire/power-up/music bed (target 12-15). Levels asked: fire_loop -16 dB,
+  ultimate_powerup -6 dB and ending when the combo starts, music ducked -8 dB through the ultimate (check it
+  works). Also something sounded ~120 ms before the first punch's contact.
+- New `AUDIO_LOG=1` (prints every sound started with its render frame, and the music duck) and
+  `AUDIO_BED_ONLY=1` (plays only the bed) in combat_audio.gd. New `tools/audio/mix_check.py`.
+- Two bugs found in the log:
+  1. Through every hit pause the whoosh and the attack shout were re-triggered on every tick. The strike key
+     included (tick - move_frame), which changes every paused tick. That was 55 fire_whooshes for 5 blows. Now
+     a strike is one move instance (move + chain, or the frame counter going back).
+  2. The next blow's whoosh started on the previous blow's contact, a whole whoosh on top of each hit ~0.25 s
+     early: lead times are counted in move frames, which a hit pause does not advance. Now nothing is
+     scheduled during a hit pause.
+  - Both are covered by the new test `test_ultimate_sounds_fire_once_per_blow`, which loads the real files'
+    peaks; checked: it fails on the old code (55 whooshes; 4 on top of hits) and passes now.
+- Levels: fire_loop -6 -> -16 dB, ultimate_powerup 0 -> -6 dB with a fast fade once the super freeze ends,
+  music duck -8 dB (kept).
+- Measured (in-game recording against a bed-only recording of the same fight):
+  - Hits 22-26 dB above the bed (was ~2.5 dB counting the stray whooshes); bed -23 dB in the power-up,
+    -32.6 dB in the combo.
+  - Sync: the first punch's whoosh starts 5 frames before contact with its peak ~5 ms before it, the shout's
+    peak ~30 ms before; blows 2-5 the same.

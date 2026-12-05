@@ -302,3 +302,35 @@ func test_no_infinite_combo_with_specials_and_free_surge() -> Array[String]:
 	if worst < 4:
 		f.append("expected the 4-hit route to be found (max %d)" % worst)
 	return f
+
+
+## D-174o (owner: "hits are buried"; found in the audio log): through the ultimate's hit pauses the whoosh and
+## the attack shout were re-triggered on every paused tick. One whoosh per blow, at most one shout per blow.
+func test_ultimate_sounds_fire_once_per_blow() -> Array[String]:
+	var f: Array[String] = []
+	var sim := _sim(1.0, 100)
+	var audio := CombatAudio.new()
+	audio._index_files()          # the real files and their measured peaks (the lead times depend on them)
+	_step(sim, U)
+	audio.on_tick(sim)
+	var on_contact: int = 0
+	for _k: int in 260:
+		var hits_before: int = _events(sim, CombatEvent.Type.HIT, 0).size()
+		var played_before: int = audio.played.size()
+		_step(sim, 0, 0, 1)
+		audio.on_tick(sim)
+		if _events(sim, CombatEvent.Type.HIT, 0).size() > hits_before or sim.hitstop_remaining > 0:
+			for n: StringName in audio.played.slice(played_before):
+				if n == &"fire_whoosh":
+					on_contact += 1
+	if on_contact > 0:
+		f.append("%d whooshes started on a contact tick or inside a hit pause (on top of the hit)" % on_contact)
+	var whooshes: int = audio.played.filter(func(n: StringName) -> bool: return n == &"fire_whoosh").size()
+	var shouts: int = audio.played.filter(func(n: StringName) -> bool: return String(n).begins_with("kairo_attack") or n == &"kairo_yell_2").size()
+	var ult: MoveData = _def().move_for_id(&"kairo_origin_break")
+	if whooshes != ult.hit_count():
+		f.append("fire_whoosh played %d times for %d blows" % [whooshes, ult.hit_count()])
+	if shouts > ult.hit_count():
+		f.append("%d shouts for %d blows" % [shouts, ult.hit_count()])
+	audio.free()
+	return f

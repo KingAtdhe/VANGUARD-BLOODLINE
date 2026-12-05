@@ -435,13 +435,17 @@ func _near_face(bone: String) -> bool:
 var _aura_src: Node3D = null
 ## D-174i: the ultimate's whole-body fire (0..1), burning from the ignite until the ultimate is over.
 var _engulf_on: bool = false
-## D-174l: the ultimate's body flames - [bone, flames alive at once, flame height m, half the emitting length
-## along the bone m]; no chest, neck or head (nothing at the face)
-const ENGULF_BONES: Array = [["Hips", 10, 0.6, 0.06], ["LeftUpperLeg", 7, 0.5, 0.12], ["RightUpperLeg", 7, 0.5, 0.12],
-	["LeftLowerLeg", 6, 0.45, 0.12], ["RightLowerLeg", 6, 0.45, 0.12], ["LeftFoot", 4, 0.4, 0.04], ["RightFoot", 4, 0.4, 0.04],
-	["LeftUpperArm", 5, 0.4, 0.09], ["RightUpperArm", 5, 0.4, 0.09], ["LeftLowerArm", 6, 0.4, 0.09],
-	["RightLowerArm", 6, 0.4, 0.09], ["LeftHand", 4, 0.35, 0.03], ["RightHand", 4, 0.35, 0.03]]
+## D-174l/n: the ultimate's limb flames - [bone, flames alive at once, flame height m, half the emitting length
+## along the bone m]. D-174n (owner, batch 1 v5: "fire must be ON the limbs only: fists, forearms, shins, feet. Max
+## flame height ~1/4 of his body height"): fists, forearms, shins and feet only, every flame riding its limb (local
+## coordinates: nothing is left burning on the floor), heights 0.26-0.32 m (x up to 1.25 random = <= 0.4 m)
+const ENGULF_BONES: Array = [["LeftLowerArm", 9, 0.28, 0.1], ["RightLowerArm", 9, 0.28, 0.1],
+	["LeftHand", 12, 0.36, 0.03], ["RightHand", 12, 0.36, 0.03], ["LeftLowerLeg", 7, 0.28, 0.13],
+	["RightLowerLeg", 7, 0.28, 0.13], ["LeftFoot", 4, 0.26, 0.04], ["RightFoot", 4, 0.26, 0.04]]
+## D-174n: the whole-mesh flame overlay (D-174i) put fire on his torso; off (the warm light still lights him)
+const BODY_FIRE_OVERLAY: bool = false
 var _engulf_flames: Array[CPUParticles3D] = []
+var _engulf_flare: float = 0.0
 var _engulf: float = 0.0
 var _body_fire_mat: ShaderMaterial = null
 
@@ -450,7 +454,7 @@ var _body_fire_mat: ShaderMaterial = null
 ## done"): on = fire drawn on his whole mesh (not the face), his body and limb flame cards kept burning in the
 ## translucent red-orange material; off = it all burns out over ~0.5 s.
 func set_engulf(on: bool) -> void:
-	if on and _body_fire_mat == null:
+	if on and BODY_FIRE_OVERLAY and _body_fire_mat == null:
 		_body_fire_mat = FireFX.body_fire_material()
 	if on and _engulf_flames.is_empty() and skeleton != null:
 		for spec: Array in ENGULF_BONES:
@@ -461,12 +465,22 @@ func set_engulf(on: bool) -> void:
 			att.name = "Engulf_%s" % spec[0]
 			att.bone_name = spec[0]
 			skeleton.add_child(att)
-			var em: CPUParticles3D = FireFX.fire_emitter(int(spec[1] * 1.5), 0.5, spec[2], Vector3(0.06, spec[3], 0.06), 0.7)
+			var em: CPUParticles3D = FireFX.fire_emitter(spec[1], 0.45, spec[2], Vector3(0.05, spec[3], 0.05), 0.6)
 			em.position = Vector3(0.0, spec[3], 0.0)        # along the bone, which points along its +Y
-			# fists and feet move fast: their flames ride with them (in world space they were left behind on the
-			# floor as thin spikes); the rest trail a little, which reads as motion
-			em.local_coords = spec[0].ends_with("Foot") or spec[0].ends_with("Hand")
+			em.local_coords = true                          # rides the limb (D-174n: no flames left on the floor)
+			em.angle_min = -180.0                           # every flame its own turn: no two read as the same card
+			em.angle_max = 180.0
 			(em.mesh as QuadMesh).size = Vector2(spec[2] * 0.62, spec[2])
+			if spec[0].ends_with("Hand"):
+				# D-174n (owner: "the punching fist must clearly burn, with a flame trail on the swing"): a second
+				# emitter of small, short-lived flames left in world space - a trail behind the moving fist
+				var tr: CPUParticles3D = FireFX.fire_emitter(20, 0.25, 0.24, Vector3(0.04, 0.04, 0.04), 0.2)
+				tr.name = "Trail"
+				tr.angle_min = -180.0
+				tr.angle_max = 180.0
+				tr.position = Vector3(0.0, 0.05, 0.0)
+				att.add_child(tr)
+				_engulf_flames.append(tr)
 			att.add_child(em)
 			_engulf_flames.append(em)
 	_engulf_on = on
@@ -486,6 +500,7 @@ func set_aura(on: bool, behind: float = 0.0) -> void:
 
 ## D-173f: the limb fire flares up on an impact (timed with the hit pause).
 func flare_fire(amount: float = 1.0) -> void:
+	_engulf_flare = maxf(_engulf_flare, minf(1.0, amount))
 	for src: Node3D in _limb_fire.values():
 		FireFX.flare(src, amount)
 	for src: Node3D in _burn_fire:
@@ -526,6 +541,7 @@ func _update_fire(s: FighterState, delta: float) -> void:
 	if _body_fire_mat != null:
 		# D-174l: the mesh fire is now the heat glow under the flipbook flames (they carry the flames)
 		_body_fire_mat.set_shader_parameter("strength", _engulf * 0.55)
+	_engulf_flare = maxf(0.0, _engulf_flare - delta * 3.0)
 	if not _engulf_flames.is_empty():
 		var face: Vector3 = Vector3.INF
 		var hi2: int = skeleton.find_bone("Head")
@@ -534,18 +550,24 @@ func _update_fire(s: FighterState, delta: float) -> void:
 		for em: CPUParticles3D in _engulf_flames:
 			var on_: bool = _engulf_on
 			if on_ and face != Vector3.INF:
-				# a flame rises ~0.45 m: an emitter under or beside the face stays off (nothing at the face)
+				# nothing at the face: a flame (<= 0.4 m tall, rising) that would reach it is hidden - the emitter
+				# within 0.22 m sideways of the face and below or beside it. D-174n: the old 0.4 m radius hid the
+				# whole punching arm (a punch reaches ~0.5 m out) - the fists never burned on the punches
 				var d: Vector3 = em.global_position - face
-				if Vector2(d.x, d.z).length() < 0.4 and d.y > -0.8 and d.y < 0.3:
+				if Vector2(d.x, d.z).length() < 0.22 and d.y > -0.5 and d.y < 0.15:
 					on_ = false
-			if em.emitting != on_:
-				em.emitting = on_
-			# flames riding a fist or foot (local) would stay at the face with it: they hide there at once
-			if em.local_coords:
-				var near: bool = _engulf_on and not on_
-				em.visible = not near
+			# D-174n (owner: "the punching fist must clearly burn"): in the guard the fists sit at the chin, so their
+			# flames were switched off there and restarted from nothing on every punch (still tiny at contact).
+			# Now every limb keeps burning while engulfed and is only HIDDEN at the face: it shows at full size
+			# the moment it leaves. Nothing burns at the face either way.
+			var near: bool = _engulf_on and not on_
+			if em.emitting != _engulf_on:
+				em.emitting = _engulf_on
+			em.visible = not near
+			# on an impact the limb flames flare up (decays with the hit pause)
+			em.scale = Vector3.ONE * (1.0 + 0.5 * _engulf_flare)
 		var hi: int = skeleton.find_bone("Head")
-		if hi >= 0:
+		if hi >= 0 and _body_fire_mat != null:
 			# the face: a little in front of and above the head joint (which sits at the brow from the front)
 			var ht: Transform3D = skeleton.global_transform * skeleton.get_bone_global_pose(hi)
 			_body_fire_mat.set_shader_parameter("head_pos", ht.origin + Vector3(0.0, 0.03, 0.0))
