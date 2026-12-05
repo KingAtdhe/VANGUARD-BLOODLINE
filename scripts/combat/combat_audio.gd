@@ -39,7 +39,7 @@ var _log: bool = OS.get_environment("AUDIO_LOG") != ""
 var _bed_only: bool = OS.get_environment("AUDIO_BED_ONLY") != ""
 var _powerup_player: AudioStreamPlayer = null
 ## D-174t: a strike's whoosh and shout start only this long before their peak
-const PREROLL_S: float = 0.03
+const PREROLL_S: float = 0.0             # D-174u: none - each starts at its peak, on the contact tick
 ## D-174r: the power-up sound fades out over this many seconds, starting this many ticks before the freeze ends
 const POWERUP_FADE_S: float = 0.15
 const POWERUP_FADE_LEAD: int = 2
@@ -318,20 +318,24 @@ func _track_strikes(i: int, sim: CombatSimulation) -> void:
 	# D-174o: nothing is scheduled in a hit pause. Lead times are counted in move frames, which a pause does not
 	# advance: on every contact the NEXT blow's whoosh found itself "close enough" and started at once - a full
 	# whoosh on top of each hit of the ultimate, ~0.25 s early. After the pause the count is exact again.
-	if sim.hitstop_remaining > 0:
-		return
+	var paused: bool = sim.hitstop_remaining > 0
 	var cls: StringName = _class_of(m)
 	var wstem: StringName = &"fire_whoosh" if cls == &"fire" else StringName("whoosh_" + String(cls))
 	for k: int in m.hit_count():
 		var contact: int = m.startup_frames + k * maxi(1, m.rehit_interval)
+		if paused and contact != f.move_frame:
+			continue                                        # D-174u: in a pause only the blow landing now may start
 		# D-174t (owner, batch 2: "something loud plays ~0.1 s before contact ... the hit must be the first loud
 		# sound; whoosh/voice must peak at contact, not before"): the whoosh peaks ON the contact and the shout
 		# 20 ms after it, and each file is started only PREROLL_S before its peak (the rise of a whoosh is
 		# ~60-100 ms of rising air that read as an early sound). Measured before: -14..-10 dB from 0.1 s ahead
+		# D-174u (owner, batch 2 v2: on the rising kick "something starts ~50 ms before contact - make the hit the first
+		# audible sound"): with a 30 ms pre-roll and the 16.7 ms tick the whoosh still began up to ~50 ms early. Now the
+		# whoosh and the shout both start on the contact tick from their peak: nothing is heard before the hit
 		_schedule(st["whoosh"], k, wstem, &"SFX", WHOOSH_DB, contact, f.move_frame, 0.0, PREROLL_S)
 		var shout: StringName = _shout_stem(i, m, k, sim)
 		if shout != &"":
-			_schedule(st["shout"], k, shout, &"Voice", 0.0, contact, f.move_frame, -0.02, PREROLL_S)
+			_schedule(st["shout"], k, shout, &"Voice", 0.0, contact, f.move_frame, 0.0, PREROLL_S)
 
 
 ## Picks the variation once (on the move's frame 2 at the latest), then starts it on the tick that puts its peak

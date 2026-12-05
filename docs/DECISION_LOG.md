@@ -4789,3 +4789,23 @@ lower and more loaded wind-up with a full-body drive, projectile 1.5x with a bri
   the arms may turn 90 deg/frame through the three-frame drive (the limiter still swung a hand to his face).
   Projectile 1.5x with a brighter heart; the trail flames ride with the ball (local) and are gone in 0.15 s -
   nothing is left standing in the air.
+
+## D-174u (2026-12-05): batch 2 v3 - uppercut and rising kick re-animated so the change shows in play
+
+Owner (batch 2 v2): haze and fireball done; "the uppercut and rising kick animations are frame-for-frame the same
+as the previous video ... compare with the previous video before sending". Checked: the new .glb WAS in the game
+(an in-game probe, FighterView FOOT_PROBE=1, printed the clip's real heights), but the changes did not read at
+game speed:
+- Uppercut: in play the 13-frame hit pause froze him on f9 with both feet still on the floor, then the whole hop
+  lasted ~8 frames. Now the take-off is BEFORE the contact: dip to f5 (hips 25 cm down), explosive rise, feet off
+  the floor from f6, at the contact (and through the whole hit pause) both feet 18-21 cm up and the fist at head
+  height (1.67 m, head 1.68 m) rising; peak f12-f15 with the feet 35-38 cm up and the fist overhead (2.09 m);
+  landing f18 into a knee bend. Foot lock released f6-f19.
+- Rising kick: hips from 0.59 m (crouch) to 0.98 m at the contact (9 cm above standing), on the ball of the
+  standing foot, trunk 22 deg back. Hit pause 7 -> 4 frames (both fighters freeze equally: frame advantage
+  unchanged) so the leg is out ~7 frames in play, then snaps back to the chamber. Pushback 0.30 -> 0.55 m (a
+  balance change: more space after the hit; the foot lock turns it into a stagger step) and the victim's whole
+  body tips back 13 deg from the feet right after the pause (FighterView recoil, presentation only) on top of the
+  heavy reaction.
+- Strike sounds: whoosh and shout now start on the contact tick from their peak (a 30 ms pre-roll plus the
+  16.7 ms tick still let the kick's whoosh begin ~50 ms early); they may start during the hit pause on that tick.

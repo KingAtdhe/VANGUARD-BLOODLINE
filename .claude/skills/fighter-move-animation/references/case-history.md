@@ -247,3 +247,8 @@ and in the arena camera.
   (FootLockModifier3D) held them down. A move whose clip hops needs `clip_air_frames` in its MoveData. And
   `_recover`/automatic `_hold` stretch the recovery: an extended leg keyed to come back on f12 stood out until f15
   ("held ~0.2 s looks stiff") - set `_hold=0, _recover=1.0` when the way back is keyed frame by frame.
+- D-174u ("frame-for-frame the same as the previous video"): the build WAS in the game, but the hit pause froze
+  the uppercut on its contact frame with the feet still down, and the hop afterwards lasted 8 frames - invisible
+  at game speed. Whatever must read has to be true ON the contact frame (it is held for the whole hit pause).
+  Prove a change reached the game with an in-game probe (`FOOT_PROBE=1`) and a before/after frame grid from the
+  two videos, not only the Blender log.

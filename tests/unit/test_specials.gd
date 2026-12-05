@@ -319,12 +319,15 @@ func test_ultimate_sounds_fire_once_per_blow() -> Array[String]:
 		var played_before: int = audio.played.size()
 		_step(sim, 0, 0, 1)
 		audio.on_tick(sim)
-		if _events(sim, CombatEvent.Type.HIT, 0).size() > hits_before or sim.hitstop_remaining > 0:
+		# D-174u (owner: "whoosh/voice must peak at contact, not before"): a blow's whoosh now starts ON its contact
+		# tick; what must never happen is a whoosh started later inside the pause (the D-174o re-trigger bug)
+		var contact_tick: bool = _events(sim, CombatEvent.Type.HIT, 0).size() > hits_before
+		if sim.hitstop_remaining > 0 and not contact_tick:
 			for n: StringName in audio.played.slice(played_before):
 				if n == &"fire_whoosh":
 					on_contact += 1
 	if on_contact > 0:
-		f.append("%d whooshes started on a contact tick or inside a hit pause (on top of the hit)" % on_contact)
+		f.append("%d whooshes started inside a hit pause after its contact tick" % on_contact)
 	var whooshes: int = audio.played.filter(func(n: StringName) -> bool: return n == &"fire_whoosh").size()
 	var shouts: int = audio.played.filter(func(n: StringName) -> bool: return String(n).begins_with("kairo_attack") or n == &"kairo_yell_2").size()
 	var ult: MoveData = _def().move_for_id(&"kairo_origin_break")

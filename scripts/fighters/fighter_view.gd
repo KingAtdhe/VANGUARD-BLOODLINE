@@ -60,6 +60,7 @@ var _fist_rest: Vector3
 ## Made the first time they are needed.
 var _limb_fire: Dictionary = {}       # bone name -> fire source
 var _trails: Dictionary = {}          # bone name -> StrikeTrail (D-141)
+var _probe: bool = OS.get_environment("FOOT_PROBE") != ""   # tools: print feet/hips heights during attacks
 var _foot_lock: FootLockModifier3D = null    # D-145: planted feet stay put in the world
 var _hit_react: HitReactModifier3D = null    # D-145: the struck part snaps away on the impact frame
 var _burn_fire: Array[Node3D] = []
@@ -71,6 +72,13 @@ const LAND_HIPS_Y: float = 0.36
 var _land_watch: float = 0.0
 ## Held in a throw: lean toward the thrower (0..1 eased) and its size in degrees.
 var _held_lean: float = 0.0
+## D-174u (owner, batch 2 v2: the rising kick's victim "head and upper body snap back plus one stagger step"): a hit
+## with MoveData.heavy_reaction also tips the whole body back from the feet (RECOIL_DEG, snapping in over the first
+## frames and easing out over RECOIL_S) on top of the heavy reaction clip; the bigger pushback makes the feet step.
+var _recoil: float = 0.0
+var _recoil_combo: int = -1
+const RECOIL_DEG: float = 13.0
+const RECOIL_S: float = 0.4
 const HELD_LEAN_DEG: float = 15.0
 var _land_strength: float = 1.0
 var _landing: Vector3 = Vector3.INF
@@ -299,6 +307,12 @@ func sync(previous: FighterState, current: FighterState, alpha: float,
 		# thrower, tipping from the feet, eased in and out.
 		_held_lean = move_toward(_held_lean, 1.0 if current.held_by >= 0 else 0.0, delta * 7.0)
 		var tip: float = -float(current.facing) * deg_to_rad(HELD_LEAN_DEG) * ease(_held_lean, -1.6)
+		if current.action == FighterState.Action.HITSTUN and current.heavy_reaction and current.combo_hits != _recoil_combo:
+			_recoil = 1.0
+		_recoil_combo = current.combo_hits if current.action == FighterState.Action.HITSTUN else -1
+		if not frozen:
+			_recoil = maxf(0.0, _recoil - delta / RECOIL_S)
+		tip += float(current.facing) * deg_to_rad(RECOIL_DEG) * sin(minf(1.0, (1.0 - _recoil) * 5.0) * PI * 0.5) * _recoil
 		var sc: Vector3 = _model_root.scale
 		_model_root.basis = (Basis(Vector3.BACK, tip) * yaw_basis).scaled(sc) if not is_zero_approx(tip) else yaw_basis.scaled(sc)
 		if animator != null:
@@ -314,6 +328,19 @@ func sync(previous: FighterState, current: FighterState, alpha: float,
 	_update_trails(current, delta if not frozen else 0.0, delta)
 	_update_foot_lock(current)
 	_update_landing(delta)
+	if _probe and skeleton != null and current.action == FighterState.Action.ATTACK and current.move != null:
+		var lf: int = skeleton.find_bone("LeftFoot")
+		var rf: int = skeleton.find_bone("RightFoot")
+		var hp: int = skeleton.find_bone("Hips")
+		var rh: int = skeleton.find_bone("RightHand")
+		var hd: int = skeleton.find_bone("Head")
+		print("PROBE hand %.2f,%.2f head %.2f" % [(skeleton.global_transform * skeleton.get_bone_global_pose(rh)).origin.x,
+			(skeleton.global_transform * skeleton.get_bone_global_pose(rh)).origin.y, (skeleton.global_transform * skeleton.get_bone_global_pose(hd)).origin.y])
+		print("PROBE %s f%d L %.3f R %.3f hips %.3f lock %s root_y %.3f" % [current.move.id, current.move_frame,
+			(skeleton.global_transform * skeleton.get_bone_global_pose(lf)).origin.y,
+			(skeleton.global_transform * skeleton.get_bone_global_pose(rf)).origin.y,
+			(skeleton.global_transform * skeleton.get_bone_global_pose(hp)).origin.y,
+			str(_foot_lock.lock_enabled if _foot_lock != null else false), global_position.y])
 
 
 func flash() -> void:
