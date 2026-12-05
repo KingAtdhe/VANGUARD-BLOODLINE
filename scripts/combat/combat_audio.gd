@@ -38,6 +38,9 @@ var _log: bool = OS.get_environment("AUDIO_LOG") != ""
 ## measure the hits against it (tools/audio/mix_check.py)
 var _bed_only: bool = OS.get_environment("AUDIO_BED_ONLY") != ""
 var _powerup_player: AudioStreamPlayer = null
+## D-174r: the power-up sound fades out over this many seconds, starting this many ticks before the freeze ends
+const POWERUP_FADE_S: float = 0.15
+const POWERUP_FADE_LEAD: int = 2
 const HEAVY_MOVES: Array[StringName] = [&"kairo_rift_break", &"kairo_rising_uppercut", &"kairo_heavy_punch",
 	&"kairo_origin_palm"]
 const KICK_MOVES: Array[StringName] = [&"kairo_kick", &"kairo_low_kick", &"kairo_leg_sweep", &"kairo_body_hook",
@@ -415,9 +418,13 @@ func update_frame(sim: CombatSimulation, views: Array, delta: float) -> void:
 				str(_music.playing), _music.volume_db])
 	# D-174o: the power-up sound ends when the combo starts (it ran on under the blows): a fast fade once the
 	# super freeze is over
-	if _powerup_player != null and sim.superfreeze_actor < 0:
+	# D-174r (owner, v7: "just before the first ultimate punch the power-up/fire sound is still loud, the first
+	# hit only stands ~6 dB above it"): the fade starts POWERUP_FADE_LEAD ticks before the freeze ends and takes
+	# POWERUP_FADE_S, so the power-up is gone by the first blow's contact (7 ticks after the freeze); it used to
+	# start at the freeze's end and take ~0.37 s
+	if _powerup_player != null and (sim.superfreeze_actor < 0 or sim.superfreeze_left <= POWERUP_FADE_LEAD):
 		if _powerup_player.playing and _powerup_player.stream != null and _powerup_player.stream.resource_path.contains("powerup"):
-			_powerup_player.volume_db -= delta * 120.0
+			_powerup_player.volume_db -= delta * (50.0 + POWERUP_DB) / POWERUP_FADE_S
 			if _powerup_player.volume_db < -50.0:
 				_powerup_player.stop()
 				_powerup_player = null

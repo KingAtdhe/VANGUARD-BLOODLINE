@@ -36,7 +36,7 @@ func sync_projectiles(projectiles: Array[ProjectileState], alpha: float) -> void
 		var core: Node3D = (_shots[id] as Node3D).get_node_or_null("Fireball")
 		if core != null:
 			var k: float = 1.0 + 0.07 * sin(Time.get_ticks_msec() * 0.031) + 0.04 * sin(Time.get_ticks_msec() * 0.077)
-			core.scale = Vector3(k, k, 1.0)
+			core.scale = Vector3(k, k, 1.0)   # (the heart; D-174s)
 
 
 ## A gone projectile: a fireball's trail and sparks are left to burn out
@@ -185,18 +185,35 @@ func _make_fireball(p: ProjectileState) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Fireball%d" % p.id
 	var size: Vector2 = p.move.hitbox_size
-	# D-173f: the ball is shader fire - flames pointing their tips back along the flight (rolled 90 deg),
-	# a few embers left behind; no cards, no particle flames
-	var ball := Node3D.new()
-	ball.name = "Fireball"
-	root.add_child(ball)
-	var back: float = -float(p.direction)
-	for k: int in 4:
-		var fl: MeshInstance3D = FireFX.flame(size.y * (1.5 - 0.22 * k), size.y * (0.95 - 0.1 * k))
-		fl.set_instance_shader_parameter("roll", back * PI * 0.5)
-		fl.set_instance_shader_parameter("strength", 1.15 - 0.1 * k)
-		fl.position = Vector3(-back * size.y * 0.15, (k - 1.5) * size.y * 0.06, 0.01 * k)
-		ball.add_child(fl)
+	# D-174s (batch 2 redo, in-game close-up): the D-173f ball was four shader flame quads rolled 90 deg - in the
+	# Mobile renderer a flat white blob whose quad base showed as a hard straight edge at the front. Now it is the
+	# same simulated-flipbook flame particles as his approved limb fire (FireFX.fire_emitter: soft radial edges,
+	# soft particles): a dense core that rides with the ball, and a world-space emitter whose flames are left
+	# behind as it flies - the trail - each rising and burning out. Under 50 particles.
+	var heart := MeshInstance3D.new()
+	heart.name = "Fireball"                       # pulses in sync_projectiles
+	var hq := QuadMesh.new()
+	hq.size = Vector2(size.y * 1.6, size.y * 1.6)
+	heart.mesh = hq
+	var hm := ShaderMaterial.new()
+	hm.shader = preload("res://assets/vfx/fire/fire_core.gdshader")
+	hm.set_shader_parameter("noise_tex", FireFX.NOISE)
+	heart.material_override = hm
+	heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(heart)
+	var core: CPUParticles3D = FireFX.fire_emitter(28, 0.3, size.y * 2.2, Vector3(size.y * 0.22, size.y * 0.14, 0.06), 0.3)
+	core.name = "Core"
+	core.local_coords = true
+	core.angle_min = -180.0                       # every flame its own turn (as the limb fire, D-174q)
+	core.angle_max = 180.0
+	root.add_child(core)
+	var trail: CPUParticles3D = FireFX.fire_emitter(18, 0.35, size.y * 0.95, Vector3(size.y * 0.18, size.y * 0.14, 0.06), 1.4)
+	trail.name = "Trail"
+	trail.direction = Vector3(-float(p.direction), 0.4, 0.0)   # flung back off the ball, then rising
+	trail.spread = 25.0
+	trail.angle_min = -60.0
+	trail.angle_max = 60.0
+	root.add_child(trail)
 	var sparks: CPUParticles3D = FireFX.embers(10, 0.5, size.y * 0.25, 0.8)
 	root.add_child(sparks)
 	var glow := OmniLight3D.new()

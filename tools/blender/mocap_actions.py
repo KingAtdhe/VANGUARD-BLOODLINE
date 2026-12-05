@@ -3099,7 +3099,9 @@ def kairo_keys(moves, base, g, S):
     chamber = (FR[0] * 0.30, 0.26, 0.86, -0.35)            # knee up at the chest, foot tucked under it, toes pulled back
     out_far = (0.0, hx + 0.62, hz + 0.26, -0.95)           # beyond reach along the line of the kick: the leg locks at chest height
     out_hold = (0.0, hx + 0.64, hz + 0.24, -0.95)
-    snap = (0.0, hx - 0.25, hz - 0.17, -0.7)               # half way out: the shin swings up and forward
+    # D-174s (batch 2 redo): the in-between was still next to the chamber (knee 124 deg at f8, 4 deg at f9: the
+    # whole extension in one frame, a pop); now it is half way along the kick, so the snap spreads over two frames
+    snap = (0.0, hx + 0.02, hz - 0.04, -0.85)              # half way out: the shin swings up and forward
     recoil = (FR[0] * 0.3, 0.28, 0.82, -0.4)
     lh0, rh0 = base["lead_hand"], base["rear_hand"]
     out["DOWN_HEAVY"] = dict(_recover=1.4, _blend_in=0, **head(a0, a1, T, 3.0), **{
@@ -3633,6 +3635,11 @@ def kairo_keys(moves, base, g, S):
     push_r = (-0.05, hx + 0.15, hz - 0.07)
     rec_l = (L[0], L[1] + 0.10, L[2] + 0.03)
     rec_r = (R[0], R[1] + 0.12, R[2] + 0.02)
+    # D-174s: the release path, low and forward from the hip (f12: leaving the hip; f13: past the belly)
+    mid1_l = (cup_l[0] + 0.03, cup_l[1] + 0.14, cup_l[2] + 0.04)
+    mid1_r = (cup_r[0] + 0.05, cup_r[1] + 0.14, cup_r[2] + 0.06)
+    mid2_l = (0.5 * (cup_l[0] + push_l[0]), 0.5 * (cup_l[1] + push_l[1]) + 0.05, 0.6 * cup_l[2] + 0.4 * push_l[2])
+    mid2_r = (0.5 * (cup_r[0] + push_r[0]), 0.5 * (cup_r[1] + push_r[1]) + 0.05, 0.6 * cup_r[2] + 0.4 * push_r[2])
     out["DOWN_SPECIAL"] = dict(_recover=1.6, **head(a0, a1, T, 5.0), **{
         "lead_palm": [(0, base["lead_palm"]), (a0 - 6, (0.0, 0.3, -1.0)), (a0 - 3, (0.0, 0.3, -1.0)), (a0, (0.0, -1.0, 0.25), "in"), (a1 + 3, (0.0, -1.0, 0.25)),
                       (a1 + 9, base["lead_palm"])],
@@ -3641,18 +3648,26 @@ def kairo_keys(moves, base, g, S):
         # D-173d (owner's brief M14): a low, loaded wind-up (deeper, coiled, held two frames while the fire gathers
         # in the palms), then the whole body drives forward off the back leg and the fire leaves the hands exactly
         # on the release frame (a0)
-        "hips": [(0, (hips0, 0)), (a0 - 6, (hips0 - 0.15, 0), "io"), (a0 - 3, (hips0 - 0.16, 0)), (a0, (hips0 + 0.18, 0), "in"), (a1 + 1, (hips0 + 0.19, 0)),
-                 (a1 + 7, (hips0 - 0.03, 0)), (a1 + 11, (hips0, 0))],
-        "pelvis_h": [(0, ph0), (a0 - 6, low(0.14), "io"), (a0 - 3, low(0.15)), (a0, low(0.08), "in"), (a1 + 1, low(0.08)), (a1 + 7, ph0 + 0.008), (a1 + 11, ph0)],
-        "pelvis": [(0, pel0), (a0 - 6, pel(26), "io"), (a0 - 3, pel(28)), (a0, pel(-32), "in"), (a1 + 1, pel(-32)), (a1 + 7, pel(4)), (a1 + 11, pel0)],
-        "shoulders": [(0, sh0), (a0 - 6, sho(42), "io"), (a0 - 3, sho(44)), (a0, sho(-48), "in"), (a1 + 1, sho(-48)), (a1 + 7, sho(5)), (a1 + 11, sh0)],
-        "curl": [(0, 0.0), (a0 - 6, -12.0, "io"), (a0 - 3, -13.0), (a0, 16.0, "in"), (a1 + 1, 15.0), (a1 + 7, -3.0), (a1 + 11, 0.0)],   # D-134: coiled open over the cup, closed over the release
-        "trunk": [(0, tr0), (a0 - 6, lean(-6), "io"), (a0 - 3, lean(-7)), (a0, lean(14), "in"), (a1 + 1, lean(14)), (a1 + 7, lean(-2)), (a1 + 11, tr0)],
+        # D-174s (batch 2 redo; in-game strip): the whole release happened between f13 and f14 (pelvis 40 deg and
+        # chest 60 deg in one frame, an "in" ease into the release key) and, on the way, the arm-rate limiter swung
+        # a hand up to his forehead (f10-f12). Now the drive takes three frames - f12 the hips start forward off the
+        # back leg, f13 the palms pass the belly low along the hip line, f14 the push locks out - and the palms
+        # travel low and forward from the hip, never past the face
+        "hips": [(0, (hips0, 0)), (a0 - 6, (hips0 - 0.15, 0), "io"), (a0 - 3, (hips0 - 0.16, 0)), (a0 - 2, (hips0 - 0.10, 0)), (a0 - 1, (hips0 + 0.06, 0)),
+                 (a0, (hips0 + 0.18, 0)), (a1 + 1, (hips0 + 0.19, 0)), (a1 + 7, (hips0 - 0.03, 0)), (a1 + 11, (hips0, 0))],
+        "pelvis_h": [(0, ph0), (a0 - 6, low(0.14), "io"), (a0 - 3, low(0.15)), (a0 - 2, low(0.14)), (a0 - 1, low(0.11)), (a0, low(0.08)), (a1 + 1, low(0.08)),
+                     (a1 + 7, ph0 + 0.008), (a1 + 11, ph0)],
+        "pelvis": [(0, pel0), (a0 - 6, pel(26), "io"), (a0 - 3, pel(28)), (a0 - 2, pel(14)), (a0 - 1, pel(-14)), (a0, pel(-32)), (a1 + 1, pel(-32)), (a1 + 7, pel(4)), (a1 + 11, pel0)],
+        "shoulders": [(0, sh0), (a0 - 6, sho(42), "io"), (a0 - 3, sho(44)), (a0 - 2, sho(32)), (a0 - 1, sho(-10)), (a0, sho(-48)), (a1 + 1, sho(-48)), (a1 + 7, sho(5)), (a1 + 11, sh0)],
+        "curl": [(0, 0.0), (a0 - 6, -12.0, "io"), (a0 - 3, -13.0), (a0 - 2, -8.0), (a0 - 1, 5.0), (a0, 16.0), (a1 + 1, 15.0), (a1 + 7, -3.0), (a1 + 11, 0.0)],   # D-134: coiled open over the cup, closed over the release
+        "trunk": [(0, tr0), (a0 - 6, lean(-6), "io"), (a0 - 3, lean(-7)), (a0 - 2, lean(-3)), (a0 - 1, lean(7)), (a0, lean(14)), (a1 + 1, lean(14)), (a1 + 7, lean(-2)), (a1 + 11, tr0)],
         "lead_foot": [(0, lf0), (a0 - 1, (lf0[0], lf0[1] + 0.12), "in"), (a1 + 4, (lf0[0], lf0[1] + 0.12)), (a1 + 7, lf0)],
-        "rear_heel": [(0, 0.012), (a0 - 3, 0.0), (a0, 0.11, "in"), (a1 + 1, 0.11), (a1 + 7, 0.012)],
-        "lead_hand_abs": [(0, L), (a0 - 6, cup_l, "io"), (a0 - 3, (cup_l[0], cup_l[1] - 0.02, cup_l[2] - 0.01)), (a0, (push_l[0], push_l[1] + 0.04, push_l[2]), "in"), (a0 + 1, push_l),
+        "rear_heel": [(0, 0.012), (a0 - 3, 0.0), (a0 - 2, 0.03), (a0 - 1, 0.08), (a0, 0.11), (a1 + 1, 0.11), (a1 + 7, 0.012)],
+        "lead_hand_abs": [(0, L), (a0 - 6, cup_l, "io"), (a0 - 3, (cup_l[0], cup_l[1] - 0.02, cup_l[2] - 0.01)), (a0 - 2, mid1_l), (a0 - 1, mid2_l),
+                          (a0, (push_l[0], push_l[1] + 0.04, push_l[2])), (a0 + 1, push_l),
                           (a1 + 1, (push_l[0], push_l[1] - 0.02, push_l[2] + 0.02)), (a1 + 6, rec_l), (a1 + 11, L)],
-        "rear_hand_abs": [(0, R), (a0 - 6, cup_r, "io"), (a0 - 3, (cup_r[0], cup_r[1] - 0.02, cup_r[2] - 0.01)), (a0, (push_r[0], push_r[1] + 0.04, push_r[2]), "in"), (a0 + 1, push_r),
+        "rear_hand_abs": [(0, R), (a0 - 6, cup_r, "io"), (a0 - 3, (cup_r[0], cup_r[1] - 0.02, cup_r[2] - 0.01)), (a0 - 2, mid1_r), (a0 - 1, mid2_r),
+                          (a0, (push_r[0], push_r[1] + 0.04, push_r[2])), (a0 + 1, push_r),
                           (a1 + 1, (push_r[0], push_r[1] - 0.02, push_r[2] + 0.02)), (a1 + 6, rec_r), (a1 + 11, R)],
         "lead_elbow": [(0, 0.2), (a0 - 4, 0.3), (a0, 0.04), (a1 + 1, 0.04), (a1 + 9, 0.2)],
         "rear_elbow": [(0, 0.05), (a0 - 4, 0.25), (a0, 0.04), (a1 + 1, 0.04), (a1 + 9, 0.05)],
@@ -3754,10 +3769,16 @@ def kairo_keys(moves, base, g, S):
                      (22, base["rear_toe"] - 6, "io"), (29, base["rear_toe"], "io")],
         # the fist: down to the hip in the dip, up close past the chest and chin (contact f9), on up to fully
         # overhead a little in front (overshoot f13), held, then down in front of the body into the guard
-        "rear_hand": [(0, rh0u), (2, (0.10, 0.04, -0.16)), (5, (0.13, 0.08, -0.42), "io"),
-                      (6, (0.11, 0.09, -0.27)), (7, (0.09, 0.12, -0.10)), (8, (0.075, 0.15, 0.05)),
-                      (9, (0.065, 0.17, 0.19)), (10, (0.055, 0.18, 0.31)), (11, (0.05, 0.19, 0.40)), (12, (0.05, 0.20, 0.45)),
-                      (13, (0.05, 0.20, 0.47)), (15, (0.05, 0.19, 0.44)),
+        # D-174s (batch 2 redo; in-game check): the fist was already straight up over his head on the frame the
+        # hit landed (f9 at head height, f10-f13 overhead while the hitbox sits at the opponent's chin, 1.7 m) and
+        # in the dip it reached forward low like a body punch. Now it chambers at the hip in the dip, and through
+        # the active frames it rises IN FRONT of his face - under the chin at f9, face height f10, forehead f11 -
+        # with the jump carrying it up; it is fully overhead only after the active frames (f14-f16)
+        # (offsets from the head x his height, ~1.8: 0.1 = 18 cm)
+        "rear_hand": [(0, rh0u), (2, (0.10, 0.02, -0.18)), (5, (0.10, -0.03, -0.30), "io"),
+                      (6, (0.10, 0.03, -0.26)), (7, (0.08, 0.08, -0.17)), (8, (0.06, 0.26, -0.07)),
+                      (9, (0.05, 0.25, -0.01)), (10, (0.05, 0.23, 0.035)), (11, (0.05, 0.21, 0.10)), (12, (0.05, 0.18, 0.17)),   # out at the opponent's chin; f12-f13 over the hitbox
+                      (13, (0.05, 0.11, 0.24)), (15, (0.05, 0.10, 0.30)),
                       (17, (0.06, 0.18, 0.28), "in"), (19, (0.07, 0.15, 0.04)), (23, (0.085, 0.08, -0.08)), (28, (0.09, 0.05, -0.10)), (33, rh0u, "io")],
         "rear_elbow": [(0, base.get("rear_elbow", 0.3)), (5, 0.35, "io"), (8, 0.2), (14, 0.2), (22, base.get("rear_elbow", 0.3), "io")],
         "rear_elbow_fwd": [(0, 0.0), (5, 0.0, "io"), (7, 0.4), (9, 0.5), (12, 0.2), (16, 0.2), (22, 0.1), (28, 0.0, "io")],
@@ -4342,7 +4363,11 @@ RATE_LIMIT["KAIRO_ULTIMATE_POWERUP"] = {"max": 30.0, "fixed": ("Hips", "LeftUppe
 # D-173d: the rising kick and the fireball - the arms at most 22 deg/frame (the palm and elbow keys flipped the
 # forearm up to 177 deg in one frame); legs and hips to the solver
 RATE_LIMIT["KAIRO_ATTACK_BODY_HOOK_01"] = {"max": 22.0, "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot")}
-RATE_LIMIT["KAIRO_SPECIAL_FIREBALL"] = {"max": 22.0, "pin": (13,), "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot")}
+RATE_LIMIT["KAIRO_SPECIAL_FIREBALL"] = {"max": 22.0, "pin": (13,), "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"),
+                                       # D-174s: the arms up to 40 deg/frame through the three-frame drive (keys 10-14); at 22 the
+                                       # limiter had to start them early and swung a hand up past the face
+                                       "windows": {b: [(0, 10, 22.0), (10, 15, 40.0), (15, 29, 22.0)] for b in
+                                                   ("LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand")}}
 # D-169: the heavy punch (rear cross) - the punching arm may turn up to 30 deg/frame through its 4-frame snap (keys
 # 7-12, contact pinned), every other bone 15; legs and hips to the solver (planted)
 RATE_LIMIT["KAIRO_ATTACK_HEAVY_01"] = {"max": 15.0, "pin": (11, 12), "pin_only": ("RightUpperArm", "RightLowerArm", "RightHand"),

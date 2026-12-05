@@ -24,7 +24,7 @@ var _points: Array[Vector3] = []
 var _ages: Array[float] = []
 var _speeds: Array[float] = []
 var _mesh: ImmediateMesh = ImmediateMesh.new()
-var _mat: StandardMaterial3D = StandardMaterial3D.new()
+var _mat: ShaderMaterial = ShaderMaterial.new()
 var _fire_mat: ShaderMaterial = null
 
 
@@ -32,12 +32,8 @@ func _ready() -> void:
 	top_level = true                    # world-space points
 	mesh = _mesh
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX       # additive vanished against the bright arenas
-	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_mat.vertex_color_use_as_albedo = true
-	_mat.no_depth_test = false
+	# blended, not additive (additive vanished against the bright arenas); D-174s: soft across its width
+	_mat.shader = preload("res://assets/vfx/smear_trail.gdshader")
 	material_override = _mat
 
 

@@ -4698,3 +4698,58 @@ with sound.
     used the Compatibility renderer (D-174p).
   - Checked on close-up stills of the kick and the punching fist (Mobile renderer): no straight edges or
     corners in the fire.
+
+## D-174r (2026-12-05): batch 1 v7 - the hazy image; power-up sound gone before the first blow
+
+Owner (batch 1 v7): flame edges done, keep the fire exactly as it is; "the whole image is hazy/washed out ...
+yellow-grey haze, lower contrast, grey blacks, faded red suit, faded arena colours ... restore the previous
+WorldEnvironment settings exactly ... compare a still of the fight start with the previous build"; and "fade
+ultimate_powerup out over ~0.15 s right before the first strike's contact".
+
+- Cause, measured (fight-start stills, same camera, tools/godot/fight_shot.gd): the WorldEnvironment never
+  changed (tonemap, exposure, contrast, saturation, glow, fog are as committed; glow threshold 1.1, the
+  quality setting only switches glow on/off as the scene asks). The previous build (daeeb1c) and v6 render the
+  same still identically in the Mobile renderer. The difference she saw is the renderer of the VIDEOS: every
+  video up to v5 was rendered in the Compatibility renderer, v6 was the first in the Mobile renderer (the one
+  the phone uses). Turning the environment's glow, fog, adjustments off one at a time changed nothing; hiding
+  the arena's two light-shaft cones removed the veil: the fighters stand inside them, so the camera looks
+  through them across the middle of the screen, and the Mobile renderer drew them ~35x stronger than the
+  Compatibility renderer (+17 vs +0.5 on 0-255, averaged over the still).
+- Fix: light_shaft.gdshader scaled by 0.03 (MOBILE_SCALE) - the strength the approved videos showed. Fight
+  start, Mobile, before -> after: 2nd-percentile black 19 -> 4.7 (Compatibility look 6), contrast (RGB std)
+  54/44/31 -> 61/49/34, saturation 0.60 (0.58). The image is still ~20 % darker on average than the old
+  Compatibility videos: that is the renderer's lighting, not a setting; the environment was left untouched as
+  she asked. Also applies to Neon District and Origin Chamber (same shader).
+- Power-up sound: the fade now starts 2 ticks before the super freeze ends and takes 0.15 s, so it is silent at
+  the first blow's contact (7 ticks after the freeze). It used to start at the freeze's end and take ~0.37 s.
+  Measured on the v7 video (RMS, 2.00-2.12 s, just before the first contact at 2.12 s): -13.5 -> -15.6 dB; the
+  first hit now stands ~8 dB above it. What is left in that window is not the power-up: AUDIO_LOG shows Kairo's
+  "kairo_attack" shout starting 5 frames before the first blow (its peak 30 ms before contact, as every shout
+  is timed). Left as it is (the mix and sync were approved); lowering that one shout is a one-line change.
+
+## D-174s (2026-12-05): batch 2 redo - rising uppercut, fireball, rising kick (owner's brief M11, M14, M6)
+
+Owner: "After this, batch 1 is complete - start batch 2 (M11 uppercut, M14 fireball, M6 rising kick), with sound
+in the video." The D-173d brief stands; checked again in the game view (Mobile renderer) and frame strips:
+- Uppercut (M11): in game the hit froze with his arm already straight up over his head (f10-f13 overhead while
+  the hitbox is at the opponent's chin), and in the dip the rear fist reached forward low like a body punch.
+  Keys re-placed (the hand offsets are from the head x his height/1.8 - the earlier numbers had been read as
+  metres): the fist chambers low at the hip in the dip, rises in front of his face through the active frames
+  (under the chin f9, face f10, forehead f11, the jump carrying it up), above the head f12-f13 and fully overhead
+  only in the recovery (f14-f16). Contact arm 0.77 -> 0.70 (bent), f10-f11 0.97-0.99 -> 0.66-0.67.
+- Fireball (M14): the whole release happened between f13 and f14 (pelvis 40 deg, chest 60 deg in one frame) and
+  the arm-rate limiter swung a hand up to his forehead on the way (f10-f12; in game it drew a pale smear arc over
+  his head). Now a three-frame drive - f12 the hips start forward off the back leg, f13 the palms pass the belly
+  low, f14 the push locks out (pelvis 79/61/25/4, chest 99/84/31/-14) - and the arms may turn 40 deg/frame
+  through those frames.
+- Rising kick (M6): the leg extended from 124 deg to 4 deg in one frame (f8 -> f9); the in-between key is now
+  half way along the kick (f8 69 deg).
+- Strike smear (the plain, not-burning StrikeTrail): a StandardMaterial with hard sides - pale "paper shards"
+  around his fists and feet in the Mobile renderer. Now assets/vfx/smear_trail.gdshader, soft across its width.
+- Fireball projectile: the D-173f ball (four shader flame quads rolled 90 deg) rendered in the Mobile renderer
+  as a flat white blob with a hard straight edge where the quads' base was. Now a soft camera-facing heart
+  (assets/vfx/fire/fire_core.gdshader: radial falloff with a ragged, moving rim, transparent well inside the
+  quad) wrapped in the approved flipbook flames (FireFX.fire_emitter: a core riding with the ball, a world-space
+  trail flung back off it), embers and the light; 56 particles. Check tool: tools/godot/fireball_shot.gd.
+- Uppercut fist placed at the opponent's chin at contact (arm 0.89 at f9, out in front), forward over the
+  hitbox through f12-f13 (test_kairo_model checks every active frame).

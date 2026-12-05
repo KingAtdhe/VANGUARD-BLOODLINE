@@ -237,3 +237,9 @@ and in the arena camera.
   the roll to chance unless it is keyed (`<key>_instep`, `<key>_hinge_vec`). When forcing a hinge vector, let
   the BENT leg's own plane decide its sign, or the knee folds the wrong way. And she does not want the other
   leg touched when one is fixed: prove it with `tools/godot/leg_compare.gd` against the previous build.
+- D-174s (batch 2 redo, found in the game view, not by her): the uppercut's hit froze with the arm straight up
+  over his head - the hit can land on ANY active frame (here f11, after the travel brought him into range), so
+  every active frame's fist must sit at the target, not only the "contact" frame. The `lead_hand`/`rear_hand`
+  offsets in `kairo_keys` are from the head and scaled by H = height/1.8 (0.1 = 18 cm at Kairo's height): read
+  them as metres and the arm over-reaches into a straight line. `test_kairo_model.gd::test_hitboxes_align_with_striking_limb`
+  checks the fist against the hitbox on every active frame.
