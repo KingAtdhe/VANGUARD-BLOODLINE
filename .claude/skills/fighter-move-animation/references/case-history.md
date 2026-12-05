@@ -243,3 +243,7 @@ and in the arena camera.
   offsets in `kairo_keys` are from the head and scaled by H = height/1.8 (0.1 = 18 cm at Kairo's height): read
   them as metres and the arm over-reaches into a straight line. `test_kairo_model.gd::test_hitboxes_align_with_striking_limb`
   checks the fist against the hitbox on every active frame.
+- D-174t: "feet must leave the ground" although the clip lifted them 30 cm - the in-game planted-foot lock
+  (FootLockModifier3D) held them down. A move whose clip hops needs `clip_air_frames` in its MoveData. And
+  `_recover`/automatic `_hold` stretch the recovery: an extended leg keyed to come back on f12 stood out until f15
+  ("held ~0.2 s looks stiff") - set `_hold=0, _recover=1.0` when the way back is keyed frame by frame.

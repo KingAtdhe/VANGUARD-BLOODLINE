@@ -90,12 +90,14 @@ func update(s: FighterState, alpha: float, frozen: bool, delta: float) -> void:
 			# Each new hit of a combo restarts the reaction.
 			var new_hit: bool = _last_action != s.action or s.combo_hits != _last_combo
 			if new_hit:
-				_heavy_hit = s.stun_remaining >= HEAVY_HITSTUN
+				_heavy_hit = s.stun_remaining >= HEAVY_HITSTUN or s.heavy_reaction
 			var anim: StringName = def.anim_hit_heavy if _heavy_hit else def.anim_hit_light
 			# Body and leg hits have their own reaction where the model has one.
 			if new_hit:
 				_zone_anim = &""
-				if s.hit_zone == FighterState.HitZone.BODY and _has(def.anim_hit_body):
+				if s.heavy_reaction:
+					pass                                    # D-174t: the heavy reaction wins (snap back, stagger step)
+				elif s.hit_zone == FighterState.HitZone.BODY and _has(def.anim_hit_body):
 					_zone_anim = def.anim_hit_body
 				elif s.hit_zone == FighterState.HitZone.LEGS and _has(def.anim_hit_low):
 					_zone_anim = def.anim_hit_low

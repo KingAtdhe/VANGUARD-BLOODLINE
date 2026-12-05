@@ -38,6 +38,8 @@ var _log: bool = OS.get_environment("AUDIO_LOG") != ""
 ## measure the hits against it (tools/audio/mix_check.py)
 var _bed_only: bool = OS.get_environment("AUDIO_BED_ONLY") != ""
 var _powerup_player: AudioStreamPlayer = null
+## D-174t: a strike's whoosh and shout start only this long before their peak
+const PREROLL_S: float = 0.03
 ## D-174r: the power-up sound fades out over this many seconds, starting this many ticks before the freeze ends
 const POWERUP_FADE_S: float = 0.15
 const POWERUP_FADE_LEAD: int = 2
@@ -322,19 +324,21 @@ func _track_strikes(i: int, sim: CombatSimulation) -> void:
 	var wstem: StringName = &"fire_whoosh" if cls == &"fire" else StringName("whoosh_" + String(cls))
 	for k: int in m.hit_count():
 		var contact: int = m.startup_frames + k * maxi(1, m.rehit_interval)
-		# the whoosh: its peak ~5 ms before contact
-		_schedule(st["whoosh"], k, wstem, &"SFX", WHOOSH_DB, contact, f.move_frame, 0.005)
-		# the attack shout: its peak ~30 ms before contact
+		# D-174t (owner, batch 2: "something loud plays ~0.1 s before contact ... the hit must be the first loud
+		# sound; whoosh/voice must peak at contact, not before"): the whoosh peaks ON the contact and the shout
+		# 20 ms after it, and each file is started only PREROLL_S before its peak (the rise of a whoosh is
+		# ~60-100 ms of rising air that read as an early sound). Measured before: -14..-10 dB from 0.1 s ahead
+		_schedule(st["whoosh"], k, wstem, &"SFX", WHOOSH_DB, contact, f.move_frame, 0.0, PREROLL_S)
 		var shout: StringName = _shout_stem(i, m, k, sim)
 		if shout != &"":
-			_schedule(st["shout"], k, shout, &"Voice", 0.0, contact, f.move_frame, 0.03)
+			_schedule(st["shout"], k, shout, &"Voice", 0.0, contact, f.move_frame, -0.02, PREROLL_S)
 
 
 ## Picks the variation once (on the move's frame 2 at the latest), then starts it on the tick that puts its peak
 ## [param before] seconds ahead of the contact frame; if that tick is already past (a short wind-up), it starts
 ## now, part-way into the file, so the peak still lands on time. Never before the move's frame 2.
 func _schedule(slot: Dictionary, k: int, stem: StringName, bus: StringName, db: float, contact: int, frame: int,
-		before: float) -> void:
+		before: float, preroll: float = -1.0) -> void:
 	if frame < 2:
 		return
 	var e: Dictionary = slot.get(k, {})
@@ -346,7 +350,8 @@ func _schedule(slot: Dictionary, k: int, stem: StringName, bus: StringName, db: 
 	var stream: AudioStream = e["stream"]
 	var peak: float = float(stream.get_meta("peak", 0.05)) if stream != null else 0.05
 	var to_contact: float = float(contact - frame) / CombatConstants.TICK_RATE
-	var start_at: float = peak + before                     # seconds before contact the file must start
+	var lead: float = peak if preroll < 0.0 else minf(peak, preroll)   # D-174t: how much of the file plays before its peak
+	var start_at: float = lead + before                     # seconds before contact the file must start
 	if to_contact < 0.0:
 		e["done"] = true
 		return
@@ -357,7 +362,7 @@ func _schedule(slot: Dictionary, k: int, stem: StringName, bus: StringName, db: 
 		if _now() - _last_shout < 0.25 and stem != &"kairo_yell_2":
 			return
 		_last_shout = _now()
-	play(stem, bus, db, maxf(0.0, start_at - to_contact), stream)
+	play(stem, bus, db, (peak - lead) + maxf(0.0, start_at - to_contact), stream)
 
 
 ## The shout for this blow, or &"" (Kairo only; 60 % of normals, always heavy moves, specials and the

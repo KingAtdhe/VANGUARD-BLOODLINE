@@ -105,6 +105,14 @@ enum HitLevel { HIGH, MID, LOW, THROW, PROJECTILE }
 ## On hit (not block): defender is knocked down, then gets up (both
 ## invulnerable), ending any combo.
 @export var knockdown: bool = false
+## D-174t (owner, batch 2: the rising kick's victim reaction was "too small for a heavy kick: head and upper body
+## snap back, one stagger step back"): on hit the defender plays the heavy reaction whatever the hit zone and
+## hitstun. Presentation only - hitstun, pushback and damage are unchanged.
+@export var heavy_reaction: bool = false
+## D-174t (owner, batch 2: the uppercut's "feet must leave the ground ... 25-35 cm"): move frames [x, y] in which
+## the clip lifts both feet off the floor. The planted-foot lock lets go for them (it held the feet down - he only
+## rose onto his toes in play). Presentation only; (0, 0) = never.
+@export var clip_air_frames: Vector2i = Vector2i(0, 0)
 
 @export_group("Counter-hit")
 ## Extra hitstun on top of CombatTuning.counter_hit_extra_hitstun when this

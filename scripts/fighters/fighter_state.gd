@@ -34,6 +34,8 @@ var last_hit_window: int = -1
 ## the simulation never does).
 enum HitZone { HEAD, BODY, LEGS }
 var hit_zone: HitZone = HitZone.HEAD
+## D-174t: the last hit asked for the heavy reaction (MoveData.heavy_reaction; presentation only)
+var heavy_reaction: bool = false
 ## D-173b: the knockdown came from a blow that drives the body DOWN (MoveData
 ## tag "crumple": the axe kick) - the view folds the fighter to the floor
 ## instead of throwing it back. Presentation only.
@@ -129,6 +131,7 @@ func copy() -> FighterState:
 	s.last_hit_window = last_hit_window
 	s.stun_remaining = stun_remaining
 	s.hit_zone = hit_zone
+	s.heavy_reaction = heavy_reaction
 	s.crumple = crumple
 	s.counter_hit = counter_hit
 	s.block_low = block_low

@@ -24,14 +24,18 @@ func _initialize() -> void:
 	ps.id = 1
 	ps.move = load("res://data/moves/kairo_fireball.tres")
 	ps.direction = 1
-	ps.position_x = -1.6
-	ps.previous_x = -1.6
+	ps.position_x = -2.2
+	ps.previous_x = -2.2
 	var shots: Array[ProjectileState] = [ps]
 	for f: int in 40:
 		ps.previous_x = ps.position_x
-		ps.position_x += 0.06
+		ps.position_x += 0.09
 		fx.sync_projectiles(shots, 1.0)
 		await process_frame
+		if OS.get_environment("FB_ONLY") != "":
+			for n: Node in fx.find_children("*", "Node3D", true, false):
+				if n.name in ["Fireball", "Core", "Tail", "Embers", "Sparks"]:
+					(n as Node3D).visible = false
 		if f == 20 or f == 32:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/fireball_%d.png" % [out, f])

@@ -4753,3 +4753,39 @@ in the video." The D-173d brief stands; checked again in the game view (Mobile r
   trail flung back off it), embers and the light; 56 particles. Check tool: tools/godot/fireball_shot.gd.
 - Uppercut fist placed at the opponent's chin at contact (arm 0.89 at f9, out in front), forward over the
   hitbox through f12-f13 (test_kairo_model checks every active frame).
+
+## D-174t (2026-12-05): batch 2 feedback - the image look, uppercut, rising kick, fireball, strike sounds
+
+Owner (batch 2): haze still there vs the build before the flame-edge fix; uppercut 6.5/10 (feet must leave the
+ground 25-35 cm, contact on the way up at head height, a real crouch, the guard arm driven down, whoosh/voice must
+peak at contact); rising kick 7/10 (rise out of the crouch into the kick, extension held ~0.2 s looks stiff, the
+victim's reaction too small, a sound ~60 ms early); fireball 7.5/10 (static "candle" flames left in the air,
+lower and more loaded wind-up with a full-body drive, projectile 1.5x with a brighter core).
+
+- Look. Measured again: the build before the flame-edge fix (daeeb1c) renders the fight start identically to
+  v6 in the Mobile renderer; glow, fog, ambient light, reflections and the omni lights each switched off do not
+  explain the difference to the old videos - the renderer does (Compatibility, every video up to v5: centre
+  crop RGB mean 151/103/73; Mobile: 108/66/43). The scene files keep their environment exactly; in the
+  Mobile/Forward renderers GraphicsQuality now composes a per-channel gain (1.60/1.73/1.77, fitted on the 2-98 %
+  quantiles of the two stills, soft shoulder above 0.8 so flames do not clip) into the arena's own colour
+  correction at runtime. Result on the same still: 151/103/73, blacks (2nd percentile) 6.3 vs 7.7, contrast
+  61/58/41 vs 61/55/39. The ascendant arena's DustHaze layer (a quad in front of the crowd, invisible in the
+  Compatibility renderer, a grey veil over the stands in Mobile) 0.5 -> 0.1 opacity.
+- Strike sounds: the whoosh now peaks ON the contact and the shout 20 ms after it, each file started only 30 ms
+  before its peak (CombatAudio PREROLL_S). Before: -14..-10 dB from 0.1 s ahead of the uppercut's contact.
+- Uppercut: the planted-foot lock (FootLockModifier3D) held his feet to the floor through the hop - in play he
+  only rose onto his toes although the clip lifts them ~30 cm. New MoveData.clip_air_frames (8-19 for the
+  uppercut): the lock lets go for the clip's own hop. Dip 17 -> 26 cm with the trunk folded 34 deg, the fist
+  low at the hip; contact fist at head height on the way up (rising f9-f13 to the overhead peak); the guard arm
+  driven down to the hip.
+- Rising kick: the hips keep climbing from the crouch until the contact (on the ball of the standing foot); no
+  automatic hold or slowed recovery (they added ~6 frames to the extended leg): out f9-f10, coming back f11,
+  knee snapped back to the chamber by f13 (the 7-frame hit pause still freezes the contact). New
+  MoveData.heavy_reaction (presentation only): the victim plays the heavy reaction (head and chest snap back,
+  stagger) instead of the body-hit reaction. Flags left: the knee's snap back (f12, intended), centre of
+  gravity 14 cm outside the feet at f14 (on one leg in the chamber).
+- Fireball: wind-up 7 cm lower, the cup 10 cm further back at the rear hip, coil +8-11 deg, release with the
+  hips 7 cm further forward, the front foot stepping 18 cm, the trunk leaning in 22 deg, the rear heel up 14 cm;
+  the arms may turn 90 deg/frame through the three-frame drive (the limiter still swung a hand to his face).
+  Projectile 1.5x with a brighter heart; the trail flames ride with the ball (local) and are gone in 0.15 s -
+  nothing is left standing in the air.

@@ -184,12 +184,9 @@ func _process(delta: float) -> void:
 func _make_fireball(p: ProjectileState) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Fireball%d" % p.id
-	var size: Vector2 = p.move.hitbox_size
-	# D-174s (batch 2 redo, in-game close-up): the D-173f ball was four shader flame quads rolled 90 deg - in the
-	# Mobile renderer a flat white blob whose quad base showed as a hard straight edge at the front. Now it is the
-	# same simulated-flipbook flame particles as his approved limb fire (FireFX.fire_emitter: soft radial edges,
-	# soft particles): a dense core that rides with the ball, and a world-space emitter whose flames are left
-	# behind as it flies - the trail - each rising and burning out. Under 50 particles.
+	# D-174t (owner, batch 2: "~1.5x bigger, it is small from the game camera, with a brighter core")
+	var size: Vector2 = p.move.hitbox_size * 1.5
+	# D-174s: a soft heart of heat wrapped in the approved flipbook flames (no quad edges anywhere)
 	var heart := MeshInstance3D.new()
 	heart.name = "Fireball"                       # pulses in sync_projectiles
 	var hq := QuadMesh.new()
@@ -198,6 +195,7 @@ func _make_fireball(p: ProjectileState) -> Node3D:
 	var hm := ShaderMaterial.new()
 	hm.shader = preload("res://assets/vfx/fire/fire_core.gdshader")
 	hm.set_shader_parameter("noise_tex", FireFX.NOISE)
+	hm.set_shader_parameter("glow", 1.6)
 	heart.material_override = hm
 	heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(heart)
@@ -207,19 +205,33 @@ func _make_fireball(p: ProjectileState) -> Node3D:
 	core.angle_min = -180.0                       # every flame its own turn (as the limb fire, D-174q)
 	core.angle_max = 180.0
 	root.add_child(core)
-	var trail: CPUParticles3D = FireFX.fire_emitter(18, 0.35, size.y * 0.95, Vector3(size.y * 0.18, size.y * 0.14, 0.06), 1.4)
-	trail.name = "Trail"
-	trail.direction = Vector3(-float(p.direction), 0.4, 0.0)   # flung back off the ball, then rising
-	trail.spread = 25.0
-	trail.angle_min = -60.0
-	trail.angle_max = 60.0
-	root.add_child(trail)
+	# D-174t (owner: "it leaves small static flame spikes standing in the air behind the ball - they look like
+	# candles; the trail must move with the ball and fade within ~0.15 s"): the trail flames now ride with the ball
+	# (local coordinates), streaming back off it and gone in 0.15 s. Nothing is left standing in the air. (A flame
+	# ribbon behind it was tried: at the ball's speed it read as a pale arrowhead, so it is not used.)
+	var tail: CPUParticles3D = FireFX.fire_emitter(18, 0.15, size.y * 1.4, Vector3(size.y * 0.18, size.y * 0.14, 0.05), 0.4)
+	var tg := Gradient.new()                      # orange-red, never the white-hot base: the heart is the hot part
+	tg.set_color(0, Color(1.0, 0.6, 0.3, 0.0))
+	tg.add_point(0.2, Color(1.0, 0.55, 0.28, 0.85))
+	tg.set_color(tg.get_point_count() - 1, Color(0.8, 0.2, 0.08, 0.0))
+	tail.color_ramp = tg
+	tail.name = "Tail"
+	tail.local_coords = true
+	tail.direction = Vector3(-float(p.direction), 0.15, 0.0)
+	tail.spread = 15.0
+	tail.initial_velocity_min = 3.0
+	tail.initial_velocity_max = 4.5
+	tail.gravity = Vector3(0.0, 1.0, 0.0)
+	tail.angle_min = -60.0
+	tail.angle_max = 60.0
+	root.add_child(tail)
 	var sparks: CPUParticles3D = FireFX.embers(10, 0.5, size.y * 0.25, 0.8)
+	sparks.local_coords = true
 	root.add_child(sparks)
 	var glow := OmniLight3D.new()
 	glow.light_color = Color(1.0, 0.22, 0.08)
-	glow.light_energy = 1.6
-	glow.omni_range = 2.6
+	glow.light_energy = 2.0
+	glow.omni_range = 3.0
 	glow.shadow_enabled = false
 	root.add_child(glow)
 	return root

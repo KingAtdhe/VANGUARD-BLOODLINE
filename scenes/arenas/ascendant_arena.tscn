@@ -172,7 +172,7 @@ radial_segments = 24
 render_priority = -1
 shader = ExtResource("sh_scroll")
 shader_parameter/layer_tex = ExtResource("dhaze")
-shader_parameter/tint = Color(1.0, 0.85, 0.7, 0.5)
+shader_parameter/tint = Color(1.0, 0.85, 0.7, 0.1)
 shader_parameter/speed = 0.006
 shader_parameter/repeat_x = 2.0
 

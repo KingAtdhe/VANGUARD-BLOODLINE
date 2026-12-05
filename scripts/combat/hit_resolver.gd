@@ -169,6 +169,7 @@ static func resolve(contacts: Array[HitboxSystem.Contact], sim: CombatSimulation
 		if not blocked[i]:
 			defender.counter_hit = counter_hit[i]
 			defender.hit_zone = _zone(move, sim.definitions[c.defender])
+			defender.heavy_reaction = move.heavy_reaction
 		sim.combat_log.add(ev)
 
 		if defender.health == 0:

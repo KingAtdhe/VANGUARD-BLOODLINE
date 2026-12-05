@@ -87,3 +87,48 @@ static func apply_scene(root_node: Node, l: int = level()) -> void:
 		if not env.has_meta("gq_glow"):
 			env.set_meta("gq_glow", env.glow_enabled)
 		env.glow_enabled = bool(env.get_meta("gq_glow")) and glow(l)
+		_match_approved_look(env)
+
+
+## D-174t (owner, batch 1 v7 and batch 2: "the whole screen still has the yellow-grey haze ... compared with the
+## build before the flame-edge fix"). The arena environments were never changed; the look she approved came from
+## videos rendered in the Compatibility renderer, while the phone (and every video since v6) uses the Mobile
+## renderer, which lights the same scene ~30 % darker and more orange (same fight-start still, centre crop:
+## RGB mean 108/66/43 vs 151/103/73). Measured with glow, fog, ambient, reflections and the omni lights each
+## switched off: none of them is the difference - it is the renderer. So in the Mobile/Forward renderers the
+## final image gets a per-channel gain fitted to that still (quantiles 2-98 %), with a soft shoulder so the
+## flames and highlights do not clip: composed into the arena's own colour-correction ramp at runtime (the
+## scene files stay exactly as they were). The Compatibility renderer is left alone.
+const LOOK_GAIN := Vector3(1.6, 1.73, 1.771)
+const LOOK_KNEE: float = 0.8
+
+
+static func _look_curve(v: float) -> float:
+	return v if v < LOOK_KNEE else LOOK_KNEE + (1.0 - LOOK_KNEE) * (1.0 - exp(-(v - LOOK_KNEE) / (1.0 - LOOK_KNEE)))
+
+
+static func _match_approved_look(env: Environment) -> void:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" or env.has_meta("gq_look") \
+			or OS.get_environment("GQ_NO_LOOK") != "":               # tools: measure the raw renderer
+		return
+	env.set_meta("gq_look", true)
+	var base: Gradient = null
+	if env.adjustment_enabled and env.adjustment_color_correction is GradientTexture1D:
+		base = (env.adjustment_color_correction as GradientTexture1D).gradient
+	if not env.adjustment_enabled:
+		env.adjustment_enabled = true                  # brightness, contrast, saturation default to 1: no change
+	var g := Gradient.new()
+	var n: int = 33
+	var offsets := PackedFloat32Array()
+	var colors := PackedColorArray()
+	for i: int in n:
+		var x: float = float(i) / float(n - 1)
+		var c: Color = base.sample(x) if base != null else Color(x, x, x)
+		offsets.append(x)
+		colors.append(Color(_look_curve(c.r * LOOK_GAIN.x), _look_curve(c.g * LOOK_GAIN.y), _look_curve(c.b * LOOK_GAIN.z)))
+	g.offsets = offsets
+	g.colors = colors
+	var t := GradientTexture1D.new()
+	t.gradient = g
+	t.width = 256
+	env.adjustment_color_correction = t

@@ -21,6 +21,7 @@ hit_level = 1
 hitbox_center = Vector2(0.5, 1.7)
 hitbox_size = Vector2(0.6, 1.0)
 tags = PackedStringArray("special", "anti_air")
+clip_air_frames = Vector2i(8, 19)
 cancel_tags = PackedStringArray("ultimate")
 move_distance = 0.0
 move_start_frame = 1

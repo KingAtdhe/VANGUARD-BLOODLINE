@@ -630,6 +630,9 @@ func _update_foot_lock(s: FighterState) -> void:
 		FighterState.Action.JUMP, FighterState.Action.LAUNCHED, FighterState.Action.KNOCKDOWN, \
 				FighterState.Action.KO, FighterState.Action.WAKEUP:
 			grounded = false
+	if s.action == FighterState.Action.ATTACK and s.move != null and s.move.clip_air_frames.y > 0 \
+			and s.move_frame >= s.move.clip_air_frames.x and s.move_frame <= s.move.clip_air_frames.y:
+		grounded = false                            # D-174t: the clip's own hop (the uppercut)
 	_foot_lock.lock_enabled = grounded
 	_foot_lock.floor_y = global_position.y - position.y
 	# D-149: on the move (walk, stance) a foot the blend drags fast along the floor is
