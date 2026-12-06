@@ -3121,7 +3121,7 @@ def kairo_keys(moves, base, g, S):
         # the hips keep climbing until the contact and finish up on the ball of the standing foot
         # D-174u (v2: "frame-for-frame the same"): bolder - low until f3, then a steady climb that ends 8 cm ABOVE his
         # standing height on the ball of the foot at the contact
-        "pelvis_h": [(0, cr_h), (2, cr_h + 0.0, "io"), (4, cr_h + 0.07), (6, ph0 - 0.14), (a0 - 1, ph0 - 0.01), (a0, ph0 + 0.08), (a1, ph0 + 0.07),
+        "pelvis_h": [(0, cr_h), (2, cr_h + 0.0, "io"), (4, cr_h + 0.07), (6, ph0 - 0.12), (a0 - 1, ph0 + 0.03), (a0, ph0 + 0.13), (a1, ph0 + 0.12),   # D-174v: +5 cm more drive
                      (a1 + 4, ph0 + 0.02)] + settle(T, a1 + 9, ph0, 0.018),
         # D-142 ("his upper body does not move with the kick"): the rear hip drives the
         # kick and the chest counter-turns, opens and leans back about 14 deg; the
@@ -3131,7 +3131,7 @@ def kairo_keys(moves, base, g, S):
         # the chest stays up: forward over the crouch, upright through the chamber, only a few degrees back at the kick
         "trunk": [(0, cr_lean), (3, lean(6)), (a0 - 2, lean(2)), (a0 - 1, lean(-12, 3), "out"), (a0, lean(-22, 5)), (a1, lean(-20, 5)), (a1 + 2, lean(-12, 5)),
                   (a1 + 5, lean(3), "io"), (a1 + 8, lean(1)), (T - 3, tr0)],
-        "lead_heel": [(0, 0.0), (4, 0.02), (a0 - 1, 0.07), (a0, 0.12), (a1, 0.11), (a1 + 6, 0.01), (T - 4, 0.0)],
+        "lead_heel": [(0, 0.0), (4, 0.02), (a0 - 1, 0.10), (a0, 0.17), (a1, 0.16), (a1 + 6, 0.01), (T - 4, 0.0)],
         "rear_foot_abs": [(0, FR + (0.0,)), (2, (FR[0] * 0.8, FR[1] * 0.6, 0.18, 0.1), "io"), (4, (FR[0] * 0.5, 0.12, 0.52, -0.1)), (a0 - 2, chamber, "out"),
                           # D-174t ("the extension held ~0.2 s looks stiff: snap out, hold 2-4 frames, snap back to the
                           # chambered knee"): out f9-f10, already coming back on f11 (still over the hitbox), the knee
@@ -3770,10 +3770,12 @@ def kairo_keys(moves, base, g, S):
         # 13 cm up and rising at the hit, peak 33 cm held f12-f15, landing f18 into a knee bend
         "pelvis_h": [(0, ph0), (1, ph0 - 0.05), (2, ph0 - 0.13), (3, ph0 - 0.21), (4, ph0 - 0.26, "io"),       # PREPARE (bottom f5)
                      (5, ph0 - 0.17), (6, ph0 - 0.03), (7, ph0 + 0.08), (8, ph0 + 0.17), (9, ph0 + 0.25), (10, ph0 + 0.30),   # EXPLODE, take-off f8, IMPACT f9
-                     (11, ph0 + 0.33), (12, ph0 + 0.34), (13, ph0 + 0.34), (14, ph0 + 0.33), (15, ph0 + 0.28), (16, ph0 + 0.18),   # peak, hang
-                     (17, ph0 + 0.04), (18, ph0 - 0.08), (20, ph0 - 0.14, "out"), (22, ph0 - 0.12), (28, ph0 - 0.015, "io"), (34, ph0, "io")],   # land, knee bend
-        "lead_hop": [(0, 0.0), (6, 0.0), (7, 0.05, "out"), (8, 0.13), (9, 0.21), (10, 0.27), (11, 0.31), (12, 0.32), (13, 0.32), (14, 0.30), (15, 0.24), (16, 0.13), (17, 0.0, "in")],
-        "rear_hop": [(0, 0.0), (6, 0.0), (7, 0.06, "out"), (8, 0.14), (9, 0.22), (10, 0.28), (11, 0.32), (12, 0.34), (13, 0.34), (14, 0.31), (15, 0.25), (16, 0.14), (17, 0.0, "in")],
+                     # D-174v (owner, v3 approved: "jump a bit higher at the peak, ~+50%, don't change anything else"):
+                     # the contact (f9) and take-off are unchanged; the climb carries on to a peak ~50 % higher
+                     (11, ph0 + 0.40), (12, ph0 + 0.47), (13, ph0 + 0.50), (14, ph0 + 0.49), (15, ph0 + 0.41), (16, ph0 + 0.25),   # peak, hang
+                     (17, ph0 + 0.06), (18, ph0 - 0.08), (20, ph0 - 0.14, "out"), (22, ph0 - 0.12), (28, ph0 - 0.015, "io"), (34, ph0, "io")],   # land, knee bend
+        "lead_hop": [(0, 0.0), (6, 0.0), (7, 0.05, "out"), (8, 0.13), (9, 0.21), (10, 0.34), (11, 0.43), (12, 0.48), (13, 0.48), (14, 0.45), (15, 0.35), (16, 0.18), (17, 0.0, "in")],
+        "rear_hop": [(0, 0.0), (6, 0.0), (7, 0.06, "out"), (8, 0.14), (9, 0.22), (10, 0.35), (11, 0.45), (12, 0.51), (13, 0.51), (14, 0.47), (15, 0.37), (16, 0.19), (17, 0.0, "in")],
         "hips": [(0, (hips0, 0)), (5, (hips0 - 0.03, 0), "io"), (7, (hips0 + 0.03, 0)), (9, (hips0 + 0.07, 0)), (13, (hips0 + 0.07, 0)), (18, (hips0 + 0.04, 0)), (29, (hips0, 0), "io")],
         # coiled toward the punching side in the dip; the hips turn forward first, the chest a frame behind
         "pelvis": [(0, pel0), (4, pel(14), "io"), (5, pel(8)), (6, pel(-6)), (7, pel(-18)), (8, pel(-28)), (9, pel(-31)), (10, pel(-32)), (14, pel(-30)),
@@ -3803,7 +3805,7 @@ def kairo_keys(moves, base, g, S):
         # (offsets from the head x his height, ~1.8: 0.1 = 18 cm)
         "rear_hand": [(0, rh0u), (2, (0.10, -0.02, -0.25)), (4, (0.11, -0.07, -0.34), "io"),
                       (5, (0.10, -0.02, -0.30)), (6, (0.09, 0.08, -0.20)), (7, (0.07, 0.20, -0.09)), (8, (0.06, 0.26, -0.01)),
-                      (9, (0.05, 0.25, 0.07)), (10, (0.05, 0.22, 0.14)), (11, (0.05, 0.21, 0.21)), (12, (0.05, 0.19, 0.27)),   # D-174u: f9 head height, rising (f12-f13 forward over the hitbox)
+                      (9, (0.05, 0.25, 0.07)), (10, (0.05, 0.22, 0.14)), (11, (0.05, 0.21, 0.21)), (12, (0.05, 0.22, 0.12)),   # D-174u: f9 head height, rising (f12-f13 forward over the hitbox); D-174v: f13 kept inside the box after the higher jump
                       (13, (0.05, 0.14, 0.30)), (15, (0.05, 0.10, 0.31)),
                       (17, (0.06, 0.18, 0.28), "in"), (19, (0.07, 0.15, 0.04)), (23, (0.085, 0.08, -0.08)), (28, (0.09, 0.05, -0.10)), (33, rh0u, "io")],
         "rear_elbow": [(0, base.get("rear_elbow", 0.3)), (5, 0.35, "io"), (8, 0.2), (14, 0.2), (22, base.get("rear_elbow", 0.3), "io")],

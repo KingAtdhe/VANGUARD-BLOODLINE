@@ -45,6 +45,8 @@ extends Node
 @onready var _training_panel: TrainingPanel = %TrainingPanel
 @onready var _audio: CombatAudio = %CombatAudio
 
+## D-174v: share of a launched fighter's height the camera rises with (jumps: 1.0)
+const LAUNCH_LIFT: float = 0.3
 var simulation := CombatSimulation.new()
 var clock := CombatClock.new()
 var dummy := TrainingDummyController.new()
@@ -583,7 +585,17 @@ func _render(delta: float) -> void:
 		# D-173h: the fire column behind him, gone just before the attack is unleashed
 		_fighter_views[i].set_aura(simulation.superfreeze_actor == i and el >= 7 and simulation.superfreeze_left > 5,
 				-float(simulation.fighters[i].facing) * 0.1)
-	_camera_rig.follow(xs[0], xs[1], delta, maxf(_fighter_views[0].position.y, _fighter_views[1].position.y))
+	# D-174v (owner: the uppercut's jump must "read clearly from the game camera"): the camera rose with a LAUNCHED
+	# victim as much as with a jump, so as the uppercut launched the opponent the whole frame rose and Kairo's own
+	# 52 cm hop looked like ~10 cm. A launch now lifts the camera at LAUNCH_LIFT of its height (the pull-back still
+	# keeps the victim's head under the HUD); jumps are followed as before.
+	var lift: float = 0.0
+	for i: int in 2:
+		var h: float = _fighter_views[i].position.y
+		if simulation.fighters[i].action == FighterState.Action.LAUNCHED:
+			h *= LAUNCH_LIFT
+		lift = maxf(lift, h)
+	_camera_rig.follow(xs[0], xs[1], delta, lift)
 	_hud.refresh(simulation, director, delta)
 	_touch.set_action_enabled(InputActions.ULTIMATE, _ultimate_available(0))
 	if match_rules.training:

@@ -4809,3 +4809,18 @@ game speed:
   heavy reaction.
 - Strike sounds: whoosh and shout now start on the contact tick from their peak (a 30 ms pre-roll plus the
   16.7 ms tick still let the kick's whoosh begin ~50 ms early); they may start during the hit pause on that tick.
+
+## D-174v (2026-12-06): batch 2 approved - last polish (uppercut higher, rising kick more drive)
+
+Owner (batch 2 v3, approved: uppercut 8.5, rising kick 8.5, fireball done, sound keep): "jump a bit higher at the
+peak (~+50%) ... don't change anything else"; rising kick optional: "more upward drive out of the crouch".
+- Uppercut: contact (f9) and take-off unchanged; the climb carries on to a peak with the feet 52-55 cm off the
+  floor (was 35-38; in-game probe), hips +0.50 m. The fist on f13 (the last active frame) is kept inside the
+  hitbox (1.2-2.2 m) - with the higher jump it rose to 2.26 m; fully overhead from f14 as before.
+- Rising kick: hips at the contact 1.03 m (was 0.98; standing 0.89), the standing heel 17 cm up. The pose checker
+  now reports the centre of gravity "1.00 m outside the feet" at f14 - it no longer counts the raised standing
+  foot as support (he stands on its ball); checked in the video.
+- The jump still read small from the game camera: the camera rose with the LAUNCHED opponent (0.8 of its height,
+  the same as a jump), so the whole frame climbed with the hop. A launched fighter now lifts the camera at 0.3
+  of its height (CombatScene.LAUNCH_LIFT; the pull-back still keeps its head under the HUD); jumps unchanged.
+  Checked on the v3/v4 frame grid: the floor stays put and Kairo is clearly higher.
