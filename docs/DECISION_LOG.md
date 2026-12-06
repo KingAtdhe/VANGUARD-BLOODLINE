@@ -4824,3 +4824,25 @@ peak (~+50%) ... don't change anything else"; rising kick optional: "more upward
   the same as a jump), so the whole frame climbed with the hop. A launched fighter now lifts the camera at 0.3
   of its height (CombatScene.LAUNCH_LIFT; the pull-back still keeps its head under the HUD); jumps unchanged.
   Checked on the v3/v4 frame grid: the floor stays put and Kairo is clearly higher.
+
+## D-174w (2026-12-06): batch 3 - flying air kick, jumping punch, heavy straight, two-hand push
+
+Owner: "BATCH 2 APPROVED ... Start batch 3: M9 flying air kick, M10 jumping punch, M13 heavy straight, M15 two-hand
+push. Same rules as before (brief + sound pack v7), sound included in the video, and the hit sound must be the first
+loud sound on the contact frame." Her brief text for these moves is not in the repository (asked for it; she did
+not send it), so this is built from the move names, technique-form.md and the batch rules, flagged as built
+without a picture. Reading of the four (told to her before starting):
+- M9 = the Flying Side Kick (any kick in a jump, JUMP_ATTACK): the lean back and away was keyed 20-24 deg and
+  measured 13 on the game model; now 32-38 back and 16-18 to the side.
+- M10 = a NEW Jumping Punch (kairo_jump_punch, input AIR_PUNCH: Light or Heavy in the air; Kick in the air stays
+  the Flying Side Kick; fighters without an AIR_PUNCH move use AIR for every button, so Warden/Sentinel/the dummy
+  and the AI's jump-in kick are unchanged). 5/9/6 frames, 55 damage, hitbox (0.6, 0.75) 0.7 x 0.7 (first try 0.95 high whiffed over a standing opponent), otherwise as
+  the jump kick. Clip KAIRO_JUMP_PUNCH: knees tucked, the rear fist cocked at the ear while the chest coils away,
+  then hips and chest whip round, the trunk pitches forward and the rear arm locks out forward and down at the head, lead fist
+  at the chest. A new move and a new use of the punch buttons in the air - a gameplay addition.
+- M13 = the Heavy Punch (rear cross): bolder load (7 cm sink, rear hip/shoulder cocked 18-24 deg), a 14 cm step
+  of the lead foot, hips 22 cm forward, pelvis 45 / chest 52 deg through, trunk 16 deg into the punch, rear heel
+  9 cm up and the foot pivoting 36 deg, lead fist pulled to the chest. Spine rate limit 15 -> 24 deg/frame.
+- M15 = the Origin Palm, now a two-hand push (the Fireball, M14, is the low hip-chambered release): both palms at
+  the ribs in the load, then both driven out together side by side at chest height, chest almost square, lead
+  foot stepping in, trunk 16 deg into it. Striking limb for the hitbox test stays the lead hand.

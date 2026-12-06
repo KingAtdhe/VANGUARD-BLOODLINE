@@ -360,8 +360,8 @@ func validate() -> Array[String]:
 		p.append("%s: invalid multi-hit move" % id)
 	if rehit_hitstop_frames < 0 or (rehit_hitstop_frames > 0 and rehit_interval <= 0):
 		p.append("%s: rehit_hitstop_frames needs a multi-hit move" % id)
-	if (input_pattern == &"AIR") != airborne_allowed:
-		p.append("%s: an AIR move must be airborne_allowed (and only an AIR move)" % id)
+	if (input_pattern in [&"AIR", &"AIR_PUNCH"]) != airborne_allowed:
+		p.append("%s: an AIR / AIR_PUNCH move must be airborne_allowed (and only those)" % id)
 	if counter_hit_stagger_frames < 0:
 		p.append("%s: invalid counter-hit stagger" % id)
 	if is_throw() and chip_damage != 0:

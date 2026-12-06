@@ -216,3 +216,20 @@ func test_jumping_is_deterministic() -> Array[String]:
 			text += sim.describe() + "\n"
 		texts.append(text)
 	return [] if texts[0] == texts[1] else ["two identical runs differ"]
+
+
+## D-174w: in the air the punch buttons are Kairo's Jumping Punch, the kick button his Flying Side Kick.
+func test_air_punch_and_air_kick_by_button() -> Array[String]:
+	var f: Array[String] = []
+	for pair: Array in [[L, &"kairo_jump_punch"], [K, &"kairo_jump_attack"]]:
+		var sim: CombatSimulation = _sim(4.0)
+		sim.step([_in(0, 0, 1), _in()])
+		for t: int in 12:
+			sim.step([_in(int(pair[0]) if t == 6 else 0), _in()])
+		var started: StringName = &""
+		for e: CombatEvent in sim.combat_log.all_events():
+			if e.type == CombatEvent.Type.ATTACK_START:
+				started = e.move_id
+		if started != pair[1]:
+			f.append("button %d in the air started %s, expected %s" % [int(pair[0]), started, pair[1]])
+	return f

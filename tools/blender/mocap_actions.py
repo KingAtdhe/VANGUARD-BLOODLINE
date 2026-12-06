@@ -3049,14 +3049,21 @@ def kairo_keys(moves, base, g, S):
     out["HEAVY"] = dict(_recover=1.0, _hold=0, _lag=LAG, _impact=0.3, **{
         "rear_palm": "auto", "lead_palm": base["lead_palm"],
         # the load (keys 1-7, eased), the drive (8-11), contact 11-13, the way home (14-26)
-        "pelvis_h": [(0, ph0), (2, ph0 - 0.008), (5, ph0 - 0.03, "io"), (7, ph0 - 0.04), (9, ph0 - 0.045), (11, ph0 - 0.05), (13, ph0 - 0.05), (17, ph0 - 0.035, "io"), (24, ph0 + 0.004, "io"), (28, ph0, "io")],
-        "hips": [(0, (hips0, 0)), (6, (hips0 - 0.035, 0), "io"), (7, (hips0 - 0.012, 0)), (8, (hips0 + 0.015, 0)), (9, (hips0 + 0.035, 0)), (10, (hips0 + 0.055, 0)), (11, (hips0 + 0.068, 0)), (12, (hips0 + 0.08, 0)),
-                 (14, (hips0 + 0.072, 0)), (20, (hips0 + 0.03, 0), "io"), (27, (hips0, 0), "io")],
-        "pelvis": [(0, pel0), (4, pel(5), "io"), (6, pel(8)), (7, pel(4)), (8, pel(-6)), (9, pel(-16)), (10, pel(-24)), (11, pel(-30)), (12, pel(-33)), (15, pel(-32)),
-                   (19, pel(-20), "io"), (24, pel(-4), "io"), (28, pel0, "io")],
-        "shoulders": [(0, sh0), (4, sho(6), "io"), (7, sho(12)), (8, sho(8)), (9, sho(-2)), (10, sho(-12)), (11, sho(-21)), (12, sho(-30)), (13, sho(-35)), (14, sho(-30)), (16, sho(-28)),
-                      (20, sho(-19), "io"), (25, sho(-4), "io"), (29, sh0, "io")],
-        "trunk": [(0, tr0), (6, lean(-2), "io"), (8, lean(-2)), (11, lean(6)), (13, lean(8)), (15, lean(7)), (21, lean(2), "io"), (28, tr0, "io")],
+        # D-174w (owner's brief M13 "heavy straight", batch 3; in play the cross read as an arm on a still body - no
+        # visible load, no drive): everything bolder. The load sinks 7 cm with the rear hip and shoulder cocked back
+        # 18-24 deg and the weight on the rear leg; the drive steps the lead foot 14 cm in, carries the hips 22 cm
+        # forward onto the bent lead leg, turns hips 45 / chest 52 deg through and leans the trunk 16 deg into the
+        # punch; the arm locks at the contact (f12) and the body is still driving through the hold
+        "lead_foot": [(0, base["lead_foot"]), (7, base["lead_foot"]), (10, (base["lead_foot"][0], base["lead_foot"][1] + 0.14), "out"),
+                      (16, (base["lead_foot"][0], base["lead_foot"][1] + 0.14)), (24, base["lead_foot"], "io")],
+        "pelvis_h": [(0, ph0), (2, ph0 - 0.015), (5, ph0 - 0.06, "io"), (7, ph0 - 0.07), (9, ph0 - 0.075), (11, ph0 - 0.085), (13, ph0 - 0.085), (17, ph0 - 0.05, "io"), (24, ph0 + 0.004, "io"), (28, ph0, "io")],
+        "hips": [(0, (hips0, 0)), (6, (hips0 - 0.07, 0), "io"), (7, (hips0 - 0.05, 0)), (8, (hips0 + 0.01, 0)), (9, (hips0 + 0.07, 0)), (10, (hips0 + 0.13, 0)), (11, (hips0 + 0.18, 0)), (12, (hips0 + 0.22, 0)),
+                 (14, (hips0 + 0.21, 0)), (20, (hips0 + 0.08, 0), "io"), (27, (hips0, 0), "io")],
+        "pelvis": [(0, pel0), (4, pel(12), "io"), (6, pel(18)), (7, pel(14)), (8, pel(0)), (9, pel(-16)), (10, pel(-30)), (11, pel(-40)), (12, pel(-45)), (15, pel(-44)),
+                   (19, pel(-26), "io"), (24, pel(-4), "io"), (28, pel0, "io")],
+        "shoulders": [(0, sh0), (4, sho(14), "io"), (7, sho(24)), (8, sho(16)), (9, sho(0)), (10, sho(-18)), (11, sho(-34)), (12, sho(-46)), (13, sho(-52)), (14, sho(-48)), (16, sho(-44)),
+                      (20, sho(-26), "io"), (25, sho(-4), "io"), (29, sh0, "io")],
+        "trunk": [(0, tr0), (6, lean(-6), "io"), (8, lean(-4)), (10, lean(6)), (11, lean(12)), (13, lean(16)), (15, lean(15)), (21, lean(4), "io"), (28, tr0, "io")],
         "curl": [(0, 0.0), (6, -2.0, "io"), (11, 4.0), (14, 5.0), (22, 1.0, "io"), (28, 0.0, "io")],
         # chin down behind the lead shoulder, eyes on the target
         "chin": [(0, chin0), (8, chin0 + 2, "io"), (11, chin0 + 12), (16, chin0 + 12), (27, chin0, "io")],   # chin down behind the lead shoulder
@@ -3064,9 +3071,9 @@ def kairo_keys(moves, base, g, S):
         # the lead knee takes the weight; the rear heel lifts and turns out on the ball as the hips drive
         "lead_knees": [(0, base.get("lead_knees", base.get("knees", 0.25))), (8, base.get("lead_knees", 0.12) + 0.02), (12, base.get("lead_knees", 0.12) + 0.10), (16, base.get("lead_knees", 0.12) + 0.10),
                        (25, base.get("lead_knees", 0.12), "io")],
-        "rear_heel": [(0, base.get("rear_heel", 0.012)), (6, 0.006, "io"), (7, 0.012), (8, 0.03), (9, 0.042), (11, 0.047), (14, 0.047), (19, 0.026, "io"), (25, base.get("rear_heel", 0.012), "io")],
+        "rear_heel": [(0, base.get("rear_heel", 0.012)), (6, 0.004, "io"), (7, 0.012), (8, 0.04), (9, 0.07), (11, 0.09), (14, 0.09), (19, 0.04, "io"), (25, base.get("rear_heel", 0.012), "io")],
         "rear_toe_pivot": base["rear_toe"],
-        "rear_toe": [(0, base["rear_toe"]), (6, base["rear_toe"]), (8, base["rear_toe"] - 10), (10, base["rear_toe"] - 20), (12, base["rear_toe"] - 24), (15, base["rear_toe"] - 24), (24, base["rear_toe"], "io")],
+        "rear_toe": [(0, base["rear_toe"]), (6, base["rear_toe"]), (8, base["rear_toe"] - 14), (10, base["rear_toe"] - 28), (12, base["rear_toe"] - 36), (15, base["rear_toe"] - 36), (24, base["rear_toe"], "io")],
         # the fist: cocked a touch at the jaw, then straight out along the line (snap keys 8-11), a one-frame
         # overshoot, held, and back along the same line
         "rear_hand": [(0, rh0h), (4, (rh0h[0] + 0.005, rh0h[1] - 0.01, rh0h[2] - 0.005), "io"), (7, (rh0h[0] + 0.01, rh0h[1] - 0.025, rh0h[2] - 0.01)),
@@ -3075,7 +3082,7 @@ def kairo_keys(moves, base, g, S):
                       (25, (0.078, 0.075, -0.082)), (27, (0.086, 0.045, -0.088), "io"), (30, rh0h, "io")],                                  # the elbow folding ~12 deg a frame
         "rear_elbow": [(0, 0.3), (8, 0.32), (11, 0.4), (14, 0.4), (24, 0.3, "io")],   # elbow a little out: the fist turns palm-down
         # the lead fist comes in to the chin as the cross goes out, drifting, and back out to the guard
-        "lead_hand": [(0, lh0h), (6, (lh0h[0] + 0.005, lh0h[1] - 0.02, lh0h[2] + 0.005), "io"), (10, (0.175, 0.25, -0.09)), (13, (0.165, 0.23, -0.085)),
+        "lead_hand": [(0, lh0h), (6, (lh0h[0] + 0.005, lh0h[1] - 0.02, lh0h[2] + 0.005), "io"), (10, (0.17, 0.16, -0.16)), (13, (0.16, 0.12, -0.18)),
                       (16, (0.17, 0.24, -0.09)), (20, (0.175, 0.28, -0.105), "io"), (27, lh0h, "io")],   # at the chin on the lead side, off the nose
         "lead_elbow": [(0, base.get("lead_elbow", 0.25)), (10, 0.2), (22, 0.25, "io")],
     })
@@ -3604,29 +3611,39 @@ def kairo_keys(moves, base, g, S):
     # through the shoulders to the palm.
     hit = (0.0, hx + 0.25, hz)                             # beyond reach: the arm locks
     hipz_p = head_z - 0.60
+    # D-174w (owner's brief M15 "two-hand push", batch 3): the Origin Palm becomes a two-hand push (the Fireball is
+    # the low, hip-chambered two-hand release; this one is a chest-high shove): both palms chamber at the ribs as he
+    # loads onto the rear leg, then drive out TOGETHER, side by side at chest height, heels of the palms first, the
+    # chest nearly square to the target behind them, the lead foot stepping in and the trunk leaning into it
+    hit_l = (0.11, hx + 0.24, hz + 0.01)
+    hit_r = (-0.11, hx + 0.22, hz - 0.03)
+    rib_l = (0.20, -0.04, hz - 0.30)
+    rib_r = (-0.22, -0.10, hz - 0.32)
     out["SPECIAL"] = dict(_recover=1.5, **head(a0, a1, T, 6.0), **{
-        "rear_palm": "auto",
+        "rear_palm": [(0, (0.0, 0.0, 1.0)), (8, (0.0, 0.0, 1.0)), (a0 - 3, (0.0, -0.4, 1.0)), (a0, (0.0, -1.0, 0.3), "in"),
+                      (a1, (0.0, -1.0, 0.3)), (a1 + 8, (0.0, 0.0, 1.0))],
         "lead_palm": [(0, base["lead_palm"]), (8, (0.0, 0.0, 1.0)), (a0 - 3, (0.0, -0.4, 1.0)), (a0, (0.0, -1.0, 0.3), "in"),
                       (a1, (0.0, -1.0, 0.3)), (a1 + 8, base["lead_palm"])],
         "hips": [(0, (hips0, 0)), (8, (hips0 - 0.11, 0)), (a0, (hips0 + 0.22, 0), "in"), (a1, (hips0 + 0.26, 0)),   # D-133: weight onto the stepping foot
                  (a1 + 11, (hips0 - 0.015, 0), "out"), (T - 4, (hips0, 0))],
         "pelvis_h": [(0, ph0), (8, low(0.075)), (a0, low(0.06), "in"), (a1, low(0.06)), (a1 + 9, ph0 + 0.004, "out")] + settle(T, a1 + 15, ph0),
-        "pelvis": [(0, pel0), (8, pel(-18)), (a0 - 2, pel(34), "in"), (a1, pel(34)), (a1 + 11, pel(-3), "out"), (T - 4, pel0)],
-        "shoulders": [(0, sh0), (8, sho(-28)), (a0, sho(26), "in"), (a1, sho(25)), (a1 + 11, sho(-4), "out"), (T - 4, sh0)],
+        "pelvis": [(0, pel0), (8, pel(-10)), (a0 - 2, pel(-18), "in"), (a1, pel(-20)), (a1 + 11, pel(-3), "out"), (T - 4, pel0)],
+        "shoulders": [(0, sh0), (8, sho(-6)), (a0, sho(-30), "in"), (a1, sho(-32)), (a1 + 11, sho(-4), "out"), (T - 4, sh0)],
         "curl": [(0, 0.0), (8, -4.0), (a0, 8.0, "in"), (a1, 9.0), (a1 + 11, -2.0, "out"), (T - 4, 0.0)],
-        "trunk": [(0, tr0), (8, lean(-5)), (a0, lean(10), "in"), (a1, lean(9)), (a1 + 11, lean(-1.5), "out"), (T - 4, tr0)],
+        "trunk": [(0, tr0), (8, lean(-7)), (a0, lean(16), "in"), (a1, lean(15)), (a1 + 11, lean(-1.5), "out"), (T - 4, tr0)],
         "lead_foot": [(0, lf0), (8, (lf0[0], lf0[1] - 0.04)), (a0 - 1, (lf0[0], lf0[1] + 0.23), "in"), (a1 + 4, (lf0[0], lf0[1] + 0.23)), (a1 + 8, lf0)],
         "lead_heel": [(0, 0.0), (8, 0.035), (a0 - 1, 0.0, "in")],
         "rear_heel": [(0, 0.03), (8, 0.0), (a0, 0.09, "in"), (a1, 0.09), (a1 + 10, 0.03)],
-        "lead_hand_abs": [(0, L), (8, (0.22, 0.0, hz - 0.20)), (a0 - 3, (0.16, 0.22, hz - 0.12), "in"),
-                          (a0, (hit[0], hit[1] - 0.03, hit[2]), "in"), (a1, (hit[0], hit[1] + 0.05, hit[2] + 0.01)),   # D-130: the palm drives on through the five active frames (it stood still)
+        "lead_hand_abs": [(0, L), (8, rib_l, "io"), (a0 - 3, (rib_l[0], rib_l[1] - 0.02, rib_l[2])), (a0 - 1, (0.14, 0.5 * (rib_l[1] + hit_l[1]), 0.5 * (rib_l[2] + hit_l[2]))),
+                          (a0, (hit_l[0], hit_l[1] - 0.03, hit_l[2])), (a1, (hit_l[0], hit_l[1] + 0.05, hit_l[2] + 0.01)),   # D-130: the palms drive on through the active frames
                           (a1 + 7, (L[0], L[1] + 0.06, L[2] - 0.05), "out"), (T - 4, L)],
         "lead_elbow": [(0, 0.15), (8, 0.35), (a0, 0.05), (a1 + 7, 0.15)],
         # D-136 (owner: "the back arm flies out sideways like a wing, keep it tucked in"):
         # the fist comes back to his own ribs, elbow in against the side
-        "rear_hand_abs": [(0, R), (8, (R[0] + 0.02, R[1] + 0.02, R[2] - 0.03)), (a0, (R[0] - 0.01, R[1] - 0.03, R[2] - 0.08), "in"),
-                          (a1 + 4, (R[0] - 0.01, R[1] - 0.03, R[2] - 0.08)), (T - 4, R)],   # stays a tight guard under the jaw (a hip chamber put the shoulder far back: the arm stuck out behind)
-        "rear_elbow": [(0, 0.1), (8, 0.05), (a0, 0.0), (a1 + 4, 0.0), (T - 4, 0.1)],
+        "rear_hand_abs": [(0, R), (8, rib_r, "io"), (a0 - 3, (rib_r[0], rib_r[1] - 0.02, rib_r[2])), (a0 - 1, (-0.14, 0.5 * (rib_r[1] + hit_r[1]), 0.5 * (rib_r[2] + hit_r[2]))),
+                          (a0, (hit_r[0], hit_r[1] - 0.03, hit_r[2])), (a1, (hit_r[0], hit_r[1] + 0.05, hit_r[2] + 0.01)),
+                          (a1 + 7, (R[0], R[1] + 0.06, R[2] - 0.05), "out"), (T - 4, R)],
+        "rear_elbow": [(0, 0.1), (8, 0.3), (a0, 0.04), (a1 + 7, 0.1)],
     })
 
     # Fireball (down + special, D-101): both open palms are drawn back to the
@@ -4398,7 +4415,7 @@ RATE_LIMIT["KAIRO_SPECIAL_FIREBALL"] = {"max": 22.0, "pin": (13,), "fixed": ("Hi
                                                    ("LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm", "RightLowerArm", "RightHand")}}
 # D-169: the heavy punch (rear cross) - the punching arm may turn up to 30 deg/frame through its 4-frame snap (keys
 # 7-12, contact pinned), every other bone 15; legs and hips to the solver (planted)
-RATE_LIMIT["KAIRO_ATTACK_HEAVY_01"] = {"max": 15.0, "pin": (11, 12), "pin_only": ("RightUpperArm", "RightLowerArm", "RightHand"),
+RATE_LIMIT["KAIRO_ATTACK_HEAVY_01"] = {"max": 24.0, "pin": (11, 12), "pin_only": ("RightUpperArm", "RightLowerArm", "RightHand"),
                                        "fixed": ("Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"),
                                        "windows": {"RightUpperArm": [(0, 7, 15.0), (7, 12, 30.0), (12, 32, 15.0)], "RightLowerArm": [(0, 7, 15.0), (7, 12, 30.0), (12, 32, 15.0)],
                                                    "RightHand": [(0, 7, 15.0), (7, 12, 30.0), (12, 32, 15.0)]}}
@@ -5846,8 +5863,11 @@ def build(rig_obj, moves, fid, height, clip_dir):
                 at = {"_name": "JUMP_ATTACK", "pelvis_h": ph0,
                       "pelvis": [(0, pel0), (a0 - 3, pel0 - 30, "io"), (a0, pel0 - 88, "io"), (a0 + 5, pel0 - 92), (a1, pel0 - 86), (a1 + 3, pel0 - 50, "io"), (T, pel0 - 8, "io")],
                       "shoulders": [(0, sh0), (a0 - 3, sh0 - 16, "io"), (a0 + 1, sh0 - 44, "io"), (a0 + 6, sh0 - 48), (a1, sh0 - 42), (a1 + 3, sh0 - 22, "io"), (T, sh0 - 4, "io")],
-                      "trunk": [(0, (tr0[0] + 4, tr0[1])), (a0 - 3, (tr0[0] + 2, tr0[1] + 3), "io"), (a0 + 1, (tr0[0] - 20, tr0[1] + 12), "io"),
-                                (a0 + 5, (tr0[0] - 24, tr0[1] + 14)), (a1, (tr0[0] - 20, tr0[1] + 12)), (a1 + 4, (tr0[0] - 6, tr0[1] + 4), "io"), (T, (tr0[0] + 3, tr0[1]), "io")],
+                      # D-174w (owner's brief M9 "flying air kick", batch 3): the lean back and away was keyed 20-24 deg and
+                      # measured 13 on the game model - bolder now (34-38 back, 18 to the side) so the body and the kicking
+                      # leg make one long line in the side view
+                      "trunk": [(0, (tr0[0] + 4, tr0[1])), (a0 - 3, (tr0[0] + 2, tr0[1] + 3), "io"), (a0 + 1, (tr0[0] - 32, tr0[1] + 16), "io"),
+                                (a0 + 5, (tr0[0] - 38, tr0[1] + 18)), (a1, (tr0[0] - 32, tr0[1] + 16)), (a1 + 4, (tr0[0] - 8, tr0[1] + 4), "io"), (T, (tr0[0] + 3, tr0[1]), "io")],
                       "chin": [(0, chin0), (a0, chin0 + 10, "in"), (a1, chin0 + 9), (T, chin0, "io")],
                       "rear_foot_abs": [(0, kR_tuck), (a0 - 3, kR_chamber, "out"), (a0 - 1, kR_half), (a0, kR_out),
                                         (a0 + 4, (kR_out[0], kR_out[1] + 0.05, kR_out[2] + 0.02, kR_out[3])),
@@ -5867,6 +5887,39 @@ def build(rig_obj, moves, fid, height, clip_dir):
                       "lead_elbow": [(0, 0.2), (a0, 0.75), (a1, 0.7), (T, 0.2)]}
             A[f"{F}_JUMP_ATTACK"] = keyed_frames(n_air, at, settle=0, air=True, blend_in=0)
             AIRBORNE[f"{F}_JUMP_ATTACK"] = (0, n_air)
+        # D-174w (owner's brief M10 "jumping punch", batch 3): a new air move on the punch buttons (the kick button stays
+        # the Flying Side Kick). A diving rear straight: in the air both knees tuck up, the rear fist cocks back at the
+        # ear as the chest coils away (two frames), then the hips and chest whip round, the trunk pitches forward over
+        # the punch and the rear arm locks out forward and down at the opponent's head, the lead fist pulled to the
+        # chest; held through the active frames, then he opens up and the feet reach for the floor
+        punch_mv = moves.get("AIR_PUNCH")
+        if punch_mv and fid == "kairo":
+            p0, p1 = punch_mv["startup"] - 1, punch_mv["startup"] + punch_mv["active"] - 2
+            n_p = punch_mv["startup"] + punch_mv["active"] - 1 + punch_mv["recovery"]
+            TP = n_p - 1
+            pel0p, sh0p = base_ps.get("pelvis", 48), base_ps.get("shoulders", 58)
+            lhp, rhp = base_ps["lead_hand"], base_ps["rear_hand"]
+            l_t = (hl[0] * 0.6, 0.06 * S_fit, hl[2] + 0.42 * S_fit, 0.4)
+            r_t = (hr[0] * 0.6, -0.12 * S_fit, hr[2] + 0.36 * S_fit, 0.45)
+            land_l = (hl[0], hl[1] * 0.6, hl[2] + tuck * 0.6, 0.2)
+            land_r = (hr[0], hr[1] * 0.6, hr[2] + tuck * 0.6, 0.3)
+            ap = {"_name": "JUMP_PUNCH", "pelvis_h": ph0,
+                  "pelvis": [(0, pel0p), (p0 - 2, pel0p + 12, "io"), (p0, pel0p - 34, "in"), (p1, pel0p - 30), (TP, pel0p - 4, "io")],
+                  "shoulders": [(0, sh0p), (p0 - 2, sh0p + 18, "io"), (p0, sh0p - 46, "in"), (p1, sh0p - 40), (TP, sh0p - 4, "io")],
+                  "trunk": [(0, (tr0[0] + 2, tr0[1])), (p0 - 2, (tr0[0] - 8, tr0[1]), "io"), (p0 - 1, (tr0[0] + 8, tr0[1])), (p0, (tr0[0] + 24, tr0[1])),
+                            (p1, (tr0[0] + 20, tr0[1])), (TP, (tr0[0] + 3, tr0[1]), "io")],
+                  "chin": [(0, chin0), (p0, chin0 + 14, "in"), (p1, chin0 + 12), (TP, chin0, "io")],
+                  "lead_foot_abs": [(0, (hl[0], hl[1] * 0.45, hl[2] + tuck, 0.5)), (p0 - 2, l_t, "io"), (p1, l_t), (TP, land_l, "io")],
+                  "rear_foot_abs": [(0, (hr[0], hr[1] * 0.45, hr[2] + tuck, 0.5)), (p0 - 2, r_t, "io"), (p1, r_t), (TP, land_r, "io")],
+                  "rear_hand": [(0, rhp), (p0 - 2, (rhp[0] + 0.02, rhp[1] - 0.10, rhp[2] + 0.02), "io"), (p0 - 1, (0.05, 0.20, -0.20)),
+                                (p0, (0.02, 0.32, -0.40)), (p0 + 3, (0.02, 0.34, -0.43)), (p1, (0.02, 0.33, -0.44)),   # forward and down at the head
+                                (p1 + 3, (rhp[0], rhp[1] + 0.06, rhp[2] - 0.08), "io"), (TP, rhp, "out")],
+                  "lead_hand": [(0, lhp), (p0 - 2, (lhp[0], lhp[1] - 0.02, lhp[2] - 0.02)), (p0 - 1, (0.14, 0.06, -0.18)), (p0, (0.14, 0.08, -0.26)),
+                                (p1, (0.14, 0.08, -0.27)), (p1 + 3, (lhp[0], lhp[1] - 0.02, lhp[2] - 0.06), "io"), (TP, lhp, "out")],
+                  "rear_elbow": [(0, 0.1), (p0, 0.04), (p1, 0.05), (TP, 0.1)],
+                  "lead_elbow": [(0, 0.2), (p0, 0.35), (p1, 0.35), (TP, 0.2)]}
+            A[f"{F}_JUMP_PUNCH"] = keyed_frames(n_p, ap, settle=0, air=True, blend_in=0)
+            AIRBORNE[f"{F}_JUMP_PUNCH"] = (0, n_p)
     else:
         # fighters still on an unfitted stance (Drakon, Ryuen): the same
         # poses made on the captured skeleton

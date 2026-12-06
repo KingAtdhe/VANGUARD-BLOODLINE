@@ -524,9 +524,17 @@ func _update_state(i: int, input: FighterInputFrame) -> void:
 		# Committed: no blocking, no steering. One attack while in the air.
 		f.move_x = 0
 		var air_move: MoveData = definitions[i].move_for(&"AIR")
-		if f.is_airborne() and not f.air_attacked and air_move != null and _take_air_press(f):
-			f.air_attacked = true
-			_start_attack(i, air_move, false)
+		if f.is_airborne() and not f.air_attacked and air_move != null:
+			var code: int = _take_air_press(f)
+			if code >= 0:
+				# D-174w (owner's brief M10 "jumping punch"): a punch button in the air is the jumping punch where
+				# the fighter has one (AIR_PUNCH); the kick button - and every button for fighters without one -
+				# is the AIR move (Kairo's Flying Side Kick)
+				var punch: MoveData = definitions[i].move_for(&"AIR_PUNCH")
+				var is_punch: bool = code in [FighterInputFrame.BUTTON_LIGHT, FighterInputFrame.BUTTON_HEAVY,
+						FighterInputFrame.CMD_DOWN_LIGHT, FighterInputFrame.CMD_DOWN_HEAVY, FighterInputFrame.CMD_FORWARD_HEAVY]
+				f.air_attacked = true
+				_start_attack(i, punch if (is_punch and punch != null) else air_move, false)
 		_age_buffer(f)
 		return
 
@@ -606,7 +614,8 @@ func _advance_jump(i: int) -> void:
 
 ## Consumes a buffered Light/Heavy/Kick press (with or without down held) for
 ## the jumping attack. Other presses stay buffered and expire as usual.
-func _take_air_press(f: FighterState) -> bool:
+## The newest buffered attack press usable in the air (removed from the buffer), or -1.
+func _take_air_press(f: FighterState) -> int:
 	for k: int in range(f.buffer.size() - 1, -1, -1):
 		var code: int = f.buffer[k].x
 		if code == FighterInputFrame.BUTTON_LIGHT or code == FighterInputFrame.BUTTON_HEAVY \
@@ -614,8 +623,8 @@ func _take_air_press(f: FighterState) -> bool:
 				or code == FighterInputFrame.CMD_DOWN_HEAVY or code == FighterInputFrame.CMD_DOWN_KICK \
 				or code == FighterInputFrame.CMD_FORWARD_HEAVY:
 			f.buffer.remove_at(k)
-			return true
-	return false
+			return code
+	return -1
 
 
 ## Adds attack buttons pressed this tick (held now, not held last tick).
